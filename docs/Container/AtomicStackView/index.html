@@ -82,7 +82,7 @@
   <a href="push.html"><code>Push</code></a> writes into one of them,
   <a href="pop.html"><code>Pop</code></a> hands a pointer back to it, and the stack never constructs, destroys, frees or counts
   anything. The engine's one user shows the arrangement that makes this sound:
-  <code>Engine/Memory/MemoryManager.h:173</code> declares <code>AtomicStackView&lt;AllocatorProxy&gt; proxyPool;</code> directly
+  <code>Engine/Memory/MemoryManager.h:226</code> declares <code>AtomicStackView&lt;AllocatorProxy&gt; proxyPool;</code> directly
   beside <code>AllocatorProxy allocators[MaxNumAllocators];</code>, and the two are push and pop in a fixed pool of
   never-freed nodes.
 </p>
@@ -107,7 +107,7 @@
   <strong>A platform gate is enforced at compile time.</strong> The class body opens with
   <code>static_assert(std::atomic&lt;T*&gt;::is_always_lock_free, …)</code>, so a type whose pointer is not lock-free on the target
   is rejected where the class is instantiated rather than silently taking a locked implementation. The rest of the memory model is
-  fixed rather than configurable: release on success, relaxed on the initial load and on failure — see
+  fixed rather than configurable: <code>std::memory_order_acquire</code> on the initial load, <code>std::memory_order_acq_rel</code> on success and <code>std::memory_order_acquire</code> on failure — see
   <a href="pop.html"><code>Pop</code></a> for what that buys and for the two exposure points the algorithm leaves open.
 </div>
 
@@ -230,15 +230,17 @@
   </tr>
   <tr>
     <td>ABA exposure and the plain-link race</td>
-    <td>Both are documented on <a href="pop.html"><code>Pop</code></a> as properties of the algorithm as written. Removing them
-      needs a tagged pointer or a hazard-pointer scheme, which is a different class, not a documentation fix</td>
+    <td>Both are documented on <a href="pop.html"><code>Pop</code></a> as properties of the algorithm as written. The container
+      used to add a third exposure of its own — a late plain write to a node it had already handed over — and measurement showed
+      it was not benign, so it is gone and the orders are acquire on both sides of the detach. Closing the two that remain needs
+      a tagged pointer, deferred reclamation or a lock, which is a different class, not a documentation fix</td>
   </tr>
   <tr>
     <td>The caller-side protocol</td>
     <td>Which thread may push which proxy, and when a proxy is safely reusable, is
       <a href="../../Memory/index.html#allocators">Memory</a>'s subject — <code>MemoryManager</code>'s registration and
       unregistration paths own that rule, and this page only records that the two transitions at
-      <code>Engine/Memory/MemoryManager.cpp:50</code> and <code>:255</code> are the ones that keep the pool consistent</td>
+      <code>Engine/Memory/MemoryManager.cpp:56</code> and <code>:260</code> are the ones that keep the pool consistent</td>
   </tr>
   <tr>
     <td><code>AtomicStackViewTest</code></td>

@@ -73,12 +73,11 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  The head is loaded relaxed and guarded by <code>unlikely(node == nullptr)</code> — the branch hint from
+  The head is loaded with <code>std::memory_order_acquire</code> and guarded by <code>unlikely(node == nullptr)</code> — the branch hint from
   <a href="../../OSAL/index.html"><code>OSAL/Intrinsic.h</code></a> — returning <code>nullptr</code> at once if the stack is
   empty. Otherwise a compare-and-swap-weak loop tries to replace the head with <code>node-&gt;next</code>, publishing with
-  <code>std::memory_order_release</code> and retrying relaxed on failure, and the loop re-tests <code>node</code> for null on
-  every iteration because a failed CAS loads whatever head it found into <code>node</code>. On success the link field is
-  cleared (<code>node-&gt;next = nullptr;</code>) and the object is returned.
+    <code>std::memory_order_acq_rel</code> and retrying with <code>std::memory_order_acquire</code> on failure, and the loop re-tests <code>node</code> for null on
+  every iteration because a failed CAS loads whatever head it found into <code>node</code>. On success the object is returned and the container has written no word of it — the link field keeps whatever the successful <code>Push</code> left there. Both orders are acquire because the head value is <em>dereferenced</em>, not just tested: <code>node-&gt;next</code> becomes the desired value of the CAS, so the load that produced <code>node</code> must synchronise with the <code>Push</code> that wrote that link, and a failed CAS hands the loop a fresh head that the next iteration dereferences for the same reason.
 </p>
 
 <div class="gap">
@@ -111,17 +110,24 @@
       possible here precisely because node addresses are recycled by design.
     </li>
     <li>
-      <em>A race on <code>next</code>.</em> <code>node-&gt;next</code> is read as the desired value of the CAS while a
-      different thread that has just detached that same node writes <code>node-&gt;next = nullptr</code>. Both are plain,
-      non-atomic accesses to the same scalar, so formally this is a data race; in substance the stale value cannot break
-      anything, because the decision is made by the compare against <code>top</code> and a wrong
-      <code>next</code> only produces a failed CAS and a retry.
-    </li>
+        <em>A race on <code>next</code> while a node is recycled.</em> <code>node-&gt;next</code> is read as the desired value
+        of the CAS <em>before</em> the CAS decides whether this thread owns <code>node</code> at all — so a thread that has
+        already detached that node and re-pushed it (a <code>Push</code> writes the link field) is writing the very word this
+        read is taking. Both are plain accesses to the same scalar, so formally it is a data race, and it is not benign: while
+        the container also cleared the link after a successful detach, the stale value could be committed, and
+        <a href="../../index.html"><code>AtomicStackViewTest</code></a>'s recycled-node testlet measured
+        <strong>127 of 128 references lost</strong> under ThreadSanitizer. Removing that write takes the <em>container</em>
+        out of the race — it now writes no link field after publication, and the same testlet measures 0 lost references — but
+        it cannot take out a <em>caller's</em> write, so re-pushing a node another thread may still hold stays uncovered here.
+      </li>
   </ul>
-  What keeps the engine's own use out of both traps is the shape of the data, not the code: the nodes are a fixed array of
-  static-lifetime objects (<code>AllocatorProxy allocators[MaxNumAllocators];</code> at
-  <code>Engine/Memory/MemoryManager.h:172</code>) that are never freed, and each one is either in the pool or checked out, so
-  a node's identity never changes while the stack refers to it. Any other use of this class inherits the same requirements.
+  What the engine's own use does about the first point is a property of how it is driven, not of this class: the proxies are a
+    fixed array of static-lifetime objects (<code>AllocatorProxy allocators[MaxNumAllocators];</code> at
+    <code>Engine/Memory/MemoryManager.h:225</code>) that are never freed, and measured over a full unit-test run the pool is
+    touched 2,504 times by 2 distinct threads, with a peak of 181 proxies checked out at once and no proxy ever released by a
+    thread that had not itself acquired one. Static storage keeps a <em>node's</em> identity stable; it does not keep a
+    node's <em>successor</em> stable, and a stale CAS compares the head word alone, so the ABA window above stays open by
+    design and closes only with a tagged head, deferred reclamation or a lock. Any other use of this class inherits that duty.
 </div>
 
 <h2 id="parameters">Parameters</h2>
@@ -135,7 +141,7 @@
   <tr>
     <td><code>T*</code></td>
     <td>
-      The detached object, with its <code>next</code> field already cleared so it can be inspected or re-pushed safely, or
+      The detached object, with its <code>next</code> field left exactly as the successful <code>Push</code> wrote it — the container clears nothing, so a null link is not evidence of a fresh object — or
       <code>nullptr</code> if the stack was empty or was drained by another thread first. Not <code>[[nodiscard]]</code> —
       calling <code>Pop()</code> and discarding the pointer loses the object with no warning. The type parameter is not const:
       a stack of const-usable objects still hands out a mutable pointer
@@ -145,7 +151,7 @@
 
 <h2 id="example">Examples</h2>
 
-<p class="note">Real call site — <code>Engine/Memory/MemoryManager.cpp:140</code>, where a null pop is treated as pool
+<p class="note">Real call site — <code>Engine/Memory/MemoryManager.cpp:147</code>, where a null pop is treated as pool
 exhaustion and reported rather than assumed impossible.</p>
 
 <pre><code><span class="kw">auto</span> allocatorProxyPtr = proxyPool.<span class="fn">Pop</span>();
@@ -163,7 +169,7 @@ exhaustion and reported rather than assumed impossible.</p>
 <p>
   That is the whole usage pattern: test the pointer, use the object, and return it with
   <a href="push.html"><code>Push</code></a> when the consumer is finished — the release path at
-  <code>Engine/Memory/MemoryManager.cpp:255</code>. The pool is bounded by the size of the static array, so exhaustion is a
+  <code>Engine/Memory/MemoryManager.cpp:260</code>. The pool is bounded by the size of the static array, so exhaustion is a
   real condition with a real diagnostic, not a theoretical one.
 </p>
 

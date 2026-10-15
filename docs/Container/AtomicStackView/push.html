@@ -96,7 +96,7 @@
   <code>AtomicStackView</code> (or in a hand-rolled intrusive list using the same field) means the two structures overwrite
   each other. Nothing checks for either. The engine's only user keeps the discipline by state: an
   <code>AllocatorProxy</code> is either in the free pool or handed out to a registered allocator, never both
-  — <code>Engine/Memory/MemoryManager.cpp:50</code> and <code>:255</code> are the two transitions.
+  — <code>Engine/Memory/MemoryManager.cpp:56</code> and <code>:260</code> are the two transitions.
 </div>
 
 <div class="gap">
@@ -137,11 +137,11 @@
 <p class="note">Real call site — <code>Engine/Memory/MemoryManager</code>, which keeps its allocator proxies in one of these
 and hands them out to threads without a lock.</p>
 
-<pre><code><span class="cm">// Engine/Memory/MemoryManager.h:172-173 — the nodes are a fixed array the manager owns</span>
+<pre><code><span class="cm">// Engine/Memory/MemoryManager.h:225-226 — the nodes are a fixed array the manager owns</span>
 <span class="ty">AllocatorProxy</span> allocators[MaxNumAllocators];
 <span class="ty">AtomicStackView</span>&lt;<span class="ty">AllocatorProxy</span>&gt; proxyPool;
 
-<span class="cm">// Engine/Memory/MemoryManager.cpp:46-50 — every proxy but the system allocator starts in the pool</span>
+<span class="cm">// Engine/Memory/MemoryManager.cpp:52-57 — every proxy but the system allocator starts in the pool</span>
 <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nu">1</span>; i &lt; MaxNumAllocators; ++i)
 {
         <span class="kw">auto</span>&amp; proxy = allocators[i];
@@ -149,7 +149,7 @@ and hands them out to threads without a lock.</p>
         proxyPool.<span class="fn">Push</span>(proxy);
 }
 
-<span class="cm">// Engine/Memory/MemoryManager.cpp:255 — released back when the allocator is unregistered</span>
+<span class="cm">// Engine/Memory/MemoryManager.cpp:260 — released back when the allocator is unregistered</span>
 proxyPool.<span class="fn">Push</span>(allocator);</code></pre>
 
 <p>
