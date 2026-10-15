@@ -43,20 +43,18 @@ public:
 
 	T* Pop() noexcept
 	{
-		T* node = top.load(std::memory_order_relaxed);
+		T* node = top.load(std::memory_order_acquire);
 		if (unlikely(node == nullptr))
 		{
 			return nullptr;
 		}
-		while (!top.compare_exchange_weak(node, node->next, std::memory_order_release, std::memory_order_relaxed))
+		while (!top.compare_exchange_weak(node, node->next, std::memory_order_acq_rel, std::memory_order_acquire))
 		{
 			if (node == nullptr)
 			{
 				return nullptr;
 			}
 		}
-
-		node->next = nullptr;
 
 		return node;
 	}
