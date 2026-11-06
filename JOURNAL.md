@@ -1,5 +1,88 @@
 # Journal
 
+## 2026-11-06 14:08 — process stubs grown to guarded skeletons
+
+**Cause.** Owner asked the six process stubs to carry the full skeleton: copyright,
+project includes, platform #if/#endif guard — the LinuxThread.cpp shape (project
+includes outside the guard; system includes arrive with slice 1 inside it). Subject
+include per file: OSProcessHandle.h for the three *ProcessHandle.cpp, OSProcess.h
+for the three *Process.cpp. Guards are empty — definitions still deferred to slice 1.
+
+**Verification.** Scripts 0 findings (blank lines, includes, comments). Three-config
+build rc=0; suite 67/431 passed. No CMake change — file list unchanged.
+
+## 2026-11-06 14:01 — ProcessHandle method files per platform
+
+**Cause.** Owner completed the FileHandle-pattern symmetry: LinuxProcessHandle.cpp,
+OSXProcessHandle.cpp, WindowsProcessHandle.cpp added as copyright-only stubs —
+the future homes of ProcessHandle method definitions (IsValid/Invalidate/ctor/move),
+parallel to LinuxFileHandle.cpp/OSXFileHandle.cpp under OSFileHandle.h. The
+LinuxProcess.cpp family stays reserved for the OSProcess free functions.
+
+**Verification.** Generator +3 sorted lines. Scripts 0 findings. Three-config
+build rc=0; suite 67/431 passed.
+
+## 2026-11-06 13:52 — platform files as copyright-only stubs, Linux/OSX split
+
+**Cause.** Owner reversed course twice, settling on full house convention:
+OSProcessHandle.cpp (common methods) deleted; POSIXProcess.cpp deleted and split
+into LinuxProcess.cpp + OSXProcess.cpp to match Linux*/OSX*/*Windows* naming;
+all three platform files are copyright-only stubs — the WindowsInputOutput.cpp
+precedent for "platform not yet implemented". IsValid/Invalidate definitions
+(50fbde7) removed with the content; every ProcessHandle method plus the four
+free functions are declared, undefined — definitions belong to slice 1.
+
+**Verification.** Generator: -OSProcessHandle.cpp -POSIXProcess.cpp +LinuxProcess.cpp
++OSXProcess.cpp. Scripts 0 findings. Three-config build rc=0; suite 67/431 passed.
+Plan §4.1 restored to the original Linux/OSX/Windows naming.
+
+## 2026-11-06 13:38 — OSProcess naming aligned with house pattern
+
+**Cause.** Two owner-confirmed alignments. (1) Common ProcessHandle methods
+(ctor, noexcept move — identical on every platform) moved to new
+OSProcessHandle.cpp, matching the OSDebug.cpp + LinuxDebug.cpp pattern;
+IsValid/Invalidate stay platform-side because the sentinels differ
+(pid>0/pid=0 vs data!=nullptr/data=nullptr). (2) ProcessWaitResult.h renamed
+OSProcessWaitResult.h, pairing with OSFileOpenMode.h etc.; class EProcessWaitResult
+unchanged (OS prefix belongs to the file and the namespace, not the type).
+
+**Verification.** Generator registered OSProcessHandle.cpp, swapped the renamed
+header. Scripts 0 findings. Three-config build rc=0; suite 67/431 passed.
+OSAL process family now: OSProcessHandle.{h,cpp} + POSIXProcess.cpp +
+WindowsProcess.cpp + OSProcess.h with EProcessWaitResult in OSProcessWaitResult.h.
+
+## 2026-11-06 13:26 — ProcessHandle.h renamed to OSProcessHandle.h
+
+**Cause.** Owner asked the file to pair with OSFileHandle.h. House convention is
+OS-prefixed files with unprefixed types (OS::FileHandle in OSFileHandle.h), so only
+the file changed: OSProcessHandle.h keeps class OS::ProcessHandle — renaming the
+class too would yield OS::OSProcessHandle, a double prefix no house type carries.
+Includes updated in OSProcess.h, POSIXProcess.cpp, WindowsProcess.cpp; generator
+swapped the CMake line.
+
+**Open consistency question (raised, not done):** ProcessWaitResult.h now also
+deviates — sibling EProcessWaitResult may want OSProcessWaitResult.h. Owner to decide.
+
+**Verification.** Scripts 0 findings; three-config build rc=0; suite 67/431 passed.
+
+## 2026-11-06 13:16 — ProcessHandle placeholder; FileHandle pattern alignment
+
+**Cause.** Owner decision after the type consultation: ProcessHandle follows the
+FileHandle example (union void*/int, no casts in platform impls); platform work
+splits POSIXProcess.cpp (Linux + macOS in one file — plan §4.1 updated from the
+Linux/OSX split) and WindowsProcess.cpp. Initial values mandatory: ctor calls
+Invalidate() — pid=0 (pid>0 is valid) on POSIX, data=nullptr on Windows.
+
+**Concurrent owner edit completed.** Owner added `void* data{};` default init and
+noexcept move to FileHandle (OSFileHandle.h + OSXFileHandle.cpp) but missed
+LinuxFileHandle.cpp — declaration/definition exception-spec mismatch is a C++17
+error that the Linux build would catch; noexcept added there. ProcessHandle.h
+mirrors the data{} pattern.
+
+**Verification.** Generator registered 3 files. Scripts: 0 findings (A16 fixed:
+no double blank before #if). Three-config build rc=0; suite 67/431 passed.
+Spawn/Kill/WaitFor still declarations only — slice 1 work.
+
 ## 2026-11-06 12:47 — EProcessWaitResult header; owner's OSProcess API sketch repaired
 
 **Cause.** Owner asked for ProcessWaitResult.h holding EProcessWaitResult
