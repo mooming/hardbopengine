@@ -1,5 +1,33 @@
 # Journal
 
+## 2026-11-06 12:47 — EProcessWaitResult header; owner's OSProcess API sketch repaired
+
+**Cause.** Owner asked for ProcessWaitResult.h holding EProcessWaitResult
+(Exited/TimedOut/Failed, plan line 72), namespace OS, unsigned char underlying
+per the EPopResult.h shape. Concurrent owner edit had sketched the OSProcess API
+into OSProcess.h (ProcessHandle=void*, ProcessSpawnDesc fwd, Spawn/Kill/WaitFor)
+with two build-breakers: missing ';' after WaitForProcess, missing include of
+ProcessWaitResult.h. Both repaired as mechanical, disclosed to owner.
+
+**Verification.** Generator registered ProcessWaitResult.h (one sorted line).
+blank_lines/includes/comments: 0 findings. Three-config build rc=0, fresh binaries;
+suite: 67 collections / 431 testlets passed. Spawn/Kill/WaitFor are declared but
+undefined — fine until a caller exists; definitions belong to the plan's slice 1.
+
+## 2026-11-06 12:40 — OSProcess placeholder pair
+
+**Cause.** Owner asked for placeholder OSProcess .h/.cpp ahead of the multi-process
+harness work (PLAN_multi_process_test_harness.md §4.1). Shell only, no API invented:
+`OSProcessTest` collection following the OSThread pattern; empty `Prepare()` in the
+cpp; not yet registered in UnitTestCollection.cpp, so no test runs yet.
+
+**Verification.** Files registered by the canonical generator (generate_cmake_files.sh),
+not hand-edited; its diff adds exactly the two sorted lines. blank_lines/includes/comments
+scripts: 0 findings. Three-config build rc=0 (Debug/Dev/Release EngineTest binaries
+fresh); full suite: 67 collections / 431 testlets passed. Generator side effect, bundled:
+Examples/OSProcessPipeExample CMakeLists created + add_subdirectory line — the canonical
+registration commit 37e84f3 should have shipped with.
+
 ## 2026-11-06 12:23 — six stale remote branches deleted (owner-confirmed)
 
 **Cause.** Owner asked to remove inactive remote branches with confirmation first.
