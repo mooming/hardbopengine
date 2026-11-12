@@ -92,6 +92,7 @@ add_library (OSAL STATIC
  OSMemory.h
  OSProcess.h
  OSProcessHandle.h
+ OSProcessSpawnDesc.h
  OSProcessWaitResult.h
  OSProtectionMode.h
  OSThread.h
