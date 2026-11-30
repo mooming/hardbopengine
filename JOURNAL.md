@@ -1,5 +1,19 @@
 # Journal
 
+## 2026-11-12 15:29 — OS::ProcessSpawnDesc extracted into its own header
+
+**Cause.** Owner asked for a stub header for OS::ProcessSpawnDesc; the empty
+struct sat inline in OSProcess.h while the module idiom is one type per header
+(OSProcessHandle.h, OSProcessWaitResult.h).
+
+**Done.** Committed 88a8fb0: OSProcessSpawnDesc.h created (struct moved
+verbatim, still empty), OSProcess.h includes it, header registered in
+OSAL/CMakeLists.txt. Also restored the preamble double blank before `namespace
+OS` that wip commit 7639aea had dropped (rule A3). Lint clean on both headers;
+OSAL Dev build with -k 0 parses all 28 TUs clean except the owner's uncommitted
+OSXProcess.cpp WIP, which needs `path`/`argv` members on ProcessSpawnDesc
+(pre-existing breakage, untouched, left unstaged).
+
 ## 2026-11-09 23:16 — EngineConfig constants grouped by subsystem
 
 **Cause.** Owner: the blank lines between EngineConfig.h constants looked
