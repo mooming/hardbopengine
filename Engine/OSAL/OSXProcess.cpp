@@ -47,8 +47,10 @@ bool Process::IsValid() const
 	return pid > 0;
 }
 
-bool Process::Spawn(const ProcessSpawnDesc&)
+bool Process::Spawn(const ProcessSpawnDesc& spawnDesc)
 {
+	using namespace hbe;
+
 	if (IsValid())
 	{
 		const auto log = hbe::Logger::Get("OS::Process");
@@ -63,7 +65,28 @@ bool Process::Spawn(const ProcessSpawnDesc&)
 	pid_t spawnedPid = 0;
 	static_assert(sizeof(spawnedPid) == sizeof(pid));
 
-	posix_spawn(&spawnedPid, "", nullptr, nullptr, nullptr, nullptr);
+	HVector<char* const> arguments;
+	HVector<char* const> envVars;
+
+	auto ConvertToCharStrArray = [](auto& outArray, auto& items)
+	{
+		for (auto& item : items)
+		{
+			ContinueIf(item.IsEmpty());
+			outArray.push_back(item.c_str());
+		}
+
+		outArray.push_back(nullptr);
+	};
+
+	ConvertToCharStrArray(arguments, spawnDesc.arguments);
+	ConvertToCharStrArray(envVars, spawnDesc.envVars);
+
+	posix_spawn_file_actions_t fileActions;
+	posix_spawn_file_actions_init(&fileActions);
+	posix_spawnattr_t spawnAttr;
+	posix_spawn(&spawnedPid, spawnDesc.path.c_str(),
+		&fileActions, &spawnAttr, arguments.data(), envVars.data());
 
 	return false;
 }
