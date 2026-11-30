@@ -1,5 +1,20 @@
 # Journal
 
+## 2026-11-12 16:40 — cast-free Spawn staging: const off the descriptor
+
+**Cause.** Owner rejected const_cast outright; directed "take const off
+instead". The staging vectors needed genuinely mutable char* without any
+cast.
+
+**Done.** Committed 0f4c650: Spawn now takes ProcessSpawnDesc by mutable ref,
+staging is HVector<char*> filled via String::GetBuffer() (the engine's
+official non-const accessor) — char** converts implicitly to posix_spawn's
+char* const argv[], zero casts. Also fixed in passing: spawnAttr was passed
+uninitialized (added posix_spawnattr_init) and both spawn objects now get
+their destroy calls; pre-existing A16 double blank cleaned. Gate: OSAL builds
+0 errors in Debug/Dev/Release; lint clean on all four touched files. Branch
+osal/process-spawn.
+
 ## 2026-11-12 15:29 — OS::ProcessSpawnDesc extracted into its own header
 
 **Cause.** Owner asked for a stub header for OS::ProcessSpawnDesc; the empty
