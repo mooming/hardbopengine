@@ -27,7 +27,7 @@ public:
 	void Kill() const;
 
 	[[nodiscard]] bool IsValid() const;
-	[[nodiscard]] bool Spawn(const ProcessSpawnDesc& desc);
+	[[nodiscard]] bool Spawn(ProcessSpawnDesc& desc);
 	[[nodiscard]] const FileHandle& GetStdIn() const noexcept;
 	[[nodiscard]] const FileHandle& GetStdOut() const noexcept;
 	[[nodiscard]] const FileHandle& GetStdErr() const noexcept;

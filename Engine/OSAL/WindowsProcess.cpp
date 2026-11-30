@@ -21,7 +21,7 @@ void Process::Kill() noexcept
 {
 }
 
-bool Process::Spawn(const ProcessSpawnDesc&)
+bool Process::Spawn(ProcessSpawnDesc&)
 {
 	return false;
 }

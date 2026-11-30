@@ -12,7 +12,6 @@
 #include <cstring>
 #include <spawn.h>
 
-
 namespace OS
 {
 namespace
@@ -47,7 +46,7 @@ bool Process::IsValid() const
 	return pid > 0;
 }
 
-bool Process::Spawn(const ProcessSpawnDesc& spawnDesc)
+bool Process::Spawn(ProcessSpawnDesc& spawnDesc)
 {
 	using namespace hbe;
 
@@ -65,15 +64,15 @@ bool Process::Spawn(const ProcessSpawnDesc& spawnDesc)
 	pid_t spawnedPid = 0;
 	static_assert(sizeof(spawnedPid) == sizeof(pid));
 
-	HVector<char* const> arguments;
-	HVector<char* const> envVars;
+	HVector<char*> arguments;
+	HVector<char*> envVars;
 
 	auto ConvertToCharStrArray = [](auto& outArray, auto& items)
 	{
 		for (auto& item : items)
 		{
 			ContinueIf(item.IsEmpty());
-			outArray.push_back(item.c_str());
+			outArray.push_back(item.GetBuffer());
 		}
 
 		outArray.push_back(nullptr);
@@ -85,8 +84,11 @@ bool Process::Spawn(const ProcessSpawnDesc& spawnDesc)
 	posix_spawn_file_actions_t fileActions;
 	posix_spawn_file_actions_init(&fileActions);
 	posix_spawnattr_t spawnAttr;
+	posix_spawnattr_init(&spawnAttr);
 	posix_spawn(&spawnedPid, spawnDesc.path.c_str(),
 		&fileActions, &spawnAttr, arguments.data(), envVars.data());
+	posix_spawn_file_actions_destroy(&fileActions);
+	posix_spawnattr_destroy(&spawnAttr);
 
 	return false;
 }
