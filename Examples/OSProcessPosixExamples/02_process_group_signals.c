@@ -107,7 +107,13 @@ int main(void)
 		perror("pipe");
 		return 1;
 	}
-	fcntl(readyFds[0], F_SETFL, O_NONBLOCK); // the drain polls; a blocking read would hang on a bad child
+	if (fcntl(readyFds[0], F_SETFL, O_NONBLOCK) < 0) // the drain polls; a blocking read would hang
+	{
+		perror("fcntl");
+		close(readyFds[0]);
+		close(readyFds[1]);
+		return 1; // no children exist yet — nothing to reap
+	}
 
 	pid_t leader = ForkIgnorer(0, readyFds[1], readyFds[0]); // first child: group leader (pgid == its pid)
 	if (leader < 0)

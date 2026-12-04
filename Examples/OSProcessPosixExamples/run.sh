@@ -4,6 +4,7 @@
 # 02: process group, SIGTERM ignored -> SIGKILL escalation (expect 0)
 # 03: SIGCHLD self-pipe async reaping, zero zombies (expect 0)
 # 04: shared memory + named semaphores, strict alternation + exact mutex count (expect 0)
+# 05: pipe redirection, non-blocking drain, deadline kill (expect 0)
 
 set -u
 cd "$(dirname "$0")"
@@ -16,16 +17,17 @@ echo "=== Build"
 "$CC" $CFLAGS -o 02_process_group_signals 02_process_group_signals.c || exit 1
 "$CC" $CFLAGS -o 03_sigchld_async_reap 03_sigchld_async_reap.c || exit 1
 "$CC" $CFLAGS -o 04_shm_semaphore_ipc 04_shm_semaphore_ipc.c || exit 1
+"$CC" $CFLAGS -o 05_pipe_redirection 05_pipe_redirection.c || exit 1
 
 fail=0
-for example in 01_fork_exec_wait 02_process_group_signals 03_sigchld_async_reap 04_shm_semaphore_ipc
+for example in 01_fork_exec_wait 02_process_group_signals 03_sigchld_async_reap 04_shm_semaphore_ipc 05_pipe_redirection
 do
 	echo "=== Run $example"
 	./"$example" || fail=1
 done
 
 if [ "$fail" -eq 0 ]; then
-	echo "PASS: all 4 examples"
+	echo "PASS: all examples"
 	exit 0
 fi
 echo "FAIL: some example(s) failed"

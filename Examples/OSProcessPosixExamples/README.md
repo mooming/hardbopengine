@@ -1,8 +1,7 @@
 # OSProcessPosixExamples — POSIX multi-process programming examples
 
-Four standalone C11 programs covering the core skills of multi-process
-programming on macOS (POSIX). No engine dependency — the engine-free sequel
-to `../OSProcessPipeExample` (posix_spawn + pipes + deadline kill).
+Five standalone C11 programs covering the core skills of multi-process
+programming on macOS (POSIX). No engine dependency — one lesson per program.
 
 ## Run
 
@@ -27,6 +26,7 @@ cc -std=c11 -Wall -o 01_fork_exec_wait 01_fork_exec_wait.c
 | 02 | `02_process_group_signals.c` | process groups + escalation | `setpgid`, `getpgid`, `killpg`, `sigaction`, `pipe` | readiness handshake closes the signal window; the whole group ignores SIGTERM; SIGKILL kills both, reaped with the right signal |
 | 03 | `03_sigchld_async_reap.c` | asynchronous child reaping | `sigaction`, `waitpid(WNOHANG)`, `pipe` | 3 children reaped via the self-pipe, then `ECHILD` — zero zombies |
 | 04 | `04_shm_semaphore_ipc.c` | shared memory + semaphores | `shm_open`, `mmap`, `sem_open`/`sem_wait`/`sem_post` | strict P/C alternation trace; exact counter (40000) |
+| 05 | `05_pipe_redirection.c` | pipes + redirection + drain | `pipe`, `dup2`, `fcntl(O_NONBLOCK)`, `kill`, `waitpid(WNOHANG)` | exact content drained to EOF; runaway `yes` killed at deadline with bytes flowed; silent `sleep` killed with zero bytes |
 
 ## Concepts the series builds up
 
@@ -62,6 +62,17 @@ cc -std=c11 -Wall -o 01_fork_exec_wait 01_fork_exec_wait.c
   possible (crossed semaphores in 04, the readiness drain in 02), a plain
   blocking wait where it is not (a single mutex) — see `WaitSem` vs `sem_wait`
   in 04.
+- **The pipe-end reference contract.** EOF on the read end arrives only when
+  the LAST write-end reference closes. The parent drops its copy immediately
+  after fork; the child's stdout becomes the only reference, so its exit
+  alone produces EOF. The parent holds the read end until the final drain —
+  an early close would SIGPIPE the child on its next write.
+- **Backpressure is flow control.** A full pipe blocks the writer — a parent
+  that stops draining stalls its child inside `write()`. Scenario B (`yes`)
+  in 05 only keeps flowing because the parent keeps draining.
+- **A deadline is a universal safety net.** EOF alone proves nothing — a
+  child can close stdout and keep living. The deadline reclaims hung and
+  runaway children alike (scenarios B and C in 05).
 - **Named constants with meaning.** Exit codes (127 = the exec-failure
   convention), deadlines, and the enum-for-array-size C idiom (a `const int`
   cannot size an array in C; an `enum` can).
