@@ -1,5 +1,333 @@
 # Journal
 
+## 2026-11-12 18:20 — loop review converged on the POSIX example series
+
+**Cause.** Owner ordered a review loop: find, fix, re-verify until nothing is
+left to address. Four passes ran.
+
+**Done.** Committed 152c223. Pass 1 shipped the English comment pass (01-04),
+named constants (enum for array-sizing ints, SemDeadlineMs, timeout codes),
+blocking sem_wait for 04's mutex hot loop, and the README. Pass 2 caught a
+self-inflicted race: parent-side setpgid moves children into the group before
+their SIG_IGN lands, so killpg(SIGTERM) killed one child (3/3 suite FAIL).
+Fixed with a readiness handshake — each child writes one byte after
+disposition + setpgid; the parent signals only after draining both, with a
+deadline so a broken child fails instead of hanging. Pass 3 added fork-failure
+guards (02 would orphan its leader, 03 would hang its drain loop; 01/04 were
+already fail-safe). Pass 5 found nothing. Gate: run.sh PASS 3/3, no stray
+processes, timings stable (02 = 0.31s, dominated by the 300ms grace window).
+
+## 2026-11-12 17:25 — POSIX multi-process example series in Examples/
+
+**Cause.** Owner asked for multi-process programming examples on macOS
+(POSIX), following the OSProcessPipeExample precedent (standalone C11,
+Korean comments, run.sh exit-code gate).
+
+**Done.** Committed 7bf2539: Examples/OSProcessPosixExamples/ with four
+programs — 01 fork/exec/waitpid status interpretation, 02 process group
+TERM→KILL escalation, 03 SIGCHLD self-pipe reaping (ECHILD zombie proof),
+04 shm_open + named semaphores (strict alternation + exact mutex count).
+run.sh PASS 3/3 runs. Two macOS quirks surfaced and are taught in-file:
+sem_timedwait does not exist (trywait+poll shim) and MAP_ANONYMOUS is hidden
+in strict POSIX mode (switched to POSIX shm_open, same unlink-after-create
+pattern). Binaries cleaned before commit, mirroring the precedent folder.
+
+## 2026-11-12 16:40 — cast-free Spawn staging: const off the descriptor
+
+**Cause.** Owner rejected const_cast outright; directed "take const off
+instead". The staging vectors needed genuinely mutable char* without any
+cast.
+
+**Done.** Committed 0f4c650: Spawn now takes ProcessSpawnDesc by mutable ref,
+staging is HVector<char*> filled via String::GetBuffer() (the engine's
+official non-const accessor) — char** converts implicitly to posix_spawn's
+char* const argv[], zero casts. Also fixed in passing: spawnAttr was passed
+uninitialized (added posix_spawnattr_init) and both spawn objects now get
+their destroy calls; pre-existing A16 double blank cleaned. Gate: OSAL builds
+0 errors in Debug/Dev/Release; lint clean on all four touched files. Branch
+osal/process-spawn.
+
+## 2026-11-12 15:29 — OS::ProcessSpawnDesc extracted into its own header
+
+**Cause.** Owner asked for a stub header for OS::ProcessSpawnDesc; the empty
+struct sat inline in OSProcess.h while the module idiom is one type per header
+(OSProcessHandle.h, OSProcessWaitResult.h).
+
+**Done.** Committed 88a8fb0: OSProcessSpawnDesc.h created (struct moved
+verbatim, still empty), OSProcess.h includes it, header registered in
+OSAL/CMakeLists.txt. Also restored the preamble double blank before `namespace
+OS` that wip commit 7639aea had dropped (rule A3). Lint clean on both headers;
+OSAL Dev build with -k 0 parses all 28 TUs clean except the owner's uncommitted
+OSXProcess.cpp WIP, which needs `path`/`argv` members on ProcessSpawnDesc
+(pre-existing breakage, untouched, left unstaged).
+
+## 2026-11-09 23:16 — EngineConfig constants grouped by subsystem
+
+**Cause.** Owner: the blank lines between EngineConfig.h constants looked
+meaninglessly placed — single-constant orphan groups everywhere.
+
+**Done.** Committed a4d1a83 (4 blank-line deletions, zero reordering): the
+constants now read as six concern groups — engine log level (2 + the
+static_assert attached), memory (MemCapacity/MultiPoolAllocLogPath/
+MemLogLevel/DefaultAlign), string pool (3), log (6), tasks
+(MaxConcurrentTasks + EngineMinHardwareThreads), debug (1) — one blank at
+each seam, none inside a group. blank_lines.py 0 findings; lint clean;
+Config builds. The doc pages needed no change (no value or order moved).
+
+## 2026-11-09 23:07 — config boundary split: tuning constants to EngineConfig
+
+**Cause.** Owner asked whether EngineConfig and BuildConfig should exist
+separately. Analysis: the split is structurally right (zero-dependency
+universal include vs C++ constants header; build-system-authored switches vs
+hand-tuned values; preprocessor guards vs constant expressions) but the
+boundary was blurred — BuildConfig.h carried tuning constants, one of them
+(`MAX_NUM_TASK_STREAMS`) dead with zero readers (already noted LOW in
+ReviewNote.txt).
+
+**Done.** Committed 71c0872: `ENGINE_MIN_HARDWARE_THREADS` →
+`Config::EngineMinHardwareThreads` and `MULTIPOOL_ALLOC_LOG` →
+`Config::MultiPoolAllocLogPath` moved to EngineConfig.h (constexpr, house
+style); consumers TaskSystem.cpp/MemoryManager.cpp gained their own
+`Config/EngineConfig.h` includes (rule B — the macros had arrived
+transitively). Dead `MAX_NUM_TASK_STREAMS` deleted. README's Configuration
+section rewritten: stale macro names fixed (`__MEMORY_VERIFICATION__`-era →
+live names), the missing Build/Investigation/Underrun/Investigator-test and
+Vulkan-era items added, and a new Runtime Constants section documents every
+EngineConfig.h constant — including `LogInlineFunctionCapacity` (owner's
+original gap report). Doc pages: BuildConfig page lost the three rows and its
+now-fixed README-defect coverage entry; EngineConfig page gained the two rows.
+
+**Disclosed (pre-existing master debt, verified identical on master).**
+BuildConfig.h EOF A1 (the tool wants a blank after the last `#endif`; master
+has it identically) and the `SystemStatistics/getstarttime` stale doc quote.
+Gate: build PASS 12/12 (config task); lint clean except those two.
+
+## 2026-11-09 13:30 — mp-testlet rebased onto master (e3c260d); PR #25/#26 work dissolved
+
+**Cause.** Owner merged PR #26 (e3c260d) and asked for both branches to be
+fetched and rebased.
+
+**Done.** master fast-forwarded 7e95eb9 → e3c260d (was 16 behind; PR #26's
+merge verified tree-identical to 2aa3519 before the branch/worktree cleanup).
+mp-testlet rebased onto e3c260d: merge-base turned out to be e8f0845, so 17
+commits replayed (the plans/examples/OSProcess-line work from the 2026-11-06
+session plus the three stub commits), with d042109 DROPPED per the recorded
+plan — master owns HInlineFunction with fixed tests. Two conflicts:
+JOURNAL.md (resolved with the mp-testlet lineage — the living journal comes
+from the working tree via stash) and OSAL/CMakeLists.txt (theirs:
+WindowsProcess.cpp, the branch's purpose). The stash pop conflicted on
+Win32Window.cpp — the stash side proved to be the FORK-ERA file (GWLP_DLPTR,
+void* WindowProc — never Windows-compiled) while master's is the evolved
+correct one; resolved with ours; the stash's intended rename was already on
+master. **30 of the 36 swept working-tree files dissolved** — their changes
+are on master via PR #25/#26. Remaining: .Plans ×2, OSProcess.h (class
+redesign), OSXProcess.cpp (Kill completion), JOURNAL.md, and the
+Tools/MakeBuild submodule pointer (master's bump; `git submodule update`
+aligns it).
+
+**Verified.** EngineTest Dev build clean on the new base; suite EXIT=0 twice
+(one earlier transient failure consistent with the known RingBuffer TC8 flake
+family). **origin/mp-testlet now needs a force-push — awaiting owner's go**
+(the branch diverged: rebased history vs 9bd97b4). The .mm breakage on
+mp-testlet is gone: master's renamed .mm files + the renamed CommonMacros.h
+are consistent.
+
+## 2026-11-09 12:59 — *If macro family renamed; PR #26 opened
+
+**Scope.** Owner asked for the ReturnIf fixes as a separate PR. The working
+sweep had renamed FOUR macros in CommonMacros.h (returnIf→ReturnIf,
+returnValueIf→ReturnValueIf, breakIf→BreakIf, continueIf→ContinueIf) but left
+the .mm callers on the old names. PR branch `core/if-macro-rename` =
+origin/master (5712b69) + single commit 2aa3519: macro definitions transplanted
+byte-exact from the owner's working tree, 109 call sites across 35 source
+files renamed, 25 doc pages quoting them synchronized.
+
+**Gate journey.** First gate failed three ways: (1) `.inl` files were missing
+from the rename pathspec — MatrixCommonImpl.inl broke every target (lesson:
+git grep pathspecs must include *.inl); (2) the full-file clang-format pass
+collapsed include-preamble double blanks in 16 files — A3 wants 2 there, so
+the table was re-applied per the documented format-first-then-table order;
+(3) WindowsFileHandle.cpp include order (B2) — the checker wants a plain
+lexicographic block like OSXFileHandle.cpp, not own-header-first. Also folded
+in: 15 blank-line removals + 5 reflows = pre-existing formatter drift on
+master, surfaced because these files entered the gate's scope, disclosed in
+the commit message. Windows-guarded files proven by scratch -fsyntax-only
+(PLATFORM_WINDOWS=1): 4/4 compile. EngineTest suite passes (behavior-neutral
+rename). Build gate PASS 12/12.
+
+**Disclosed, not mine.** The full-gate quoted-blocks check surfaced 4
+PRE-EXISTING stale doc quotes on master (SystemStatistics/getstarttime,
+PerlinNoise/grad, FileHandle/get-file-size, VulkanRenderer/createsurface —
+the sources gained noexcept/platform-guard style changes that the quoted
+blocks predate). My rename's own 6 stale pages were fixed in this commit.
+**PR #26**: https://github.com/mooming/hardbopengine/pull/26 (token used
+again — rotation still pending).
+
+## 2026-11-09 01:12 — PR #25 merged; branch and worktree cleaned up
+
+**Merge verified.** origin/master is now 5712b69 (the Rebase-and-Merged PR
+commit). `git diff 6a5ee07 origin/master` is empty — master's tree is
+identical to the PR commit's tree, so the PR branch's gate evidence (lint
+clean, Debug/Dev/Release build PASS, EngineTest 68/68) transfers verbatim.
+GitHub auto-deleted the remote branch; local branch deleted with -D (forced:
+rebase-and-merge changed the hash; the tree-identity diff is the
+justification) after removing the `../hardbopengine-hif-pr` worktree.
+
+**Remaining watch items.** (1) mp-testlet's d042109 still carries the inverted
+HInlineFunctionTest conditions and the accidental returnIf→ReturnIf hunk —
+when rebasing mp-testlet onto master (blocked on the owner's in-flight
+sweep), d042109 should be DROPPED: master now owns the feature with fixed
+tests. (2) The API token pasted into this conversation should be
+rotated/revoked. (3) The Logger optimization candidates from the 2026-11-08
+review (filter fast path first) remain deferred until log volume grows.
+
+## 2026-11-08 23:31 — HInlineFunction design closed: 3-pointer kept, PR #25 opened
+
+**Decision.** Owner chose to keep the committed per-object 3-pointer design and
+defer the Light variant (per-type constexpr table). Measured evidence from this
+session: interleave bench — 0 delta at ≤256 distinct callables, +14.5% at 4096
+(640 KB working set); pollution bench — +5.33 ns/call under a 128 KB/call cache
+sweep, at ANY type count, because (b)'s tables are persistent dispatch state
+while the per-object pointers' state is born with each transient call. Light
+re-open trigger (recorded): ≥1K persistently-stored, rarely-invoked callables.
+
+**PR.** `log/hinline-function` = origin/master (d5c2064) + single commit
+6a5ee07: HInlineFunction (container), Logger swap (3 aliases,
+`<functional>` dropped, nullptr checks → `IsValid()`), EngineConfig capacity
+(`LogInlineFunctionCapacity`), fixed HInlineFunctionTest (owner-conditions
+inversion corrected — TC2/TC3 had declared failure on success). Gate: lint
+clean; Dev 68/68, Release 68/68; Debug flaked on the known
+`RingBufferTest TC8.A` once, passed on rerun. Branch pushed; **PR #25**
+created via API with the owner-provided token:
+https://github.com/mooming/hardbopengine/pull/25
+
+**Watch items.** (1) The API token was pasted into the conversation — owner
+should rotate/revoke it. (2) mp-testlet's d042109 still carries the inverted
+test conditions and the accidental `returnIf`→`ReturnIf` hunk; reconcile when
+rebasing mp-testlet after the PR merges. (3) The PR worktree
+(`../hardbopengine-hif-pr`) can be removed after merge
+(`git worktree remove ../hardbopengine-hif-pr`).
+
+## 2026-11-08 15:24 — HInlineFunction: inline-only functor; Logger swapped; Kill finished
+
+**Cause.** Owner finishing `Kill` in `OSXProcess.cpp` flagged the real
+constraint: the log lambda must not exceed `std::function`'s SSO — else it
+heap-allocates. Owner's design: a custom functor with a template argument for
+the inline buffer capacity, replacing `std::function` in Logger; then owner
+renamed it `HInlineFunction` to reveal the inline-only contract.
+
+**Done.** `Engine/Container/HInlineFunction.{h,cpp}`: type-erased callable,
+`template <typename TSignature, size_t InlineCapacity = 64>`, inline storage
+only — oversize/over-alignment callables are **compile errors** via
+`static_assert` at the bind site; move-only, `IsValid()` empty state,
+invoke/relocate/destroy erasers; copy deleted. `HInlineFunctionTest` (5
+testlets) + registration; CMake regenerated (idempotent ×2, only the two new
+lines). Logger: three aliases to `HInlineFunction`, `<functional>` dropped;
+the three `== nullptr` comparisons became `IsValid()`. Capacity decision:
+`TLogFunction` = 128 — the static_assert caught `TestCollection.cpp:163`'s
+10-capture lambda at 64; log functions are transient (AddLog stores formatted
+text, never the functor), so the bump costs nothing persistent.
+`TOutputFunc`/`TLogFilter` stay 64. Kill completed per the OSXInputOutput
+failure-log shape: pid, raw result, `strerror` — errno captured before the
+logger can clobber it; the 12-byte lambda provably fits the inline buffer.
+
+**Gate.** Lint layers 0 findings (member layout, comments, blank lines A3
+double-blank restored after clang-format folded it, include byte-order:
+`HInlineFunction` sorts BEFORE `HashMap` — uppercase I < lowercase a).
+Compiled: Container, Log, Test, OSXProcess.cpp against the final headers.
+Committed **d042109** — self-contained subset only (Container/HInlineFunction,
+Logger, UnitTestCollection, generated CMakeLists).
+
+**Pending.** Runtime suite blocked by owner's in-flight sweep: macro
+`returnIf` → `ReturnIf` renamed in CommonMacros.h but the .mm files (excluded
+from sweeps) still call the old name — OSXApplication.mm:31, OSXWindow.mm:85,
+OSXWindow.mm:93. Linux/Windows Process stubs still declare `Kill() noexcept`
+vs the header's `Kill() const` — compile error on those platforms once the
+header lands; IsValid also declared-but-undefined there. OSXProcess.cpp and
+OSProcess.h left uncommitted — owner's design still moving. HInlineFunction
+API reference page owed (no pointer until the page exists, Process precedent).
+
+## 2026-11-08 13:53 — kill/TerminateProcess parameter types added to the harness plan
+
+**Cause.** Owner asked whether POSIX `kill`'s `sig` and Windows
+`TerminateProcess`'s exit code are both `int`, and asked for the parameter
+types to be added to the plan document.
+
+**Answer.** No — POSIX `sig` is `int` (verified: `SIGKILL` = 9 in the
+Command Line Tools SDK's `sys/signal.h`; `pid_t` = `__int32_t` in
+`sys/_types.h`), but Windows `uExitCode` is `UINT` — unsigned 32-bit, not
+`int` — and the handle is `HANDLE` (void*). Windows signature cited from
+Microsoft Learn (no Windows SDK on this machine).
+
+**Done.** Six edits: platform-API table, syscall table, and Windows-API row —
+in both `.Plans/PLAN_multi_process_test_harness.ko.html` and the English
+`.md` twin. Each replacement asserted to match exactly once; htmlcheck: 0
+problems. Not committed — both plan files carry the owner's uncommitted
+in-progress edits from before this session; committing would sweep those in.
+
+**Design note.** The asymmetry is semantic, not just typed: POSIX `kill`
+sends a signal (a `SIGKILL`-killed child surfaces as `WIFSIGNALED`, never as
+an exit code), while Windows `TerminateProcess` lets the caller choose the
+exit code the waiter sees. If `Process::Kill()` ever takes a parameter, one
+`int` maps mechanically to both (`int sig` / `int`→`UINT`), but the doc's
+existing `WIFSIGNALED` note is the contract the portable API must keep.
+
+## 2026-11-08 13:38 — Process stubs moved into platform files
+
+**Cause.** Owner: method implementations belong in each platform `.cpp`;
+`OSProcess.cpp` is for testlets only — the `LinuxThread.cpp`/`LinuxFileHandle.cpp`
+architecture.
+
+**Done.** Committed 7ffe977: `OSProcess.cpp` restored to the testlet-only
+`HEAD~1` shape; the stub block (anonymous-namespace dummy + seven definitions)
+moved verbatim into `LinuxProcess.cpp`/`WindowsProcess.cpp`/`OSXProcess.cpp`,
+nested inside `namespace OS` and each platform `#if` guard; bodies proven
+byte-identical across the three files (guard lines stripped, diffed). First cut
+had the anonymous namespace at global scope where `FileHandle` does not resolve
+— the feature-macro layer caught it (`unknown type name 'FileHandle'; did you
+mean 'OS::FileHandle'?`) before any build was wasted; fixed by nesting it per
+the `TaskSystem.cpp` shape.
+
+**Gate.** Lint layers clean; feature macros 4/4; build 12/12
+(Debug/Dev/Release, all applications). `GATE_EXIT=1` is still only the
+pre-existing stale quote in `docs/OSAL/FileHandle/constructors.html:86`.
+Native machine compiles only the OSX guard, so the Linux and Windows guarded
+bodies were syntax-proved by scratch TUs (BuildConfig include swapped for the
+three PLATFORM defines, `-fsyntax-only`): both compile.
+
+**Watch item.** An uncommitted `OSProcess.h` edit appeared mid-task from outside
+this session (NSDMI `data = nullptr` removed, blank after the union removed).
+Not folded into 7ffe977. Tree still builds with it; if it stays, the stub ctor
+should initialize the union explicitly — owner to confirm.
+
+## 2026-11-08 13:28 — OS::Process class stubs in OSProcess.cpp
+
+**Cause.** Owner redesigned `OS::Process` into a class in the working tree
+(`Spawn`/`Kill`/`GetStdIn`/`GetStdOut`/`GetStdErr`/`Wait`, empty
+`ProcessSpawnDesc` for now — the pipe-first shape from the 2026-11-06 design
+discussion) and asked for stub definitions in `OSProcess.cpp` so the header
+links.
+
+**Done.** Stub bodies for all five members + ctor, mirroring header declaration
+order; unnamed parameters (`-Wall -Werror`, `VulkanRenderer::Render(float)`
+precedent); `Spawn` answers `false`, `Wait` answers `Failed`, the three `Get*`
+return one internal-linkage `FileHandle stubFileHandle` in an anonymous
+namespace (the class holds no `FileHandle` members yet — real pipe ends land
+with the platform implementations). Two gate-forced header touch-ups: deleted
+the owner's class-description comment (layer 3 comment ban) and the interior
+blank in the empty `ProcessSpawnDesc` (A4). The deleted sentence is preserved
+here as the seed for the future `docs/OSAL/Process` class page: "A class that
+represents a process itself with its process handle."
+
+**Gate.** Fast lint clean on both staged files; build gate 12/12
+(Debug/Dev/Release, all applications + CodingStandards). `GATE_EXIT=1` is
+pre-existing docs debt only: `docs/OSAL/FileHandle/constructors.html:86` quotes
+the move ctor without the `noexcept` the source later gained — hb-docs refresh,
+not this commit. Docs coverage backlog now lists Process, ProcessSpawnDesc,
+ProcessHandle, EProcessWaitResult as pages OSAL owes; authoring them is the
+natural next step before the platform implementations arrive.
+
+## 2026-11-06 16:20 — PLATFORM_* guards: #if style, PR branch cut
 ## 2026-11-08 02:50 — the Linux verification: GCC 15 caught fourteen defects, and both suites run green
 
 **Cause.** The owner ran verify_linux_build.bat through the WSL setup and asked whether the Linux
@@ -116,47 +444,175 @@ script's location with the drive lowercased (WSL mounts /mnt/c, not /mnt/C) and 
 through for %%~fI. Only the detection phases were executable here; the install phase needs the
 owner's UAC click and possibly a reboot.
 
-## 2026-11-07 23:40 — EngineTest builds and runs on Windows for the first time
 
-**Cause.** The owner asked to install the required tools and SDK and build EngineTest on a
-Windows host (the tree had never seen one). Environment found: CMake 4.3.2 present, VS 18
-BuildTools with MSVC 14.50 present, Ninja and the Vulkan SDK missing.
+**Cause.** Owner asked for #if PLATFORM_X guard style with the macros always
+defined (1 matching, 0 otherwise) — and then for the macro change to live on its
+own branch off origin/master as a single-commit PR.
 
-**Closed in this round.** `Scripts/install_sdk_windows.bat` merges the unified installer with
-the Vulkan installer: it checks/installs CMake, Ninja and the MSVC toolchain (presence-verified
-after each install - winget returns non-zero for "already installed"), then installs the Vulkan
-SDK into External\VulkanSDK. The old InstallVulkanWindows.bat had a dead LunarG URL (404) and
-wrote to a C:\temp that does not exist; the URL actually serves an MZ executable (the Qt Installer
-Framework binary), so the script magic-detects the download and runs the installer silently
-(`install --root ... --accept-licenses --accept-messages --confirm-command`, UAC prompt) with a
-zip-extraction fallback. BuildConfig.h's warning already named install_sdk_windows.bat; README
-now points there too.
+**Done.** BuildConfig.h defines all three macros on every platform (0/1) and the
+no-platform check became #error. 38 files swept: #ifdef → #if, defined() → value
+test, plus four #ifndef PLATFORM_LINUX sites in Resource/Buffer* (the size_t
+stream overloads) that would have dropped those overloads on every platform —
+caught only by the Dev-config build failing in Memory/MultiPoolConfigCache.cpp
+(ambiguous operator<< once size_t vanished); my first sweep grep missed #ifndef
+because the exclusion filter matched its "#if" prefix. Committed atomic as
+fcf55c3 on mp-testlet: splitting the redefinition from the sweep cannot build.
 
-Building required the whole toolchain ported to MSVC: /EHsc /DWIN32 /DNOMINMAX /utf-8 on
-`.project.config`'s msvcCompileOptions (cl does not predefine WIN32 - the OSAL dirent fork
-depends on it - and VS 2026 cl no longer predefines _AMD64_, so windows.h must come before the
-split headers or winnt.h rejects the target architecture), makebuild rebuilt for Windows (its
-own /W4 /WX needed EHsc plus the Common portability fixes, committed inside the submodule), the
-Renderer's customCMake gained the Windows branch (NAMES vulkan-1; bare `vulkan` cannot match
-vulkan-1.lib), and the Windows OSAL implementations were written from the Linux templates
-(FileHandle, FileOpenMode, ProtectionMode, MapSyncMode, InputOutput, GetThreadPriority,
-timeBeginPeriod in Application::Initialize).
+**PR branch.** config/platform-macro-guards = origin/master + cherry-picked
+fcf55c3 (e2ae59f), six OSProcess guard hunks dropped (files exist only on this
+branch). Pushed. Owner created the PR and Rebase-and-Merged it themselves —
+master now carries the change as e8f0845 (with the #ifdef line-5 fix and the
+#error check kept, per the comment round). Both local and remote
+config/platform-macro-guards deleted after verifying tree-identical to
+origin/master; back on mp-testlet.
 
-Two engine defects surfaced and were fixed. The global funnel aligned every allocation to
-`alignof(std::max_align_t)` - 8 on MSVC, 16 on GCC - violating the operator-new contract; Windows
-now allocates through a header-slot scheme keyed to `__STDCPP_DEFAULT_NEW_ALIGNMENT__` and
-GetAllocSize reads the slot header. And VirtualFree passed the region size with MEM_RELEASE,
-which Windows rejects outright; the release form requires zero.
+**Owner commit comment addressed.** "You don't have to replace #ifdef with
+#if defined" — right: BuildConfig.h line 5 back to #ifdef __linux__, and the
+no-platform check back to the original static_assert(!defined…) form. Applied
+the same minimal-churn review to the rest of the commit: every other conversion
+was forced by the always-defined macros. Amended + force-pushed as 19d14f9;
+BuildConfig.h diff vs master is now the macro block only. Reply text handed to
+owner (no stored HTTPS credential; API posting not available from here).
 
-**Still open.** The suite runs 46 of 66 collections before a silent process death in
-InlineStringBuilderTest, and RingBufferTest TC7.A fails: with Windows' 15ms sleep granularity the
-sparse-producer spacing opens a window where the ring's chain reservation deadlocks and Pop
-returns Blocked forever - the exact defect the test was written to catch, never seen with Linux'
-2microsecond sleeps. The abort flag added to the producers keeps it a clean FAIL instead of a
-join() hang. Both are runtime defects for the next round, not build errors.
+**mp-testlet rebased onto origin/master.** 15 commits replayed (the plan, the
+examples, and the OSProcess line); no conflicts — but the 3-way merge adopted
+fcf55c3's #if defined line-5 (ours had not touched that line), so the churned
+form survived the rebase. Amended into the macro commit, now 9bd97b4:
+BuildConfig.h is tree-identical to master again. Three-config build rc=0;
+suite 67/431 passed. History is rewritten — origin/mp-testlet needs a
+force-push when the owner says go.
 
-**Verification.** EngineTest builds in Dev (exit 0). The suite reaches collection 46 with
-45 SUCCESS / 1 FAIL.
+**Flaky suite finding (pre-existing).** Interleaved runs on a clean 7e95eb9
+worktree vs the PR branch: both flake under load — base failed AtomicFixedRingMPMC
+TC3, PR branch failed RingBuffer TC8.A; each testlet is a scheduling-sensitive
+stress test. Not attributable to the macro change; triage proposed as follow-up.
+
+## 2026-11-06 14:08 — process stubs grown to guarded skeletons
+
+**Cause.** Owner asked the six process stubs to carry the full skeleton: copyright,
+project includes, platform #if/#endif guard — the LinuxThread.cpp shape (project
+includes outside the guard; system includes arrive with slice 1 inside it). Subject
+include per file: OSProcessHandle.h for the three *ProcessHandle.cpp, OSProcess.h
+for the three *Process.cpp. Guards are empty — definitions still deferred to slice 1.
+
+**Verification.** Scripts 0 findings (blank lines, includes, comments). Three-config
+build rc=0; suite 67/431 passed. No CMake change — file list unchanged.
+
+## 2026-11-06 14:01 — ProcessHandle method files per platform
+
+**Cause.** Owner completed the FileHandle-pattern symmetry: LinuxProcessHandle.cpp,
+OSXProcessHandle.cpp, WindowsProcessHandle.cpp added as copyright-only stubs —
+the future homes of ProcessHandle method definitions (IsValid/Invalidate/ctor/move),
+parallel to LinuxFileHandle.cpp/OSXFileHandle.cpp under OSFileHandle.h. The
+LinuxProcess.cpp family stays reserved for the OSProcess free functions.
+
+**Verification.** Generator +3 sorted lines. Scripts 0 findings. Three-config
+build rc=0; suite 67/431 passed.
+
+## 2026-11-06 13:52 — platform files as copyright-only stubs, Linux/OSX split
+
+**Cause.** Owner reversed course twice, settling on full house convention:
+OSProcessHandle.cpp (common methods) deleted; POSIXProcess.cpp deleted and split
+into LinuxProcess.cpp + OSXProcess.cpp to match Linux*/OSX*/*Windows* naming;
+all three platform files are copyright-only stubs — the WindowsInputOutput.cpp
+precedent for "platform not yet implemented". IsValid/Invalidate definitions
+(50fbde7) removed with the content; every ProcessHandle method plus the four
+free functions are declared, undefined — definitions belong to slice 1.
+
+**Verification.** Generator: -OSProcessHandle.cpp -POSIXProcess.cpp +LinuxProcess.cpp
++OSXProcess.cpp. Scripts 0 findings. Three-config build rc=0; suite 67/431 passed.
+Plan §4.1 restored to the original Linux/OSX/Windows naming.
+
+## 2026-11-06 13:38 — OSProcess naming aligned with house pattern
+
+**Cause.** Two owner-confirmed alignments. (1) Common ProcessHandle methods
+(ctor, noexcept move — identical on every platform) moved to new
+OSProcessHandle.cpp, matching the OSDebug.cpp + LinuxDebug.cpp pattern;
+IsValid/Invalidate stay platform-side because the sentinels differ
+(pid>0/pid=0 vs data!=nullptr/data=nullptr). (2) ProcessWaitResult.h renamed
+OSProcessWaitResult.h, pairing with OSFileOpenMode.h etc.; class EProcessWaitResult
+unchanged (OS prefix belongs to the file and the namespace, not the type).
+
+**Verification.** Generator registered OSProcessHandle.cpp, swapped the renamed
+header. Scripts 0 findings. Three-config build rc=0; suite 67/431 passed.
+OSAL process family now: OSProcessHandle.{h,cpp} + POSIXProcess.cpp +
+WindowsProcess.cpp + OSProcess.h with EProcessWaitResult in OSProcessWaitResult.h.
+
+## 2026-11-06 13:26 — ProcessHandle.h renamed to OSProcessHandle.h
+
+**Cause.** Owner asked the file to pair with OSFileHandle.h. House convention is
+OS-prefixed files with unprefixed types (OS::FileHandle in OSFileHandle.h), so only
+the file changed: OSProcessHandle.h keeps class OS::ProcessHandle — renaming the
+class too would yield OS::OSProcessHandle, a double prefix no house type carries.
+Includes updated in OSProcess.h, POSIXProcess.cpp, WindowsProcess.cpp; generator
+swapped the CMake line.
+
+**Open consistency question (raised, not done):** ProcessWaitResult.h now also
+deviates — sibling EProcessWaitResult may want OSProcessWaitResult.h. Owner to decide.
+
+**Verification.** Scripts 0 findings; three-config build rc=0; suite 67/431 passed.
+
+## 2026-11-06 13:16 — ProcessHandle placeholder; FileHandle pattern alignment
+
+**Cause.** Owner decision after the type consultation: ProcessHandle follows the
+FileHandle example (union void*/int, no casts in platform impls); platform work
+splits POSIXProcess.cpp (Linux + macOS in one file — plan §4.1 updated from the
+Linux/OSX split) and WindowsProcess.cpp. Initial values mandatory: ctor calls
+Invalidate() — pid=0 (pid>0 is valid) on POSIX, data=nullptr on Windows.
+
+**Concurrent owner edit completed.** Owner added `void* data{};` default init and
+noexcept move to FileHandle (OSFileHandle.h + OSXFileHandle.cpp) but missed
+LinuxFileHandle.cpp — declaration/definition exception-spec mismatch is a C++17
+error that the Linux build would catch; noexcept added there. ProcessHandle.h
+mirrors the data{} pattern.
+
+**Verification.** Generator registered 3 files. Scripts: 0 findings (A16 fixed:
+no double blank before #if). Three-config build rc=0; suite 67/431 passed.
+Spawn/Kill/WaitFor still declarations only — slice 1 work.
+
+## 2026-11-06 12:47 — EProcessWaitResult header; owner's OSProcess API sketch repaired
+
+**Cause.** Owner asked for ProcessWaitResult.h holding EProcessWaitResult
+(Exited/TimedOut/Failed, plan line 72), namespace OS, unsigned char underlying
+per the EPopResult.h shape. Concurrent owner edit had sketched the OSProcess API
+into OSProcess.h (ProcessHandle=void*, ProcessSpawnDesc fwd, Spawn/Kill/WaitFor)
+with two build-breakers: missing ';' after WaitForProcess, missing include of
+ProcessWaitResult.h. Both repaired as mechanical, disclosed to owner.
+
+**Verification.** Generator registered ProcessWaitResult.h (one sorted line).
+blank_lines/includes/comments: 0 findings. Three-config build rc=0, fresh binaries;
+suite: 67 collections / 431 testlets passed. Spawn/Kill/WaitFor are declared but
+undefined — fine until a caller exists; definitions belong to the plan's slice 1.
+
+## 2026-11-06 12:40 — OSProcess placeholder pair
+
+**Cause.** Owner asked for placeholder OSProcess .h/.cpp ahead of the multi-process
+harness work (PLAN_multi_process_test_harness.md §4.1). Shell only, no API invented:
+`OSProcessTest` collection following the OSThread pattern; empty `Prepare()` in the
+cpp; not yet registered in UnitTestCollection.cpp, so no test runs yet.
+
+**Verification.** Files registered by the canonical generator (generate_cmake_files.sh),
+not hand-edited; its diff adds exactly the two sorted lines. blank_lines/includes/comments
+scripts: 0 findings. Three-config build rc=0 (Debug/Dev/Release EngineTest binaries
+fresh); full suite: 67 collections / 431 testlets passed. Generator side effect, bundled:
+Examples/OSProcessPipeExample CMakeLists created + add_subdirectory line — the canonical
+registration commit 37e84f3 should have shipped with.
+
+## 2026-11-06 12:23 — six stale remote branches deleted (owner-confirmed)
+
+**Cause.** Owner asked to remove inactive remote branches with confirmation first.
+All eight non-master remote branches were unmerged; age (owner picked option 2:
+delete-all-6 ≥ borderline) decided. Tips recorded below — recoverable by SHA on
+GitHub for ~90 days after deletion.
+
+**Deleted.** task_system 3661c6c · feature/linker-group-resolution 35f5547 ·
+feature/software-renderer-fix ce2b330 · vulkan_rendering 13eddc6 ·
+container-review-and-defect-fixes 8523707 ·
+chore/remove-rapidjson-and-glfw-submodules f9ef171.
+
+**Kept.** master, mp-testlet (current), wip/pipeline-2026-11-01 (3 d old),
+lock-free-mpsc-queue (18 d old). Verified: push output lists all six as deleted;
+`git branch -r` shows only the four keepers; tracking refs pruned.
 
 ## 2026-11-03 15:30 — generate_cmake_files.bat: the windows twin
 
