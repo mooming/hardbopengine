@@ -1,5 +1,16 @@
 # Journal
 
+## 2026-11-12 19:05 — OSProcessPipeExample removed
+
+**Cause.** Owner asked to remove Examples/OSProcessPipeExample (the older
+pipe-spawn example pair).
+
+**Done.** Committed 0444432: directory deleted (5 files, -353 lines),
+add_subdirectory dropped from Examples/CMakeLists.txt, the sequel reference
+in the new series' README rephrased. CMake re-configure clean. Disclosed:
+the pipe redirection lesson (pipes, non-blocking drain) is now uncovered in
+Examples — offered as a candidate example 05.
+
 ## 2026-11-12 18:20 — loop review converged on the POSIX example series
 
 **Cause.** Owner ordered a review loop: find, fix, re-verify until nothing is

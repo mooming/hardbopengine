@@ -1,8 +1,7 @@
 # OSProcessPosixExamples — POSIX multi-process programming examples
 
 Four standalone C11 programs covering the core skills of multi-process
-programming on macOS (POSIX). No engine dependency — the engine-free sequel
-to `../OSProcessPipeExample` (posix_spawn + pipes + deadline kill).
+programming on macOS (POSIX). No engine dependency — one lesson per program.
 
 ## Run
 
