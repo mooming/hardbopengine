@@ -1,5 +1,20 @@
 # Journal
 
+## 2026-11-12 21:15 — the POSIX example series became CMake executables
+
+**Cause.** Owner asked to revise the examples into CMake projects. The
+folder's CMakeLists was boilerplate (no targets), diverging from the
+RingBufferBenchmark/WindowExample precedent that do define add_executable.
+
+**Done.** Committed: five add_executable targets (digit-leading names are
+legal), guarded by if(UNIX) so Windows configures empty instead of failing
+on POSIX headers; CMAKE_C_STANDARD 11 pinned; the unused PLATFORM_SOURCES
+block deleted. The cmake gate then caught a real defect run.sh's c11 could
+not see: 05 sized chunk[]/capture[] from static const int — a VLA under
+-std=gnu11, flagged -Wgnu-folding-constant by -Werror. Fixed by the series'
+own enum rule (03/04 already followed it). Gate: 3 configs x 5 targets = 0
+errors, smoke run exit 0, run.sh PASS.
+
 ## 2026-11-12 20:40 — unpushed commit chain reorganized: 9 → 3
 
 **Cause.** Owner asked to review the commits and remove redundancy. The
