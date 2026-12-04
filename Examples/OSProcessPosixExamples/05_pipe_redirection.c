@@ -24,10 +24,10 @@
 #include <time.h>
 #include <unistd.h>
 
-static const int DeadlineMs = 2000;      // the parent's patience — the deadline kills here
-static const int SliceMs = 50;           // drain-poll slice between waitpid probes
-static const int DrainChunkBytes = 4096; // read size per slice
-static const int CaptureBytes = 64;      // leading bytes kept for the content check
+enum { DrainChunkBytes = 4096 }; // read size per slice — enum: sizes chunk[] (const int cannot)
+enum { CaptureBytes = 64 };      // leading bytes kept for the content check
+static const int DeadlineMs = 2000; // the parent's patience — the deadline kills here
+static const int SliceMs = 50;      // drain-poll slice between waitpid probes
 static const int ExecFailureCode = 127;  // exec-failure convention, same as example 01
 static const int KilledExitCode = 3;     // scenario result: the deadline fired
 
