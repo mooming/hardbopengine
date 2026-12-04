@@ -1,5 +1,40 @@
 # Journal
 
+## 2026-11-12 20:40 — unpushed commit chain reorganized: 9 → 3
+
+**Cause.** Owner asked to review the commits and remove redundancy. The
+chain carried pure churn (Korean example v1 fully replaced by the English
+rewrite) and four journal commits duplicating task boundaries.
+
+**Done.** commit-tree surgery on the unpushed range only (pushed history
+touched, no force-push): series+README+journal → one feat commit, removal
++journal → one refactor commit, 05+incident-journal → one feat commit. Final
+tree verified identical (git diff = empty). The rm-glob incident lives only
+in the journal, not in history — as intended.
+
+## 2026-11-12 20:10 — 05 pipe redirection; an rm-glob incident caught and recovered
+
+**Cause.** Owner asked to recreate the pipe-redirection lesson as example 05
+and to loop-review it. The removed example's topics returned series-style:
+dup2 plumbing + EOF reference-count contract, non-blocking drain
+(backpressure via runaway yes), deadline kill for runaway and silent-hung
+children.
+
+**Done.** Committed 1694c01: 05_pipe_redirection.c (+218), run.sh and README
+updated (05 row, pipe concept bullets), and a loop finding fixed — 02's
+unchecked fcntl was a hang path if O_NONBLOCK ever failed. Loop converged in
+3 passes (run.sh stale "all 4" message, missing 05 header line, then clean).
+run.sh PASS 3/3, no strays.
+
+**Incident.** While cleaning build artifacts, the glob `rm -f 0[1-5]_*_*`
+matched the .c sources too (* crosses extensions): four committed sources
+landed in a deletion commit and uncommitted 05 was lost from the worktree.
+Caught by reading the commit output (delete-mode lines). Recovered fully:
+01-04 restored from 152c223 (diff-verified identical), 02's fcntl fix
+re-applied, 05 rewritten verbatim, broken local-only commit amended to
+1694c01, suite re-verified 3/3. Lesson recorded: never rm by prefix glob —
+exact names only.
+
 ## 2026-11-12 19:05 — OSProcessPipeExample removed
 
 **Cause.** Owner asked to remove Examples/OSProcessPipeExample (the older
