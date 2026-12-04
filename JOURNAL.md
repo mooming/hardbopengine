@@ -1,5 +1,37 @@
 # Journal
 
+## 2026-11-12 18:20 — loop review converged on the POSIX example series
+
+**Cause.** Owner ordered a review loop: find, fix, re-verify until nothing is
+left to address. Four passes ran.
+
+**Done.** Committed 152c223. Pass 1 shipped the English comment pass (01-04),
+named constants (enum for array-sizing ints, SemDeadlineMs, timeout codes),
+blocking sem_wait for 04's mutex hot loop, and the README. Pass 2 caught a
+self-inflicted race: parent-side setpgid moves children into the group before
+their SIG_IGN lands, so killpg(SIGTERM) killed one child (3/3 suite FAIL).
+Fixed with a readiness handshake — each child writes one byte after
+disposition + setpgid; the parent signals only after draining both, with a
+deadline so a broken child fails instead of hanging. Pass 3 added fork-failure
+guards (02 would orphan its leader, 03 would hang its drain loop; 01/04 were
+already fail-safe). Pass 5 found nothing. Gate: run.sh PASS 3/3, no stray
+processes, timings stable (02 = 0.31s, dominated by the 300ms grace window).
+
+## 2026-11-12 17:25 — POSIX multi-process example series in Examples/
+
+**Cause.** Owner asked for multi-process programming examples on macOS
+(POSIX), following the OSProcessPipeExample precedent (standalone C11,
+Korean comments, run.sh exit-code gate).
+
+**Done.** Committed 7bf2539: Examples/OSProcessPosixExamples/ with four
+programs — 01 fork/exec/waitpid status interpretation, 02 process group
+TERM→KILL escalation, 03 SIGCHLD self-pipe reaping (ECHILD zombie proof),
+04 shm_open + named semaphores (strict alternation + exact mutex count).
+run.sh PASS 3/3 runs. Two macOS quirks surfaced and are taught in-file:
+sem_timedwait does not exist (trywait+poll shim) and MAP_ANONYMOUS is hidden
+in strict POSIX mode (switched to POSIX shm_open, same unlink-after-create
+pattern). Binaries cleaned before commit, mirroring the precedent folder.
+
 ## 2026-11-12 16:40 — cast-free Spawn staging: const off the descriptor
 
 **Cause.** Owner rejected const_cast outright; directed "take const off
