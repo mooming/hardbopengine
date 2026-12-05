@@ -9,13 +9,14 @@ programming on macOS (POSIX). No engine dependency — one lesson per program.
 ./run.sh
 ```
 
-Builds all four with `cc -std=c11 -Wall` and runs them. Each program verifies
-its own observations and exits 0 only when everything matched. To run one
+Builds all five with `cc -std=c11 -Wall` and runs them. Each program verifies
+its own observations and exits 0 only when everything matched. Artifacts go
+to a `.run` scratch directory that the script removes on exit. To run one
 alone:
 
 ```sh
-cc -std=c11 -Wall -o 01_fork_exec_wait 01_fork_exec_wait/01_fork_exec_wait.c
-./01_fork_exec_wait
+cc -std=c11 -Wall -o /tmp/01_fork_exec_wait 01_fork_exec_wait/01_fork_exec_wait.c
+/tmp/01_fork_exec_wait
 ```
 
 ## The examples
