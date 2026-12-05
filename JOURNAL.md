@@ -1,5 +1,28 @@
 # Journal
 
+## 2026-11-12 22:30 — MakeBuild gains cStandard/platformGuard; examples become generator-owned
+
+**Cause.** Owner: finish the MakeBuild revision, make ALL of Examples
+generate through MakeBuild, move the examples work to a dedicated branch,
+self-review to convergence, then PR.
+
+**Done.** MakeBuild submodule (branch feature/cstandard-and-platform-guard):
+two module keys — cStandard (emits set(CMAKE_C_STANDARD n)) and
+platformGuard (wraps an executable target in if(<cond>)) — both default
+empty so generation stays byte-neutral; README documents them; TestCases'
+specifier files migrated to .module.config by the tool's load-time
+migration (pre-existing behavior, first observed here); suite 3/4 with
+03_external_library failing on a PRE-EXISTING External/External
+include-path doubling (ExternalLibrary dependency include composition;
+real tree has no ExternalLibrary modules — unaffected; follow-up filed).
+Parent: examples restructured to one module directory per example (five
+mains cannot share one executable target — the template's one-target-per-
+module rule made that a guaranteed link error); per-example CMakeLists
+regenerated with the guard and C standard; run.sh outputs into a .run
+scratch (source directories own the binary names now); double-regeneration
+rule verified (second pass changes nothing); 3 configs x 5 targets build,
+run.sh PASS.
+
 ## 2026-11-12 21:15 — the POSIX example series became CMake executables
 
 **Cause.** Owner asked to revise the examples into CMake projects. The
