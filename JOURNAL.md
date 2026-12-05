@@ -1,5 +1,22 @@
 # Journal
 
+## 2026-11-13 00:10 — makebuild PRs merged; submodule pointer bumped to master
+
+**Cause.** Owner merged makebuilder #11 (per-config build macros) and #12
+(cStandard/platformGuard keys, Root/Submodule factories, move semantics,
+scan reserve), then asked for merged-branch cleanup and a final review on
+the tool's master.
+
+**Done.** makebuilder: master carries both features (rebuilt, suite 3/4 —
+the one failure is the documented pre-existing 03_external_library include
+doubling); deleted feature/cstandard-and-platform-guard (local+remote) and
+per-config-precompile-definitions (remote) — the rebase merge had rewritten
+the SHAs, so deletion took -D after verifying the content landed on master.
+Untouched: add_graph_option, code_review, msvc-port, refactor/customCMake
+(not this session's branches). Parent: submodule pointer bumped 6610447 →
+bab4d73 — the old SHA dangled once its branch was deleted, which would have
+broken PR #27's submodule at merge time.
+
 ## 2026-11-12 22:30 — MakeBuild gains cStandard/platformGuard; examples become generator-owned
 
 **Cause.** Owner: finish the MakeBuild revision, make ALL of Examples
