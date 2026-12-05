@@ -14,7 +14,7 @@ its own observations and exits 0 only when everything matched. To run one
 alone:
 
 ```sh
-cc -std=c11 -Wall -o 01_fork_exec_wait 01_fork_exec_wait.c
+cc -std=c11 -Wall -o 01_fork_exec_wait 01_fork_exec_wait/01_fork_exec_wait.c
 ./01_fork_exec_wait
 ```
 
@@ -85,6 +85,11 @@ cc -std=c11 -Wall -o 01_fork_exec_wait 01_fork_exec_wait.c
    substitute (see `WaitSem` in 04).
 3. `MAP_ANONYMOUS` is hidden under strict `_POSIX_C_SOURCE` — `shm_open` +
    `mmap(MAP_SHARED)` is the POSIX answer.
+
+Each example lives in its own directory and is registered with MakeBuild
+(`.module.config`, `buildType = Executable`) — the CMakeLists files are
+generated, never hand-edited. run.sh remains the standalone verifier that
+needs no CMake at all.
 
 ## Exit codes
 

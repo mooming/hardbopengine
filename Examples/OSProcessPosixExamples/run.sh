@@ -11,19 +11,23 @@ cd "$(dirname "$0")"
 
 CC=${CC:-cc}
 CFLAGS="-std=c11 -Wall"
+OUT=.run # artifact scratch — the example names are taken by their source directories
+
+trap 'rm -rf "$OUT"' EXIT
 
 echo "=== Build"
-"$CC" $CFLAGS -o 01_fork_exec_wait 01_fork_exec_wait.c || exit 1
-"$CC" $CFLAGS -o 02_process_group_signals 02_process_group_signals.c || exit 1
-"$CC" $CFLAGS -o 03_sigchld_async_reap 03_sigchld_async_reap.c || exit 1
-"$CC" $CFLAGS -o 04_shm_semaphore_ipc 04_shm_semaphore_ipc.c || exit 1
-"$CC" $CFLAGS -o 05_pipe_redirection 05_pipe_redirection.c || exit 1
+mkdir -p "$OUT"
+"$CC" $CFLAGS -o "$OUT/01_fork_exec_wait" 01_fork_exec_wait/01_fork_exec_wait.c || exit 1
+"$CC" $CFLAGS -o "$OUT/02_process_group_signals" 02_process_group_signals/02_process_group_signals.c || exit 1
+"$CC" $CFLAGS -o "$OUT/03_sigchld_async_reap" 03_sigchld_async_reap/03_sigchld_async_reap.c || exit 1
+"$CC" $CFLAGS -o "$OUT/04_shm_semaphore_ipc" 04_shm_semaphore_ipc/04_shm_semaphore_ipc.c || exit 1
+"$CC" $CFLAGS -o "$OUT/05_pipe_redirection" 05_pipe_redirection/05_pipe_redirection.c || exit 1
 
 fail=0
 for example in 01_fork_exec_wait 02_process_group_signals 03_sigchld_async_reap 04_shm_semaphore_ipc 05_pipe_redirection
 do
 	echo "=== Run $example"
-	./"$example" || fail=1
+	"$OUT/$example" || fail=1
 done
 
 if [ "$fail" -eq 0 ]; then

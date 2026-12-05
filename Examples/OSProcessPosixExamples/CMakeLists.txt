@@ -11,10 +11,16 @@ set (CMAKE_CXX_FLAGS_DEV "${CMAKE_CXX_FLAGS_DEV} -g -O1 -DDEV_BUILD=1 -DTEST_ENA
 set (CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -DRELEASE_BUILD=1")
 
 set (CMAKE_CXX_STANDARD 23)
-set (CMAKE_C_STANDARD 11)
+
+if (APPLE)
+    set(PLATFORM_SOURCES
+    )
+else()
+    set(PLATFORM_SOURCES "")
+endif()
 
 if (MSVC)
-	add_compile_options (/W3 /WX)
+	add_compile_options (/W3 /WX /EHsc /DWIN32 /DNOMINMAX /utf-8)
 else (MSVC)
 	add_compile_options (-Wall -Werror)
 endif (MSVC)
@@ -25,11 +31,12 @@ include_directories ( ${CMAKE_SOURCE_DIR}
  ${CMAKE_SOURCE_DIR}/Engine
  ${CMAKE_SOURCE_DIR}/Engine/Renderer
  )
+add_subdirectory (01_fork_exec_wait)
+add_subdirectory (02_process_group_signals)
+add_subdirectory (03_sigchld_async_reap)
+add_subdirectory (04_shm_semaphore_ipc)
+add_subdirectory (05_pipe_redirection)
 
-if (UNIX) # the series is POSIX-only — a Windows configure stays empty instead of failing
-	add_executable (01_fork_exec_wait 01_fork_exec_wait.c)
-	add_executable (02_process_group_signals 02_process_group_signals.c)
-	add_executable (03_sigchld_async_reap 03_sigchld_async_reap.c)
-	add_executable (04_shm_semaphore_ipc 04_shm_semaphore_ipc.c)
-	add_executable (05_pipe_redirection 05_pipe_redirection.c)
-endif ()
+
+
+
