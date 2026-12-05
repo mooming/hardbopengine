@@ -47,7 +47,7 @@ bool Process::IsValid() const
 	return pid > 0;
 }
 
-bool Process::Spawn(const ProcessSpawnDesc&)
+bool Process::Spawn(const ProcessSpawnDesc& desc)
 {
 	if (IsValid())
 	{
@@ -63,7 +63,10 @@ bool Process::Spawn(const ProcessSpawnDesc&)
 	pid_t spawnedPid = 0;
 	static_assert(sizeof(spawnedPid) == sizeof(pid));
 
-	posix_spawn(&spawnedPid, "", nullptr, nullptr, nullptr, nullptr);
+	posix_spawn_file_actions_t fileActions;
+	posix_spawn_file_actions_init(&fileActions);
+
+	posix_spawn(&spawnedPid, desc.path.c_str(), &fileActions, nullptr, nullptr, nullptr);
 
 	return false;
 }

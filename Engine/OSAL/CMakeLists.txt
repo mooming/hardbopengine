@@ -6,9 +6,9 @@ if (NOT CMAKE_BUILD_TYPE)
     set (CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
 endif ()
 
-set (CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 -DDEBUG_BUILD=1 -DTEST_ENABLED")
-set (CMAKE_CXX_FLAGS_DEV "${CMAKE_CXX_FLAGS_DEV} -g -O1 -DDEV_BUILD=1 -DTEST_ENABLED")
-set (CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -DRELEASE_BUILD=1")
+set (CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 -D__DEBUG__")
+set (CMAKE_CXX_FLAGS_DEV "${CMAKE_CXX_FLAGS_DEBUG} -O1")
+set (CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3")
 
 set (CMAKE_CXX_STANDARD 23)
 
@@ -22,7 +22,7 @@ else()
 endif()
 
 if (MSVC)
-	add_compile_options (/W3 /WX)
+	add_compile_options (/W3 /WX /EHsc /DWIN32 /DNOMINMAX /utf-8)
 else (MSVC)
 	add_compile_options (-Wall -Werror)
 endif (MSVC)
@@ -73,10 +73,14 @@ add_library (OSAL STATIC
  Window.cpp
  WindowsAbstractLayer.cpp
  WindowsDebug.cpp
+ WindowsFileHandle.cpp
+ WindowsFileOpenMode.cpp
  WindowsInputOutput.cpp
+ WindowsMapSyncMode.cpp
  WindowsMemory.cpp
  WindowsProcess.cpp
  WindowsProcessHandle.cpp
+ WindowsProtectionMode.cpp
  WindowsThread.cpp
  Application.h
  Directory.h
@@ -92,6 +96,7 @@ add_library (OSAL STATIC
  OSMemory.h
  OSProcess.h
  OSProcessHandle.h
+ OSProcessSpawnDesc.h
  OSProcessWaitResult.h
  OSProtectionMode.h
  OSThread.h
@@ -116,4 +121,11 @@ endif ()
 install (TARGETS OSAL DESTINATION ${CMAKE_SOURCE_DIR}/lib)
 
 
+
+if (WIN32)
+	target_link_libraries (OSAL winmm)
+endif (WIN32)
+if (UNIX AND NOT APPLE)
+	target_link_libraries (OSAL X11)
+endif (UNIX AND NOT APPLE)
 

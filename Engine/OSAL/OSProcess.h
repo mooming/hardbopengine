@@ -5,15 +5,13 @@
 #include <cstdint>
 
 #include "OSProcessHandle.h"
+#include "OSProcessSpawnDesc.h"
 #include "OSProcessWaitResult.h"
+
 
 namespace OS
 {
 class FileHandle;
-
-struct ProcessSpawnDesc
-{
-};
 
 class Process final
 {
