@@ -1,5 +1,21 @@
 # Journal
 
+## 2026-12-05 19:08 — mp-testlet history regrouped: 21 commits → 11
+
+**Cause.** Owner asked for a review of the branch's 20 commits plus a temp
+snapshot; the review found the branch carrying its own churn — files created
+then deleted (POSIXProcess.cpp, OSProcessHandle.cpp), headers renamed one
+commit after creation, stubs moved twice, EngineConfig constants regrouped
+once.
+
+**Done.** Temp snapshot split into build-regen / OSAL spawn-desc / plan-docs
+commits, then an interactive rebase squashed 11 intermediate states into their
+targets (OSProcess API, OSProcessHandle stubs, OS::Process redesign,
+EngineConfig split) with amended messages. `git diff` against the backup ref
+`backup/mp-testlet-77c64707` is empty — tree identical; EngineTest builds in
+Dev and all 68 collections (436 testlets) pass. Force-pushed
+77c64707 → 0dbfd3bd with lease.
+
 ## 2026-11-09 23:16 — EngineConfig constants grouped by subsystem
 
 **Cause.** Owner: the blank lines between EngineConfig.h constants looked
