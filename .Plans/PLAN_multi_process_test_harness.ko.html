@@ -202,6 +202,11 @@ EngineTest --testlet N  =  자식
 	<li><strong>API 설계 (파이프 우선, 제안):</strong></li>
 </ul>
 
+<p><strong>개정</strong> (오너 승인): 스트림별 모드(<code>EProcessStreamMode</code>)는 호출자가 만든
+<code>FileHandle</code> 슬롯으로 대체 — <code>strIn</code> / <code>strOut</code> / <code>strErr</code>,
+유효하지 않은 핸들은 해당 스트림이 상속됨을 뜻한다. 파이프 생성과 쓰기 끝 닫기 규칙은
+호출자의 몫이 되고, 열거형 헤더(<code>OSProcessStreamMode.h</code>)는 삭제된다.</p>
+
 <p><strong>타입</strong></p>
 <table>
 	<thead>
@@ -213,12 +218,9 @@ EngineTest --testlet N  =  자식
 			<td><code>StdOut</code> / <code>StdErr</code> — 연산이 다루는 자식 스트림 선택.</td>
 		</tr>
 		<tr>
-			<td><code>EStreamMode</code></td>
-			<td><code>Inherit</code> / <code>File</code> / <code>Pipe</code> — <code>ProcessSpawnDesc</code>의 스트림별 리디렉션 모드.</td>
-		</tr>
-		<tr>
 			<td><code>ProcessSpawnDesc</code></td>
-			<td><code>executablePath</code>, <code>arguments</code>, 스트림별 <code>EStreamMode</code>, <code>File</code> 모드용 파일 경로.</td>
+			<td><code>path</code>, <code>arguments</code>, 스트림별 <code>FileHandle</code>
+				(<code>strIn</code> / <code>strOut</code> / <code>strErr</code>; 유효하지 않은 핸들 = 상속).</td>
 		</tr>
 		<tr>
 			<td><code>ProcessPipe</code></td>
@@ -227,9 +229,8 @@ EngineTest --testlet N  =  자식
 		</tr>
 		<tr>
 			<td><code>ProcessHandle</code></td>
-			<td>네이티브 핸들(<code>pid_t</code> / <code>HANDLE</code>) + stdout/stderr 읽기 끝의
-				<code>ProcessPipe</code> (<code>Pipe</code> 모드에서만 유효). <code>IsValid()</code>,
-				<code>GetStdoutPipe()</code>, <code>GetStderrPipe()</code>.</td>
+			<td>네이티브 핸들(<code>pid_t</code> / <code>HANDLE</code>). <code>IsValid()</code>.
+				호출자가 넘긴 파이프의 읽기 끝은 호출자가 보유한다.</td>
 		</tr>
 		<tr>
 			<td><code>EProcessWaitResult</code></td>
@@ -280,11 +281,14 @@ EngineTest --testlet N  =  자식
 <p><strong>예제</strong> (설명용; 정확한 시그니처는 구현 중 확정)</p>
 
 <p>러너의 전체 주기 — 파이프로 생성, 대기하며 배수, 데드라인 kill, 정리:</p>
-<pre><code>OS::ProcessSpawnDesc desc;
-desc.executablePath = engineTestPath;
-desc.arguments = {"EngineTest", "--testlet", "37"};
-desc.stdoutMode = OS::EStreamMode::Pipe;
-desc.stderrMode = OS::EStreamMode::Pipe;
+<pre><code>OS::ProcessSpawnDesc desc
+{
+	engineTestPath,
+	{"EngineTest", "--testlet", "37"},
+	{},                        // strIn 상속
+	std::move(stdoutWriteEnd),   // 호출자가 만든 파이프 쓰기 끝;
+	std::move(stderrWriteEnd)    // 읽기 끝은 부모가 보유
+};
 
 OS::ProcessHandle child = OS::SpawnProcess(desc);
 if (!child.IsValid())
@@ -338,13 +342,14 @@ OS::CloseProcessHandle(child);
 </code></pre>
 
 <p>파일 모드 — 같은 생성, 출력만 테스트렛별 로그로 리디렉션:</p>
-<pre><code>OS::ProcessSpawnDesc desc;
-desc.executablePath = engineTestPath;
-desc.arguments = {"EngineTest", "--testlet", "37"};
-desc.stdoutMode = OS::EStreamMode::File;
-desc.stderrMode = OS::EStreamMode::File;
-desc.stdoutFilePath = "build/Applications/EngineTest/Dev/testlet-logs/037.log";
-desc.stderrFilePath = "build/Applications/EngineTest/Dev/testlet-logs/037.log";
+<pre><code>OS::ProcessSpawnDesc desc
+{
+	engineTestPath,
+	{"EngineTest", "--testlet", "37"},
+	{},                                   // strIn 상속
+	OS::OpenFileForWrite(logPath),         // 설명용 이름; 스트림마다 하나의 핸들
+	OS::OpenFileForWrite(logPath)
+};
 </code></pre>
 
 <ul>
@@ -353,7 +358,7 @@ desc.stderrFilePath = "build/Applications/EngineTest/Dev/testlet-logs/037.log";
 		(숫자 id는 구현 세부로 남고, 진단이 필요해지면 <code>GetProcessId</code>로 얻을 수 있다).
 		러너는 날 id를 소비할 일이 없으므로 API도 노출하지 않는다.</li>
 	<li>함께 선언되는 보조 타입: <code>ProcessHandle</code>, <code>ProcessPipe</code>,
-		<code>ProcessSpawnDesc</code>, <code>EProcessStream</code>, <code>EStreamMode</code>,
+		<code>ProcessSpawnDesc</code>, <code>EProcessStream</code>,
 		<code>EProcessWaitResult</code> — 위 표의 계약 참조.</li>
 </ul>
 

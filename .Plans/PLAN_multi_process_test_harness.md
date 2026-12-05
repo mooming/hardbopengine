@@ -60,22 +60,26 @@ EngineTest --testlet N  =  CHILD
   hygiene).
 - **API design (pipe-first, proposal):**
 
+  Revision (owner-approved): per-stream modes (`EProcessStreamMode`) are replaced by
+  caller-created `FileHandle` slots — `strIn` / `strOut` / `strErr`, an invalid handle
+  leaves that stream inherited. Pipe creation and the write-end-close discipline move
+  to the caller; the enum header (`OSProcessStreamMode.h`) is deleted.
+
   Types:
 
   | Type | Contract |
   | --- | --- |
   | `EProcessStream` | `StdOut` / `StdErr` — selects which child stream an operation addresses. |
-  | `EStreamMode` | `Inherit` / `File` / `Pipe` — per-stream redirection mode inside `ProcessSpawnDesc`. |
-  | `ProcessSpawnDesc` | `executablePath`, `arguments`, per-stream `EStreamMode`, file path for `File` mode. |
+  | `ProcessSpawnDesc` | `path`, `arguments`, per-stream `FileHandle` (`strIn` / `strOut` / `strErr`; invalid handle = inherit). |
   | `ProcessPipe` | One pipe: non-blocking `Read(buffer, maxBytes)` answering `>0` bytes read, `0` nothing available, `-1` EOF (child closed its end); `CloseReadEnd()`. |
-  | `ProcessHandle` | Native handle (`pid_t` / `HANDLE`) plus the stdout/stderr read-end `ProcessPipe`s (valid only in `Pipe` mode); `IsValid()`, `GetStdoutPipe()`, `GetStderrPipe()`. |
+  | `ProcessHandle` | Native handle (`pid_t` / `HANDLE`); `IsValid()`. The caller keeps the read ends of any pipes it passed in. |
   | `EProcessWaitResult` | `Exited` / `TimedOut` / `Failed`. |
 
   Functions:
 
   | Function | Contract |
   | --- | --- |
-  | `ProcessHandle SpawnProcess(const ProcessSpawnDesc& desc) noexcept` | Spawns a child per `desc`; in `Pipe` mode the child receives the write ends and **the parent's write-end copies are closed inside the spawn** — left open, EOF never arrives. In `File` mode the stream is redirected to the given path. Returns an invalid handle on failure. |
+  | `ProcessHandle SpawnProcess(const ProcessSpawnDesc& desc) noexcept` | Spawns a child per `desc`; each stream with a valid `FileHandle` in `desc` is duplicated onto the child's stdin/stdout/stderr — an invalid handle leaves that stream inherited. The caller owns the handles it passes: a pipe's parent-side write end must be closed by the caller after spawn, or EOF never arrives. Returns an invalid handle on failure. |
   | `EProcessWaitResult WaitForProcess(ProcessHandle& handle, uint32_t timeoutMilliSecs, int& exitCode) noexcept` | A **time slice, not a blocking wait**: waits up to `timeoutMilliSecs`, then answers `Exited` (exit code written), `TimedOut` (child still running), or `Failed`. The slice exists so the caller can drain the pipes between waits. |
   | `void KillProcess(ProcessHandle& handle) noexcept` | Force-terminates (`SIGKILL` / `TerminateProcess`). Must be followed by a reaping `WaitForProcess` (zombie) and a final drain. |
   | `void CloseProcessHandle(ProcessHandle& handle) noexcept` | Closes the pipes and the native handle (`CloseHandle` on Windows; on POSIX reaping is `WaitForProcess`'s job and this releases the rest). |
@@ -92,11 +96,14 @@ EngineTest --testlet N  =  CHILD
   deadline, close:
 
   ```cpp
-  OS::ProcessSpawnDesc desc;
-  desc.executablePath = engineTestPath;
-  desc.arguments = {"EngineTest", "--testlet", "37"};
-  desc.stdoutMode = OS::EStreamMode::Pipe;
-  desc.stderrMode = OS::EStreamMode::Pipe;
+  OS::ProcessSpawnDesc desc
+  {
+  	engineTestPath,
+  	{"EngineTest", "--testlet", "37"},
+  	{},                          // strIn inherited
+  	std::move(stdoutWriteEnd),   // caller-created pipe write ends;
+  	std::move(stderrWriteEnd)    // the parent keeps the read ends
+  };
 
   OS::ProcessHandle child = OS::SpawnProcess(desc);
   if (!child.IsValid())
@@ -154,13 +161,14 @@ EngineTest --testlet N  =  CHILD
   File mode — the same spawn, output redirected to a per-testlet log:
 
   ```cpp
-  OS::ProcessSpawnDesc desc;
-  desc.executablePath = engineTestPath;
-  desc.arguments = {"EngineTest", "--testlet", "37"};
-  desc.stdoutMode = OS::EStreamMode::File;
-  desc.stderrMode = OS::EStreamMode::File;
-  desc.stdoutFilePath = "build/Applications/EngineTest/Dev/testlet-logs/037.log";
-  desc.stderrFilePath = "build/Applications/EngineTest/Dev/testlet-logs/037.log";
+  OS::ProcessSpawnDesc desc
+  {
+  	engineTestPath,
+  	{"EngineTest", "--testlet", "37"},
+  	{},                                    // strIn inherited
+  	OS::OpenFileForWrite(logPath),          // illustrative name; one handle per stream
+  	OS::OpenFileForWrite(logPath)
+  };
   ```
 
   One handle type, no separate id type: on POSIX `pid_t` is both the id and
