@@ -27,9 +27,9 @@ endif (MSVC)
 
 include_directories ( ${CMAKE_SOURCE_DIR}
  ${CMAKE_SOURCE_DIR}/include
+ ${CMAKE_SOURCE_DIR}/External
  ${CMAKE_SOURCE_DIR}/Engine
  ${CMAKE_SOURCE_DIR}/Engine/Renderer
- ${CMAKE_SOURCE_DIR}/External
  )
 add_subdirectory (EngineTest)
 add_subdirectory (VulkanExample)
