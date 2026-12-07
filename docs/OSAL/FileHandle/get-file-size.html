@@ -75,7 +75,7 @@
   <code>noexcept</code> as the header declares.
 </p>
 
-<pre><code>size_t FileHandle::GetFileSize() const
+<pre><code>size_t FileHandle::GetFileSize() const noexcept
 {
 	if (unlikely(fd &lt; 0))
 		return 0;

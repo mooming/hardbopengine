@@ -589,7 +589,7 @@ if [[ ${#FILES[@]} -gt 0 ]]; then
 			while IFS= read -r page; do doc_pages+=("$page"); done < <(find "docs/$m" -name '*.html' 2>/dev/null | sort)
 		done
 		if [[ ${#doc_pages[@]} -gt 0 ]]; then
-			html_out=$(python3 "$SCRIPT_DIR/htmlcheck.py" "${doc_pages[@]}" 2>&1)
+			html_out=$(printf '%s\n' "${doc_pages[@]}" | python3 "$SCRIPT_DIR/htmlcheck.py" --from-stdin 2>&1)
 			html_code=$?
 			echo "$html_out" | sed 's/^/    /'
 			# A page that exists and is broken is a defect, not remaining work, so this one is a

@@ -475,7 +475,7 @@ def records_in(ast, target, text):
     carries one, and the byte offset must land inside this file as a second lock.
     """
     absolute = os.path.abspath(target)
-    size = len(text.encode('utf-8'))
+    size = os.path.getsize(target)
     found = []
     seen = set()
 
