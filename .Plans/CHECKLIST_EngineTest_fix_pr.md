@@ -1,0 +1,45 @@
+# Checklist — EngineTest run, fixes, PR, review loop
+
+Directive (owner, 2026-11-20): "Execute EngineTest and fix all errors and failures. Create a PR
+for your changes, and then, review and address iteration loop until reviewers find nothing."
+
+Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this session.
+
+- [x] Fetch and rebase onto master (JOURNAL.md conflict resolved; 16:20 heading rejoined to its body)
+- [x] Align Tools/MakeBuild submodule to recorded pointer (bab4d73); delete stray `nul`
+- [x] Build EngineTest (Dev) from a vcvars prompt via build.bat — 159/159, exit 0
+- [x] Run EngineTest, capture full log (build/EngineTest-Dev-run1.log)
+- [x] Triage every error/failure; fix; re-run until exit 0
+      - One failing collection: RingBufferTest TC8.A (stalled at 1992/8000, fuse jammed)
+      - ASan repro (build/repro) proved the failure class: producers burning the shared
+        refusal budget while fuse-spinning, release-store hazard clears never joining the
+        retirement scan's total order, and a stale chainRoot naming freed memory
+      - Fixes: lock-free fuse pre-check, seq_cst hazard clear, chainRoot cleared on root
+        retirement, TC8 producers exit on the consumer's stall flag
+      - EngineTest Dev: exit 0, 68/68 collections, 435/435 testlets — three consecutive runs
+- [x] Commit fixes (atomic, message per house style) — seven commits, 7adb74b..00529bf
+- [x] Push branch (force-push: history diverged at the regroup) and open PR to master
+- [x] Review loop: standards scripts, diff self-review, build gate (Debug/Dev/Release), docs
+      coverage — iterate until a full pass finds nothing
+      - check.sh --staged --test: grep rule failures 0, build gate PASS 12/12, EngineTest
+        68/68 in all three configurations, docs coverage 0 missing, html validity 991 pages
+        0 problems, quoted blocks 0 stale
+      - Gate findings fixed en route: the exemplar's clang pragmas under MSVC /WX; the
+        windows.h include order vs clang-format's sort (IncludeCategories priority); four
+        Windows-path/encoding/arg-length harness bugs in comments.py, layout.py, htmlcheck.py;
+        two stale quoted code blocks (PerlinNoise grad, FileHandle GetFileSize)
+      - Review pass 2 (diff self-review): the reference pages still described the deleted
+        deferred-list mechanism in five places (index rows, coverage note, two examples, the
+        fixed-ring design comparison) — rewritten; retireblock.html records the chainRoot
+        clear; every Signature section re-proven verbatim against the header (16/16);
+        docs_pass.py opens with an explicit encoding
+      - Cross-platform: WSL Ubuntu (g++ 15.2) builds 159/159 and EngineTest passes all 68
+        collections; no caller of the removed API remains tree-wide
+      - EngineTest Dev green a fourth consecutive time after the doc commits
+      - Remaining backlog: OSAL Intrinsic.h headers are macro-only, so the member-layout pass
+        skips them ("no namespace and no declared name") — inherent to the files, pre-existing
+- [x] Update this checklist and JOURNAL.md; commit
+- [x] Regroup the PR's commits (12 → 9) after review: the reference-page repairs folded into the
+      container fix, docs_pass.py's encoding fix into the tools commit, the three journal entries
+      into one; tree byte-identical to the reviewed state outside the journal (backup:
+      backup/pre-regroup-2026-11-20b); re-lint green; force-pushed
