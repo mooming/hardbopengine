@@ -20,7 +20,7 @@ public:
 	static_assert(std::is_integral_v<TInteger>);
 
 private:
-	TReal totalWeight;
+	TReal totalWeight = 0;
 	hbe::HVector<TReal> weights;
 	hbe::HVector<TInput> samples;
 	hbe::HVector<TReal> normalizedWeights;
