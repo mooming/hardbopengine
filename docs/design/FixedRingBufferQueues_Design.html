@@ -80,7 +80,7 @@
 <table>
   <tr><th></th><th>Shipped <code>RingBuffer</code>, the block chain</th><th>These fixed rings</th></tr>
   <tr><td>Slot lifetime</td><td>blocks allocated and recycled</td><td>static array, slots never die</td></tr>
-  <tr><td>Reclamation</td><td>hazard declaration + deferred list</td><td><strong>none at all</strong></td></tr>
+  <tr><td>Reclamation</td><td>hazard declaration + refuse-and-retry retirement</td><td><strong>none at all</strong></td></tr>
   <tr><td>ABA expressible?</td><td>yes, block pointer identity</td><td><strong>no</strong> &mdash; index <em>h</em> belongs to one claim forever</td></tr>
   <tr><td>Capacity</td><td>grows to a fuse</td><td>fixed at compile time, refuses when full</td></tr>
   <tr><td>New problem introduced</td><td>owning memory</td><td>an emptiness test the consumer must answer exactly</td></tr>
@@ -88,8 +88,8 @@
 
 <p>
   A fixed array is not merely a smaller implementation. Because a slot address never changes and no slot is ever
-  freed, the entire class of problems that made the block-chained queue hard &mdash; declaring a hazard, deferring a
-  block, proving no producer is standing inside a block before freeing it &mdash; cannot be stated here. What takes
+  freed, the entire class of problems that made the block-chained queue hard &mdash; declaring a hazard, proving no
+  producer is standing inside a block before freeing it &mdash; cannot be stated here. What takes
   their place is one question, <em>is the element at the frontier ready yet</em>, and this document is mostly about
   answering it without lying in either direction.
 </p>

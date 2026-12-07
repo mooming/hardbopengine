@@ -55,7 +55,9 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>[[nodiscard]] EPopResult Pop(T&amp; outItem) noexcept</code></pre>
+<pre><code>[[nodiscard]] EPopResult Pop(T&amp; outItem) noexcept
+
+[[nodiscard]] std::optional&lt;T&gt; Pop() noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -78,10 +80,11 @@
 <p>
   When the head block is drained and a newer block exists &mdash; a block gains a successor only once its claim reached
   <code>BlockCapacity</code>, so a drained block with a successor behind it is always a block that was filled to its cap &mdash;
-  the cursor moves to that block and the one
-  it leaves is retired. <a href="retireblock.html"><code>RetireBlock</code></a> first moves <code>tail</code> off that block, so
-  no producer can acquire it afresh, then frees it unless some producer's slot still declares it — in which case the block joins
-  the deferred list and is freed by a later advance or by a producer that reaches the fuse. That is what bounds the chain at
+  the consumer offers that block for retirement. <a href="retireblock.html"><code>RetireBlock</code></a> first moves
+  <code>tail</code> off that block, so no producer can acquire it afresh, then refuses while some producer's slot still declares
+  it or while its drained state moved under the lock &mdash; in which case <code>Pop</code> answers
+  <code>EPopResult::Blocked</code> and the cursor stays where it was, so the consumer re-visits the very same block and takes
+  whatever the producer publishes into it. Only a block that survives all three checks is freed. That is what bounds the chain at
   <code>maxBlocks</code> under a consumer that keeps up.
 </p>
 
@@ -110,8 +113,9 @@
       ring has not taken nor a ring slot still waiting for its payload &mdash; and that block is still the tail of the
       chain. A producer may add work at any moment, so this is not a promise.</td></tr>
   <tr><td><code>EPopResult::Blocked</code></td><td>An element is committed somewhere on the path between the chain's reservation
-      and the ring's publication, so the oldest element is neither present nor absent. The element exists and is on
-      its way; the caller must not treat this as empty and must not look past it. Each occurrence increments
+      and the ring's publication, so the oldest element is neither present nor absent — or a drained block's retirement was
+      refused because a producer still reaches into it. Either way the element exists and is on its way; the caller must not
+      treat this as empty and must not look past it. Each occurrence increments
       <a href="getblockedcount.html"><code>GetBlockedCount</code></a>.</td></tr>
 </table>
 

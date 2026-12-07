@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RingBuffer::GetFuseRefusalCount &mdash; Container module — HardBop Engine API reference</title>
+<title>RingBuffer::GetFuseRefusalCount — Container module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css">
 </head>
 <body>
@@ -69,9 +69,8 @@
 
 <p>
   Counters are relaxed atomics written under the management mutex, so reading one never synchronises with anything and a
-  reader can see a value that is briefly stale. Read it together with
-  <a href="getdeferredblockcount.html"><code>GetDeferredBlockCount</code></a>: refusals while blocks sit deferred says the
-  retirement handover, not the workload, is what is holding the chain at its cap.
+  reader can see a value that is briefly stale. A run of refusals while the consumer keeps draining says the retirement
+  handover, not the workload, is what is holding the chain at its cap.
 </p>
 <h2 id="parameters">Parameters</h2>
 
@@ -90,11 +89,10 @@
 <p class="note">Illustrative &mdash; the real call sites are the diagnostic testlets in
 <code>Engine/Container/RingBuffer.cpp</code>, which print every counter of a queue when a round fails to finish.</p>
 
-<pre><code><span class="kw">if</span> (queue.<span class="fn">GetFuseRefusalCount</span>() != 0 &amp;&amp; queue.<span class="fn">GetDeferredBlockCount</span>() != 0)
+<pre><code><span class="kw">if</span> (queue.<span class="fn">GetFuseRefusalCount</span>() != 0 &amp;&amp; queue.<span class="fn">GetGrowCount</span>() &gt; queue.<span class="fn">GetRetireCount</span>())
 {
-        <span class="fn">log</span>(<span class="st">"chain is at its cap with retired blocks still parked"</span>);
+        <span class="fn">log</span>(<span class="st">"chain is at its cap with blocks still awaiting their retirement"</span>);
 }</code></pre>
-
 <footer class="prevnext">
   <span><a href="index.html">&larr; RingBuffer</a></span>
   <span><a href="index.html#methods">All RingBuffer methods</a></span>

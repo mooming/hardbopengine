@@ -50,12 +50,12 @@
 <p class="subtitle">
   <span class="tag">member of hbe::RingBuffer</span>
   <span class="tag">Engine/Container/RingBuffer.h</span>
-  recycle a drained block unless a producer is still standing inside it
+  recycle a drained block, refusing while a producer still reaches into it
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>void RetireBlock(Block* inBlock, Block* inSuccessor) noexcept</code></pre>
+<pre><code>[[nodiscard]] bool RetireBlock(Block* inBlock, Block* inSuccessor) noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -67,17 +67,27 @@
 </p>
 
 <p>
-  It does two things in one critical section, and their order is the whole correctness argument. First it compares-and-swaps
+  It does four things in one critical section, and their order is the whole correctness argument. First it compares-and-swaps
   <code>tail</code> from this block to its successor, so from that instant no producer can <em>acquire</em> the block afresh —
-  <code>tail</code> only ever moves forward. Then it scans the producer slots for a thread still declaring this block, and frees
-  it or defers it accordingly. Reversing those two steps is not a detail: retiring a block that <code>tail</code> still names
-  leaves producers reaching into freed memory, which is exactly the defect this order was introduced to close.
+  <code>tail</code> only ever moves forward. Then it scans the producer slots for a thread still declaring this block. Then it
+  re-reads the drain state the caller checked outside the lock: the block-level claim must equal the ring's slot version and the
+  ring must be empty. Only when all three pass does it free the block — and when the block it frees is the chain's root, it
+  clears <code>chainRoot</code> too, so the name never outlives the memory it names. Reversing the first two steps is not a
+  detail: retiring a block that <code>tail</code> still names leaves producers reaching into freed memory.
 </p>
 
 <p>
-  A deferred block goes on <code>deferredBlocks</code> and is retried by
-  <a href="retrydeferredblocks.html"><code>RetryDeferredBlocks</code></a> on the next advance and on every attempt to grow. The
-  scan is at most <code>inMaxProducers</code> words, on a path taken once per block.
+  The third step exists because a producer can complete its entire sequence — claim, ring reserve, publish, and the clearing of
+  its declaration — between the caller's drain checks and this lock. The declaration scan then reads a cleared slot and sees
+  nothing, and without the re-read the block would be freed with a fully published value inside it, a value the consumer has
+  already walked past and can never reach again. The re-read turns that window into an answer of <code>false</code>: the block
+  stays in the chain, the caller answers <a href="pop.html"><code>EPopResult::Blocked</code></a>, and the consumer's next pop
+  takes the value before the block is offered for retirement again. A refusal therefore never loses progress; it costs one
+  poll.
+</p>
+
+<p>
+  The scan is at most <code>inMaxProducers</code> words, on a path taken once per block.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -96,21 +106,28 @@
 
 <h2 id="return">Return value</h2>
 
-<p>Nothing. Whether the block was freed is visible as <a href="getretirecount.html"><code>GetRetireCount</code></a> and as
-the live-block count the fuse enforces.</p>
+<p><code>true</code> when the block was freed and <code>false</code> when the retirement was refused because a producer still
+reaches into it or its drain state moved under the lock. A refused block stays linked in the chain and is offered again on the
+consumer's next pass. Whether the block was freed is also visible as
+<a href="getretirecount.html"><code>GetRetireCount</code></a> and as the live-block count the fuse enforces.</p>
 
 <h2 id="example">Examples</h2>
 
 <p class="note">Illustrative &mdash; no call site for this exists in the repository.</p>
 
-<pre><code><span class="ty">Block</span>* expected = inBlock;
-tail.<span class="fn">compare_exchange_strong</span>(expected, inSuccessor, std::memory_order_seq_cst, std::memory_order_relaxed);
-
-<span class="kw">if</span> (<span class="fn">IsBlockShadowed</span>(inBlock))
+<pre><code><span class="kw">if</span> (<span class="fn">IsBlockShadowed</span>(inBlock))
 {
-        deferredBlocks.<span class="fn">push_back</span>(inBlock);
+        <span class="kw">return</span> <span class="kw">false</span>;
+}
 
-        <span class="kw">return</span>;
+<span class="kw">if</span> (inBlock-&gt;claim.<span class="fn">load</span>(std::memory_order_acquire) != inBlock-&gt;ring.<span class="fn">GetSlotVersion</span>())
+{
+        <span class="kw">return</span> <span class="kw">false</span>;
+}
+
+<span class="kw">if</span> (!inBlock-&gt;ring.<span class="fn">IsEmpty</span>())
+{
+        <span class="kw">return</span> <span class="kw">false</span>;
 }
 
 <span class="fn">FreeBlock</span>(inBlock);</code></pre>

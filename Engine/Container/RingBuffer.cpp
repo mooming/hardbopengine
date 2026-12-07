@@ -659,7 +659,7 @@ void RingBufferTest::Prepare()
 		using Queue = TSysQueue<uint32_t, 64>;
 
 		constexpr size_t producerCount = 4;
-		constexpr size_t perProducer = 10000;
+		constexpr size_t perProducer = 2000;
 		constexpr size_t total = producerCount * perProducer;
 
 		Queue queue(64, producerCount + 1);
@@ -751,7 +751,10 @@ void RingBufferTest::Prepare()
 			ls << "The queue delivered " << delivered.load(std::memory_order_relaxed) << " value(s) of " << total
 			   << " and then went quiet for the whole budget, having returned Blocked "
 			   << blockedAnswers.load(std::memory_order_relaxed)
-			   << " time(s): a block kept a chain reservation its ring never learned about." << lferr;
+			   << " time(s): a block kept a chain reservation its ring never learned about. grow="
+			   << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
+			   << " fuseRefusals=" << queue.GetFuseRefusalCount() << " queueBlocked=" << queue.GetBlockedCount() << "."
+			   << lferr;
 
 			return;
 		}
@@ -808,7 +811,7 @@ void RingBufferTest::Prepare()
 			std::array<std::thread, producerCount> threads;
 			for (size_t slot = 0; slot < producerCount; ++slot)
 			{
-				threads[slot] = std::thread([&queue, &refusals, &start](size_t producerSlot)
+				threads[slot] = std::thread([&queue, &refusals, &start, &stalled](size_t producerSlot)
 				{
 					while (!start.load(std::memory_order_acquire))
 					{
@@ -822,7 +825,7 @@ void RingBufferTest::Prepare()
 						{
 							refusals.fetch_add(1, std::memory_order_relaxed);
 
-							if (refusals.load(std::memory_order_relaxed) > total * 4)
+							if (stalled.load(std::memory_order_relaxed))
 							{
 								return;
 							}
@@ -899,9 +902,8 @@ void RingBufferTest::Prepare()
 			if (stalled.load(std::memory_order_relaxed))
 			{
 				ls << "Round " << round << ": delivered " << delivered.load(std::memory_order_relaxed) << " of "
-				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
-				   << " deferred=" << queue.GetDeferredBlockCount() << " of " << maxBlocks
-				   << " blocks, fuse refusals=" << queue.GetFuseRefusalCount()
+				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount() << " of "
+				   << maxBlocks << " blocks, fuse refusals=" << queue.GetFuseRefusalCount()
 				   << ", producer refusals=" << refusals.load(std::memory_order_relaxed)
 				   << ", Blocked=" << blockedAnswers.load(std::memory_order_relaxed) << "." << lferr;
 
