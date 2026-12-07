@@ -89,22 +89,15 @@ public:
 	{
 	}
 
+	template <class TOther>
+	explicit InlinePoolAllocator(const InlinePoolAllocator<TOther, BlockSize, NumBlocks>&)
+		: InlinePoolAllocator()
+	{
+	}
+
 	virtual ~InlinePoolAllocator()
 	{
 		DeregisterAllocator();
-	}
-
-	template <typename TOther>
-	explicit operator InlinePoolAllocator<TOther, ActualBlockSize, ActualNumBlocks>() noexcept
-	{
-		using TCastedAlloc = InlinePoolAllocator<TOther, ActualBlockSize, ActualNumBlocks>;
-
-		if (parentID != InvalidAllocatorID)
-		{
-			return TCastedAlloc(parentID);
-		}
-
-		return TCastedAlloc(GetID());
 	}
 
 	[[nodiscard]] T* allocate(std::size_t n) noexcept
