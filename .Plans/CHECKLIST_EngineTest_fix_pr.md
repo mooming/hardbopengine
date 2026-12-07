@@ -43,3 +43,9 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
       container fix, docs_pass.py's encoding fix into the tools commit, the three journal entries
       into one; tree byte-identical to the reviewed state outside the journal (backup:
       backup/pre-regroup-2026-11-20b); re-lint green; force-pushed
+- [x] Address the owner's two review comments on fix(osal): the cycle rate now comes from CPUID 0x15
+      (the invariant-TSC constant, proven uniform across the machine's P-cores and E-cores), the
+      calibration is the fallback only, every Windows call on it is checked, and a failed calibration
+      answers the fail-open zero charge; full gate re-run green; replies posted in both threads
+- [x] Remove the WSL build's foreign artifacts from the Windows build tree (the Linux ELF and .a
+      libraries that made the gate read "binary not built")

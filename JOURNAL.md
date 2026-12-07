@@ -1,5 +1,38 @@
 # Journal
 
+## 2026-11-20 13:00 — the fix(osal) review comments: the rate is a hardware constant, and a stray ELF
+
+**Cause.** The owner left two review comments on the fix(osal) commit: whether another function
+provides the cycle/seconds rate ("I don't think it's accurate and necessary"), and what
+`LARGE_INTEGER`'s `QuadPart` is and whether it can be nil.
+
+**The measurement.** A probe answered the first with evidence: `QueryPerformanceFrequency` reads
+10 MHz on this machine — the wall counter's rate, not the cycle rate — while `CPUID 0x15` reports
+the invariant-TSC rate 2.9184 GHz, and a calibration spin pinned to each of the machine's fourteen
+cores (a 12900H: six P-cores, eight E-cores) read 2.83–2.91 GHz, within one percent of that
+constant and below it on every core. That is the signature of a counter that pauses while the
+thread is preempted, and it proves `QueryThreadCycleTime` counts invariant-TSC ticks rather than
+frequency-scaled core cycles. The spin was therefore neither accurate (it averaged one core at one
+moment) nor necessary where the leaf exists. `GetCycleRateHertz` now reads the rate from
+`CPUID 0x15`, gated on the invariant-TSC feature bit, and the calibration survives only as the
+fallback for processors that do not enumerate the leaf. Because the invariant TSC is package-wide —
+the same rate on P-cores and E-cores and at every turbo state — a charge is true busy seconds
+whichever core ran the thread. The second comment found two real defects on the fallback path: the
+ignored `BOOL` returns of the performance-counter calls, and a poison fallback rate of 1.0 Hz that
+would have billed every cycle as a second. Every Windows call is checked now; any failure answers a
+zero rate, which the caller turns into the documented fail-open zero charge.
+
+**The stray.** The gate then failed with "binary not built" for the Dev configuration: the earlier
+WSL verification had written the Linux ELF into the Windows build tree (an extensionless
+`EngineTest`, plus the Linux `.a` libraries next to the `.lib` files), and MSYS's stat hit the
+extensionless ELF — which carries no execute bit — before the `.exe`. The foreign artifacts are
+removed; a Linux verification belongs in WSL-native storage, not the Windows tree's build
+directory.
+
+**Verification.** EngineTest Dev green twice (all 68 collections), then the full gate: PASS 12/12,
+EngineTest 68/68 in all three configurations, grep rule failures 0. Both review threads carry the
+replies.
+
 ## 2026-11-20 10:50 — the PR's commits regrouped from twelve to nine
 
 **Cause.** The owner asked for the PR's commits to be reviewed and reorganized — compacted, with
