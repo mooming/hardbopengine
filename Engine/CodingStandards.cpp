@@ -153,10 +153,14 @@ InlinedData CodingStandardsBase::CreateWithMove() noexcept
 {
 	InlinedData result(42);
 
+#if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wpessimizing-move"
+#endif
 	return std::move(result);
+#if defined(__clang__)
 #pragma clang diagnostic pop
+#endif
 }
 
 /*
