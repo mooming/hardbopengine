@@ -11,6 +11,8 @@
 #include <sysinfoapi.h>
 
 #include "Core/CommonMacros.h"
+#include "Core/Debug.h"
+#include "Intrinsic.h"
 
 size_t OS::GetAllocSize(void* ptr) noexcept
 {

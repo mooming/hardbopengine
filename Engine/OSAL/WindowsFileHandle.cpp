@@ -2,6 +2,7 @@
 
 #include "Config/BuildConfig.h"
 #include "Core/CommonMacros.h"
+#include "Intrinsic.h"
 #include "OSFileHandle.h"
 #include "OSInputOutput.h"
 
