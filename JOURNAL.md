@@ -1,5 +1,33 @@
 # Journal
 
+## 2026-11-20 15:10 — what Windows guarantees and what only the silicon does
+
+**The question.** Are the named constants valid for every hardware Windows can run, and does Windows
+guarantee them?
+
+**The answer.** No - Windows guarantees none of the CPUID constants. The leaves belong to the ISA:
+`0x80000007 EDX[8]` (invariant TSC) is defined identically in the Intel SDM and the AMD APM, and
+`0x15` (TSC and core crystal clock) is Intel's alone - AMD leaves it unimplemented, returning zeros.
+What Windows does guarantee, in writing, is the other half of the design: `QueryPerformanceFrequency`
+is "fixed at system boot and consistent across all processors" and "need only be queried upon
+application initialization, and the result can be cached" - which is the documented license for
+caching the rate once per process - and `QueryPerformanceCounter` is monotonic. The one claim with
+no written guarantee anywhere is that `QueryThreadCycleTime` counts invariant-TSC ticks; that is
+kernel behavior, and it stands on measurement (CPUID's 2,918,400,000 Hz, a direct RDTSC's
+2,918,398,839 Hz, the per-core calibration within one percent below both).
+
+**The hardening the answer demanded.** The rate now enumerates the leaves before it reads them: the
+basic leaf range is checked against the TSC-frequency leaf and the extended range against the
+invariant-TSC leaf, and any gap answers the calibrated rate through the same guard that already
+serves AMD and filtered hypervisors. The probe's numbers on this machine: max basic leaf 0x20, max
+extended 0x80000008, both ranges clear. Haswell's basic range ends at 0x14 - below the TSC leaf -
+so the explicit check replaces a reliance on out-of-range query behavior that differs by vendor.
+
+**The conformance tail.** The full gate then flagged `OSThread.cpp` - the formatter wanted two line
+joins in the new testlets and the second blank the include preamble's seam wants. Applied, gate
+re-run: PASS 12/12, EngineTest 68/68 in all three configurations, grep rule failures 0, blank-line
+findings 0.
+
 ## 2026-11-20 14:30 — named constants, a resolution-independent stress test, and the CPU-time reader's own tests
 
 **The request.** Name the unnamed constants the CPUID work introduced as file-scope `constexpr` values,
