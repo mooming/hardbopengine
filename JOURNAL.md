@@ -1,5 +1,43 @@
 # Journal
 
+## 2026-11-20 14:30 — named constants, a resolution-independent stress test, and the CPU-time reader's own tests
+
+**The request.** Name the unnamed constants the CPUID work introduced as file-scope `constexpr` values,
+and make sure they hold for every hardware that runs Windows; then add tests that verify the CPU-time
+function directly.
+
+**The constants.** The CPUID leaves (`0x80000007`, `0x15`), the invariant-TSC feature flag, the four
+register slots and the calibration spin's shape are named file-scope `constexpr` values in
+`WindowsThread.cpp` now. Each is an ISA-defined constant - identical on every processor that runs
+Windows - and the one value that is not, the TSC rate, is read from the hardware at runtime. While
+naming them, a fresh probe re-proved the rate three ways: `CPUID 0x15` states 2,918,400,000 Hz (a
+38.4 MHz core crystal times a 152/2 tick ratio), a direct `RDTSC` against the performance counter
+measured 2,918,404,223 Hz, and the per-core calibration sat within one percent below both.
+
+**The flake the constants exposed.** The tight-fuse stress test then failed two of three runs - on a
+semantically neutral edit. The numbers told the story: four producers delivered ~270 pushes per
+second, which is one push per timer quantum, not per sleep. `sleep_for(2us)` on Windows is a 15.4 ms
+sleep unless the process holds the raised timer resolution, and the engine's `timeBeginPeriod(1)`
+does not always hold on Windows 11, which coalesces the request for background processes by power
+state. The eight-second deadline expired on slow but healthy progress - the chain was in its normal
+sparse steady state, six live blocks, grow and retire advancing. Both sparse-chain testlets now pace
+their producers with a named CPU-bound spin (sparse at any timer resolution) and declare a stall
+only when two seconds pass with no delivery progress at all; a real jam is still caught, faster,
+and the suite runs seconds shorter instead of minutes longer on a coarse-resolution machine.
+
+**The tests.** The two CPU-time testlets that existed could not catch a wrong conversion rate: a
+poison rate of one hertz bills every tick as a second, and a rate misread from the performance
+counter's ten megahertz undercharges by 3.5x, and both pass a greater-than-zero assertion. Two
+testlets close the gaps: the charge must stay inside the wall clock it ran in (a rate too low fails
+the upper bound, a rate too high fails the lower quarter bound), and four times the work must
+charge four times the time (a rate that changes between calls fails the ordering). Measured on this
+machine: a 20M-iteration spin charged 15,725 us against a 16,071 us wall, an 80 ms sleep charged
+3 us, and the fourfold burn charged 4.2 times the light one. Both bounds are relative to the
+measured wall clock, so the tests hold on any machine speed and any timer resolution.
+
+**Verification.** Four consecutive EngineTest Dev runs green (437 testlets), then the full gate:
+PASS 12/12, EngineTest 68/68 in all three configurations, grep rule failures 0.
+
 ## 2026-11-20 13:00 — the fix(osal) review comments: the rate is a hardware constant, and a stray ELF
 
 **Cause.** The owner left two review comments on the fix(osal) commit: whether another function

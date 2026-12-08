@@ -43,6 +43,16 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
       container fix, docs_pass.py's encoding fix into the tools commit, the three journal entries
       into one; tree byte-identical to the reviewed state outside the journal (backup:
       backup/pre-regroup-2026-11-20b); re-lint green; force-pushed
+- [x] Name the CPUID constants as file-scope `constexpr` values (ISA-defined, identical on every
+      hardware that runs Windows; the TSC rate itself is read at runtime, never hardcoded); re-prove the
+      rate with a third independent path (direct RDTSC: 2,918,404,223 Hz against CPUID's 2,918,400,000)
+- [x] Root-cause the tight-fuse test's 2-of-3 flake: `sleep_for(2us)` is one 15.4 ms timer quantum when
+      the raised resolution does not hold (Windows 11 coalesces it by power state), so the 8 s deadline
+      fired on slow but healthy progress; both sparse-chain testlets now pace with a CPU-bound spin and
+      stall only on two seconds of zero delivery progress
+- [x] Add the CPU-time reader's own verification: the charge stays inside the wall clock (catches a rate
+      too low or too high) and four times the work charges four times the time (catches a rate that
+      changes between calls); four consecutive Dev runs green, full gate PASS 12/12
 - [x] Address the owner's two review comments on fix(osal): the cycle rate now comes from CPUID 0x15
       (the invariant-TSC constant, proven uniform across the machine's P-cores and E-cores), the
       calibration is the fallback only, every Windows call on it is checked, and a failed calibration
