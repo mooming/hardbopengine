@@ -36,6 +36,16 @@ void OS::SetThreadPriority(std::thread& thread, int priority) noexcept
 
 namespace
 {
+constexpr int InvariantTscFeatureLeaf = 0x80000007;
+constexpr int InvariantTscFeatureFlag = 1 << 8;
+constexpr int TscFrequencyLeaf = 0x15;
+constexpr int EaxRegister = 0;
+constexpr int EbxRegister = 1;
+constexpr int EcxRegister = 2;
+constexpr int EdxRegister = 3;
+constexpr uint64_t CalibrationSpinIterations = 40000000ULL;
+constexpr uint64_t SinkModulus = 7U;
+
 double CalibrateCycleRateHertz() noexcept
 {
 	LARGE_INTEGER frequency{};
@@ -60,9 +70,9 @@ double CalibrateCycleRateHertz() noexcept
 	}
 
 	volatile uint64_t sink = 0;
-	for (uint64_t counter = 0; counter < 40000000ULL; ++counter)
+	for (uint64_t counter = 0; counter < CalibrationSpinIterations; ++counter)
 	{
-		sink += counter % 7U;
+		sink += counter % SinkModulus;
 	}
 
 	if (QueryThreadCycleTime(GetCurrentThread(), &endCycles) == 0)
@@ -86,19 +96,22 @@ double GetCycleRateHertz() noexcept
 	static const double rate = []
 	{
 		int registers[4] = {};
-		__cpuid(registers, 0x80000007);
-		if ((registers[3] & (1 << 8)) == 0)
+		__cpuid(registers, InvariantTscFeatureLeaf);
+		if ((registers[EdxRegister] & InvariantTscFeatureFlag) == 0)
 		{
 			return CalibrateCycleRateHertz();
 		}
 
-		__cpuid(registers, 0x15);
-		if (registers[0] == 0 || registers[1] == 0 || registers[2] == 0)
+		__cpuid(registers, TscFrequencyLeaf);
+		const int denominator = registers[EaxRegister];
+		const int numerator = registers[EbxRegister];
+		const int crystalHertz = registers[EcxRegister];
+		if (denominator == 0 || numerator == 0 || crystalHertz == 0)
 		{
 			return CalibrateCycleRateHertz();
 		}
 
-		return static_cast<double>(registers[2]) * registers[1] / registers[0];
+		return static_cast<double>(crystalHertz) * numerator / denominator;
 	}();
 
 	return rate;

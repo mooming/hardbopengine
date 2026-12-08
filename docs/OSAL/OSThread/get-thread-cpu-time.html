@@ -74,10 +74,11 @@
   (<code>Engine/OSAL/LinuxThread.cpp</code>, <code>Engine/OSAL/OSXThread.cpp</code>, identical definitions);
   Windows reads <code>QueryThreadCycleTime</code> on its own pseudo-handle and converts the thread's cycle count
   to nanoseconds through a rate the processor itself reports — the invariant-TSC frequency of
-  <code>CPUID 0x15</code>, taken only after the invariant-TSC feature bit (<code>CPUID 0x80000007 EDX[8]</code>)
-  confirms the count never drifts (<code>Engine/OSAL/WindowsThread.cpp</code>). A processor that does not
-  enumerate the leaf calibrates the rate once per process — a ~20 ms busy spin measured against the
-  performance counter — and every Windows call on that path is checked.
+  <code>CPUID 0x15</code> (its core crystal clock times the tick ratio), taken only after the invariant-TSC
+  feature bit (<code>CPUID 0x80000007 EDX[8]</code>) confirms the count never drifts
+  (<code>Engine/OSAL/WindowsThread.cpp</code>). A processor that does not report its core crystal clock
+  calibrates the rate once per process — a ~20 ms busy spin measured against the performance counter — and
+  every Windows call on that path is checked.
 </p>
 
 <pre><code>	struct timespec timeValue{};
