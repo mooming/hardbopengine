@@ -107,13 +107,15 @@ void hbe::OSThreadTest::Prepare()
 		if (charged < wall / 4)
 		{
 			ls << "The charge is under a quarter of the wall clock - the conversion rate is too high for the ticks "
-			      "the counter reports" << lferr;
+				  "the counter reports"
+			   << lferr;
 		}
 
 		if (charged > wall + std::chrono::milliseconds(1))
 		{
 			ls << "The charge exceeds the wall clock - CPU time cannot outrun elapsed time, so the conversion rate "
-			      "is too low for the ticks the counter reports" << lferr;
+				  "is too low for the ticks the counter reports"
+			   << lferr;
 		}
 	});
 

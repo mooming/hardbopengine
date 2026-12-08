@@ -36,6 +36,8 @@ void OS::SetThreadPriority(std::thread& thread, int priority) noexcept
 
 namespace
 {
+constexpr int BasicCpuidLeaf = 0x0;
+constexpr int ExtendedCpuidLeaf = 0x80000000;
 constexpr int InvariantTscFeatureLeaf = 0x80000007;
 constexpr int InvariantTscFeatureFlag = 1 << 8;
 constexpr int TscFrequencyLeaf = 0x15;
@@ -96,6 +98,18 @@ double GetCycleRateHertz() noexcept
 	static const double rate = []
 	{
 		int registers[4] = {};
+		__cpuid(registers, BasicCpuidLeaf);
+		if (registers[EaxRegister] < TscFrequencyLeaf)
+		{
+			return CalibrateCycleRateHertz();
+		}
+
+		__cpuid(registers, ExtendedCpuidLeaf);
+		if (registers[EaxRegister] < InvariantTscFeatureLeaf)
+		{
+			return CalibrateCycleRateHertz();
+		}
+
 		__cpuid(registers, InvariantTscFeatureLeaf);
 		if ((registers[EdxRegister] & InvariantTscFeatureFlag) == 0)
 		{
