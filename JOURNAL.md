@@ -1,5 +1,30 @@
 # Journal
 
+## 2026-11-20 23:40 — the kernel's verify-then-trust chain, run at initialization
+
+**The approval.** The owner endorsed the invariant-TSC direction as "simple and rigorous as the Linux
+kernel does" - and the kernel's model sharpened the design: the kernel never trusts a hardware-stated
+rate, it cross-checks it against measurement and falls back when they disagree.
+
+**The change.** The Windows rate now runs that chain once per process, at initialization:
+`OS::WarmThreadCPUTime` is called from `Engine::Initialize` after the OS application comes up, and the
+rate's computation pairs the processor's stated invariant-TSC rate with a measured one. Agreement within
+two percent keeps the hardware's exact number; a disagreement logs an error and keeps the measurement,
+which is self-consistent for the exact counter being converted; a measurement that cannot be taken logs
+and keeps the stated rate, unverified; neither source answering logs and leaves the documented zero
+charge. On this machine the sources agree to 0.36 percent and the stated rate wins. On AMD and
+crystal-filtering hypervisors the measurement spins tens of milliseconds - which no task thread should
+wait for, and which initialization absorbs invisibly. Linux and macOS have nothing to warm; the kernel
+hands out nanoseconds, so their warm is empty.
+
+**The documentation.** The method gains its own reference page, the OSThread module page links it, and
+the GetThreadCPUTime page states the verify-then-trust chain. The staged lint caught the new page's
+example caption pointing at the wrong defining file; it now quotes the real `Engine::Initialize` block.
+
+**Verification.** EngineTest Dev green twice (437 testlets), then the full gate: PASS 12/12, EngineTest
+68/68 in all three configurations, grep rule failures 0, blank-line findings 0, quoted blocks 0
+unresolved.
+
 ## 2026-11-20 22:50 — Windows on ARM: the x86-64 basis is stated where it fails
 
 **The question.** What about ARM-based Windows?
