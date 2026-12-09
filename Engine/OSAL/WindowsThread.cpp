@@ -7,6 +7,10 @@
 #include <Windows.h>
 #include <intrin.h>
 
+#if !defined(_M_AMD64)
+#error "The cycle rate reads x86-64 CPUID; an ARM64 Windows needs the generic timer's frequency or a verified calibration instead."
+#endif
+
 int OS::GetCPUIndex() noexcept
 {
 	auto index = GetCurrentProcessorNumber();

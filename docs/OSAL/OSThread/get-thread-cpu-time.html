@@ -80,7 +80,9 @@
   the core crystal clock must be named before it is trusted (<code>Engine/OSAL/WindowsThread.cpp</code>). A
   processor that fails any of those checks — AMD leaves the crystal clock unreported, and hypervisors filter
   the leaves — calibrates the rate once per process, a ~20 ms busy spin measured against the performance
-  counter, with every Windows call on that path checked.
+  counter, with every Windows call on that path checked. The cycle counter and its CPUID rate are x86-64:
+  Windows on ARM has no CPUID, and a build there fails with a directive naming the generic timer's frequency
+  as the replacement.
 </p>
 
 <pre><code>	struct timespec timeValue{};
