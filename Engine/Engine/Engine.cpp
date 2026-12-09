@@ -14,6 +14,7 @@
 #include "EngineInitLevel.h"
 #include "Log/LogUtil.h"
 #include "OSAL/OSDebug.h"
+#include "OSAL/OSThread.h"
 #include "String/StaticStringTable.h"
 
 
@@ -129,6 +130,7 @@ void Engine::Initialize(int argc, const char* argv[], EInitLevel levels)
 		application = OS::CreateApplication();
 		FatalAssert(application != nullptr, "Application level requested, no OS application created");
 		application->Initialize();
+		OS::WarmThreadCPUTime();
 	}
 
 	PostInitialize();

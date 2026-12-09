@@ -5,6 +5,7 @@
 
 #if PLATFORM_WINDOWS
 #include <Windows.h>
+#include <cmath>
 #include <intrin.h>
 
 #if !defined(_M_AMD64)
@@ -51,6 +52,7 @@ constexpr int EcxRegister = 2;
 constexpr int EdxRegister = 3;
 constexpr uint64_t CalibrationSpinIterations = 40000000ULL;
 constexpr uint64_t SinkModulus = 7U;
+constexpr double RateAgreementTolerance = 0.02;
 
 double CalibrateCycleRateHertz() noexcept
 {
@@ -103,38 +105,77 @@ double GetCycleRateHertz() noexcept
 	{
 		int registers[4] = {};
 		__cpuid(registers, BasicCpuidLeaf);
-		if (registers[EaxRegister] < TscFrequencyLeaf)
+		double statedRate = 0.0;
+		if (registers[EaxRegister] >= TscFrequencyLeaf)
 		{
-			return CalibrateCycleRateHertz();
+			__cpuid(registers, ExtendedCpuidLeaf);
+			if (registers[EaxRegister] >= InvariantTscFeatureLeaf)
+			{
+				__cpuid(registers, InvariantTscFeatureLeaf);
+				if ((registers[EdxRegister] & InvariantTscFeatureFlag) != 0)
+				{
+					__cpuid(registers, TscFrequencyLeaf);
+					const int denominator = registers[EaxRegister];
+					const int numerator = registers[EbxRegister];
+					const int crystalHertz = registers[EcxRegister];
+					if (denominator != 0 && numerator != 0 && crystalHertz != 0)
+					{
+						statedRate = static_cast<double>(crystalHertz) * numerator / denominator;
+					}
+				}
+			}
 		}
 
-		__cpuid(registers, ExtendedCpuidLeaf);
-		if (registers[EaxRegister] < InvariantTscFeatureLeaf)
+		const double measuredRate = CalibrateCycleRateHertz();
+		if (statedRate <= 0.0 && measuredRate <= 0.0)
 		{
-			return CalibrateCycleRateHertz();
+			const auto log = hbe::Logger::Get("OS::Thread");
+			log.OutError([](auto& ls)
+			{
+				ls << "no cycle rate is stated by the processor and the calibration could not measure one;"
+				   << " thread CPU time charges nothing";
+			});
+
+			return 0.0;
 		}
 
-		__cpuid(registers, InvariantTscFeatureLeaf);
-		if ((registers[EdxRegister] & InvariantTscFeatureFlag) == 0)
+		if (statedRate <= 0.0)
 		{
-			return CalibrateCycleRateHertz();
+			return measuredRate;
 		}
 
-		__cpuid(registers, TscFrequencyLeaf);
-		const int denominator = registers[EaxRegister];
-		const int numerator = registers[EbxRegister];
-		const int crystalHertz = registers[EcxRegister];
-		if (denominator == 0 || numerator == 0 || crystalHertz == 0)
+		if (measuredRate <= 0.0)
 		{
-			return CalibrateCycleRateHertz();
+			const auto log = hbe::Logger::Get("OS::Thread");
+			log.OutError([](auto& ls)
+			{ ls << "the calibration could not measure a rate; the processor's stated rate is used unverified"; });
+
+			return statedRate;
 		}
 
-		return static_cast<double>(crystalHertz) * numerator / denominator;
+		if (std::abs(measuredRate - statedRate) / statedRate > RateAgreementTolerance)
+		{
+			const auto log = hbe::Logger::Get("OS::Thread");
+			log.OutError([](auto& ls)
+			{
+				ls << "the processor's stated cycle rate disagrees with the measurement;"
+				   << " the measurement wins because it is self-consistent for the counter it converts";
+			});
+
+			return measuredRate;
+		}
+
+		return statedRate;
 	}();
 
 	return rate;
 }
 } // namespace
+
+void OS::WarmThreadCPUTime() noexcept
+{
+	(void) GetCycleRateHertz();
+}
 
 std::chrono::nanoseconds OS::GetThreadCPUTime() noexcept
 {
