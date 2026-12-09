@@ -1,5 +1,26 @@
 # Journal
 
+## 2026-11-20 22:50 — Windows on ARM: the x86-64 basis is stated where it fails
+
+**The question.** What about ARM-based Windows?
+
+**The finding.** ARM64 Windows has no CPUID, and MSVC does not provide the `__cpuid` intrinsic for
+it - every leaf constant in `WindowsThread.cpp` is meaningless there, and an ARM64 build would have
+failed with a missing-identifier error far from the reason. `WindowsThread.cpp` is the OSAL's only
+`__cpuid` consumer, so the exposure is exactly one file. Two operational cases exist for ARM
+hardware: a native ARM64 build (no compiler installed on this machine - the `Hostx64/arm64`
+directory is empty), and x64-under-emulation on an ARM64 device, where the emulator virtualizes
+CPUID and nothing about the emulated leaves or the emulated cycle counter is documented or verified.
+
+**The change.** The file now refuses non-x86-64 targets with a directive naming the replacement:
+the ARM generic timer's frequency, which is architected constant (a stronger invariance guarantee
+than x86's feature bit), or a calibration verified on that hardware. The reference page states the
+scope. The demonstration: a clang compile targeting `aarch64-pc-windows-msvc` parses the whole file
+and stops at the directive with exactly that message. The x64 build is untouched - gate PASS 12/12,
+EngineTest 68/68 in all three configurations, grep rule failures 0. The new CPU-time testlets are
+the tripwire if x64-under-emulation on ARM ever becomes a supported configuration: a wrong emulated
+rate fails the wall-clock bound immediately.
+
 ## 2026-11-20 15:10 — what Windows guarantees and what only the silicon does
 
 **The question.** Are the named constants valid for every hardware Windows can run, and does Windows
