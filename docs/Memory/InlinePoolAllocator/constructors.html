@@ -50,7 +50,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::InlinePoolAllocator</span>
   <span class="tag">Engine/Memory/InlinePoolAllocator.h</span>
-  Builds and registers the inline pool - and the copy form asserts and registers an empty one instead of copying anything.
+  Builds and registers the inline pool - and the copy and converting forms register a fresh empty pool instead of copying anything.
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -62,6 +62,10 @@
 		, immediateBlock(nullptr)
 
 InlinePoolAllocator(const InlinePoolAllocator&amp;)
+		: InlinePoolAllocator()
+
+template &lt;class TOther&gt;
+	explicit InlinePoolAllocator(const InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;&amp;)
 		: InlinePoolAllocator()</code></pre>
 
 <h2 id="description">Function description</h2>
@@ -79,22 +83,30 @@ against one that does not.
 </p>
 
 <div class="gap">
-  <strong>The copy constructor is a failure path, not a copy.</strong>
-  <code>InlinePoolAllocator(const InlinePoolAllocator&amp; rhs) : InlinePoolAllocator() { Assert(false); }</code> — it delegates to the
-  default constructor and then asserts. So the object it builds is a brand-new empty pool (its own registration id, its own full free
-  list, its own <code>parentID</code> taken from whatever scope is open at the copy), and it copies nothing: not the free list, not the
-  blocks already handed out, not the caller's idea of what the pool holds. The assertion fires in a build where
-  <code>Assert</code> is live (<code>Engine/Core/Debug.h</code> defines the reporting form and an inert form; which one is in force is a
-  configuration decision), and where it is inert the copy completes silently. Nothing in the engine tests either outcome — the
-  testlets in <code>Engine/Memory/InlinePoolAllocator.cpp</code> never copy a pool.
+  <strong>The copy constructor is not a copy.</strong>
+  <code>InlinePoolAllocator(const InlinePoolAllocator&amp; rhs) : InlinePoolAllocator() { }</code> — it delegates to the default
+  constructor and copies nothing: not the free list, not the blocks already handed out, not the caller's idea of what the pool holds.
+  The object it builds is a brand-new empty pool (its own registration id, its own full free list, its own <code>parentID</code> taken
+  from whatever scope is open at the copy). Nothing in the engine relies on a pool copy carrying contents, and the testlets in
+  <code>Engine/Memory/InlinePoolAllocator.cpp</code> never copy a pool.
 </div>
+
+<p>
+  The converting constructor exists for the standard's allocator-rebind requirement. <code>rebind&lt;TOther&gt;::other</code> names
+  <code>InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;</code>, and a standard container that rebinds its allocator constructs the
+  rebound type from the pool it already holds — a container over an inline pool cannot compile without it. It is
+  <code>explicit</code>, so the conversion happens only where the caller writes it, and like the copy constructor it builds a fresh,
+  empty pool and reads nothing from the source: the parameter is unnamed and never used. Under
+  <code>MEMORY_VERIFICATION_ENABLED</code> every constructor also zeroes the whole array with <code>std::memset(block, 0, length)</code>
+  before the free list is linked, so a fresh pool hands out only zeroed bytes until its first allocation.
+</p>
 
 <div class="gap">
   <strong>There is no move constructor, so "moving" a pool is copying one.</strong>
   The class declares a copy constructor and a virtual destructor and declares no move operation, and a class that declares either of
   those gets no implicit move constructor. <code>std::is_move_constructible_v</code> is still true for the type — an rvalue binds to the
-  copy constructor — which is exactly the trap: the standard library's move paths accept the allocator happily and land on
-  <code>Assert(false)</code>. For an <a href="../../HSTL/index.html"><code>HInlineVector</code></a> or
+  copy constructor — which is exactly the trap: the standard library's move paths accept the allocator happily and land on the copy
+  constructor, producing an empty pool. For an <a href="../../HSTL/index.html"><code>HInlineVector</code></a> or
   <a href="../../HSTL/index.html"><code>HInlineString</code></a> this is the reason a container that owns an inline pool should be
   built in place and left where it was built rather than stored in a <code>std::vector</code> that reshuffles it. The chain of
   consequences for a moved container is on the <a href="index.html">class page</a>.
@@ -114,7 +126,8 @@ against a stolen id beyond the <code>InvalidAllocatorID</code> test.
 <table>
   <tr><th>Parameter</th><th>Applies to</th><th>Meaning</th></tr>
   <tr><td>None</td><td><code>InlinePoolAllocator()</code></td><td>The pool's geometry comes entirely from the template arguments.</td></tr>
-  <tr><td><code>const InlinePoolAllocator&amp; rhs</code></td><td><code>InlinePoolAllocator(const InlinePoolAllocator&amp;)</code></td><td>Named by the declaration and never read: the body only delegates and asserts.</td></tr>
+  <tr><td><code>const InlinePoolAllocator&amp; rhs</code></td><td><code>InlinePoolAllocator(const InlinePoolAllocator&amp;)</code></td><td>Named by the declaration and never read: the body only delegates.</td></tr>
+  <tr><td><code>const InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;&amp;</code></td><td><code>template &lt;class TOther&gt; explicit InlinePoolAllocator(const InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;&amp;)</code></td><td>Unnamed and never read: the body only delegates. <code>TOther</code> is deduced from the argument.</td></tr>
 </table>
 
 <h2 id="return">Return value</h2>

@@ -62,10 +62,10 @@ echo Generating build files...
 if %ENABLE_TESTS%==1 (
     echo Tests enabled!
     cmake -B build -S . -G "Ninja Multi-Config" -DCMAKE_CXX_FLAGS="%CXXFLAGS% -DTEST_ENABLED" --fresh
-    if %errorlevel% neq 0 exit /b %errorlevel%
+    if !errorlevel! neq 0 exit /b !errorlevel!
 ) else (
     cmake -B build -S . -G "Ninja Multi-Config" --fresh
-    if %errorlevel% neq 0 exit /b %errorlevel%
+    if !errorlevel! neq 0 exit /b !errorlevel!
 )
 
 :: Extract target name (basename)
@@ -73,32 +73,32 @@ for %%I in ("%TARGET%") do set TARGET_NAME=%%~nxI
 
 if %CONFIG_DEV%==1 (
     if %CLEAN%==1 (
-        echo Cleaning build for %TARGET% (config Dev)
+        echo Cleaning build for %TARGET% - config Dev
         cmake --build build --config Dev --target clean
     )
     echo Building target %TARGET_NAME% with configuration Dev
     cmake --build build --config Dev --target %TARGET_NAME%
-    if %errorlevel% neq 0 exit /b %errorlevel%
+    if !errorlevel! neq 0 exit /b !errorlevel!
 )
 
 if %CONFIG_DEBUG%==1 (
     if %CLEAN%==1 (
-        echo Cleaning build for %TARGET% (config Debug)
+        echo Cleaning build for %TARGET% - config Debug
         cmake --build build --config Debug --target clean
     )
     echo Building target %TARGET_NAME% with configuration Debug
     cmake --build build --config Debug --target %TARGET_NAME%
-    if %errorlevel% neq 0 exit /b %errorlevel%
+    if !errorlevel! neq 0 exit /b !errorlevel!
 )
 
 if %CONFIG_RELEASE%==1 (
     if %CLEAN%==1 (
-        echo Cleaning build for %TARGET% (config Release)
+        echo Cleaning build for %TARGET% - config Release
         cmake --build build --config Release --target clean
     )
     echo Building target %TARGET_NAME% with configuration Release
     cmake --build build --config Release --target %TARGET_NAME%
-    if %errorlevel% neq 0 exit /b %errorlevel%
+    if !errorlevel! neq 0 exit /b !errorlevel!
 )
 
 endlocal

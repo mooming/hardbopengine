@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSThread::WarmThreadCPUTime — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">OSThread</a> / WarmThreadCPUTime
+</p>
+
+<h1><span class="fn">WarmThreadCPUTime</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::OSThread</span>
+  <span class="tag">Engine/OSAL/OSThread.h</span>
+  <span class="tag">namespace OS</span>
+  compute and verify the cycle-rate conversion before any task is charged from it
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void WarmThreadCPUTime() noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Computes the rate that <a href="get-thread-cpu-time.html"><code>GetThreadCPUTime</code></a> converts cycle
+  counts with, at a moment of the engine's choosing instead of the first budgeted task's. On Windows the
+  computation is the kernel's own chain, run once per process: the processor's stated invariant-TSC rate —
+  <code>CPUID 0x15</code>, taken only where the leaf ranges are enumerated and the invariant-TSC feature bit
+  is set — is cross-checked against a rate measured by spinning for tens of milliseconds against the
+  performance counter. Agreement within two percent keeps the hardware's exact number. A disagreement logs
+  an error and keeps the measurement, which is self-consistent for the exact counter being converted; a
+  measurement that cannot be taken logs an error and keeps the stated rate, unverified; neither source
+  answering logs an error and leaves the documented zero charge. On Linux and macOS there is nothing to
+  compute — the kernel hands out nanoseconds directly — so the call returns immediately.
+</p>
+
+<p>
+  Without this call the rate is still computed correctly on first use — the reading itself is never wrong,
+  because the calibration runs after the counter read it supports. What the call buys is timing and
+  visibility: on hardware where the measurement must run (AMD leaves the crystal clock unreported, and
+  hypervisors filter the leaves), first use would otherwise spin for tens of milliseconds inside a task
+  thread, and every concurrent first reader would wait for it. The engine calls this from
+  <code>Engine::Initialize</code>, where a one-time stall is invisible and a disagreement is logged before
+  any budget exists.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>None. The rate is cached inside the OSAL; <code>GetThreadCPUTime</code> picks it up on every later call.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	if (HasFlag(levels, EInitLevel::Application))
+	{
+		application = OS::CreateApplication();
+		FatalAssert(application != nullptr, "Application level requested, no OS application created");
+		application->Initialize();
+		OS::WarmThreadCPUTime();
+	}</code></pre>
+<p class="meta">From Engine/Engine/Engine.cpp, Engine::Initialize() — the warm runs once the OS application is up</p>
+
+<p>
+  and the OSAL's own tests bound the rate that warming produces: the charge must stay inside the wall clock
+  it ran in, and fourfold work must charge about fourfold time
+  (<a href="get-thread-cpu-time.html">GetThreadCPUTime</a>).
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; OSThread</a></span>
+  <span><a href="index.html#methods">All OSThread methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

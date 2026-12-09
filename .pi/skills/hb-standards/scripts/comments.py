@@ -565,8 +565,8 @@ def repo_relative(path):
     absolute = os.path.abspath(path)
     relative = os.path.relpath(absolute, REPO_ROOT)
     if relative == os.pardir or relative.startswith(os.pardir + os.sep):
-        return os.path.normpath(path)
-    return relative
+        return os.path.normpath(path).replace(os.sep, '/')
+    return relative.replace(os.sep, '/')
 
 
 def anchor_resolves(target):
@@ -613,7 +613,7 @@ def engine_module(path):
     module run launched from inside the module reported 31 findings `Core` does not owe, and a `--strip`
     launched the same way switched the reference-page guard off file by file.
     """
-    parts = repo_relative(path).split(os.sep)
+    parts = repo_relative(path).replace(os.sep, '/').split('/')
     if parts and parts[0] == 'Engine' and len(parts) > 2:
         return parts[1]
     return None

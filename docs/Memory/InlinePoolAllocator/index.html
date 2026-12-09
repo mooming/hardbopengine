@@ -51,7 +51,7 @@
 <p class="subtitle">
   <span class="tag">Engine/Memory/InlinePoolAllocator.h</span>
   <span class="tag">template &lt;class T, size_t BlockSize, size_t NumBlocks&gt;</span>
-  A block allocator whose storage is a member array: two blocks of a compile-time size, a free list, the parent allocator behind it, and a copy constructor that asserts.
+  A block allocator whose storage is a member array: two blocks of a compile-time size, a free list, the parent allocator behind it, and copies that build fresh pools instead of copying contents.
 </p>
 
 <h2 id="description">Class description</h2>
@@ -87,11 +87,10 @@ growth step that follows it, and the object carrying the container carries its m
 <div class="gap">
   <strong>An object holding one of these pools cannot be copied or moved the way its other members can.</strong>
   The class declares a copy constructor and a virtual destructor and declares no move operation, so C++ gives it no move
-  constructor: an attempt to move a pool selects <a href="constructors.html">the copy constructor</a>, and that constructor's body
-  is <code>Assert(false)</code>. It delegates to the default constructor, so what it produces is a <em>fresh, empty pool of the same
-  shape</em> — a new registration id, a full free list, none of the source's contents and none of its allocated blocks. In a
-  <code>Dev</code> or <code>Debug</code> build the assertion fires first; otherwise the copy succeeds quietly and the destination
-  starts with nothing. For a <code>HInlineVector</code> the consequence is concrete: moving the vector transfers its element buffer
+  constructor: an attempt to move a pool selects <a href="constructors.html">the copy constructor</a>, whose body only delegates to
+  the default constructor. What a copy — or a move, which lands on the same constructor — produces is a <em>fresh, empty pool of the
+  same shape</em>: a new registration id, a full free list, none of the source's contents and none of its allocated blocks. For a
+  <code>HInlineVector</code> the consequence is concrete: moving the vector transfers its element buffer
   to the destination while the destination's allocator is this newly built empty pool, so a later release of that buffer is not
   recognised by <a href="is-valid-pointer.html">IsValidPointer</a> (which tests the destination's own array) and travels to
   <code>MemoryManager::Deallocate</code> under the destination's <code>parentID</code> instead of returning to the source pool. That
@@ -129,19 +128,19 @@ Construction does three things beyond linking the free list: it records <code>Me
 <a href="register-allocator.html">RegisterAllocator</a>.
 </p>
 
-<div class="gap">
-  <strong>The conversion operator cannot be used, and its body would not compile if it were.</strong>
-  The class declares <code>template &lt;typename TOther&gt; explicit operator InlinePoolAllocator&lt;TOther, ActualBlockSize,
-  ActualNumBlocks&gt;() noexcept</code>. Its body returns <code>TCastedAlloc(parentID)</code> when <code>parentID</code> is valid and
-  <code>TCastedAlloc(GetID())</code> otherwise, but the class has no constructor taking a <code>TAllocatorID</code> — only the default
-  and the copy constructor — so the expression <code>TCastedAlloc(parentID)</code> is ill-formed. Nothing in <code>Engine/</code> or
-  <code>Applications/</code> converts a pool to another element type (a search of both trees for the conversion finds only the
-  declaration), and a template member function is instantiated only when used, so the defect has never been compiled. A container that
-  needs the pool over another element type uses <a href="#properties"><code>rebind</code></a>, which hands it
-  <code>InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;</code> — the arguments as written, not the clamped
-  <code>ActualBlockSize</code> and <code>ActualNumBlocks</code> this conversion would have carried. This entry is documented here rather
-  than on a page of its own for a tooling reason named in Coverage.
-</div>
+<p>
+  <strong>A pool can be converted to the same pool over another element type, and the conversion builds a fresh pool.</strong>
+  The converting constructor <code>template &lt;class TOther&gt; explicit InlinePoolAllocator(const InlinePoolAllocator&lt;TOther,
+  BlockSize, NumBlocks&gt;&amp;)</code> takes a pool whose element type differs and produces a new, empty pool of the same shape —
+  the same behaviour as the copy constructor, reached from a different element type. It is <code>explicit</code>, so the conversion
+  happens only where the caller writes it. The standard requires a rebound allocator to be constructible from the original, and the
+  standard library's containers exercise exactly that: <a href="#properties"><code>rebind</code></a> names
+  <code>InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;</code> — the template arguments as written, not the clamped
+  <code>ActualBlockSize</code> and <code>ActualNumBlocks</code> — and the container then constructs that rebound type from the pool
+  it holds. This is why the constructor exists; without it a container over an inline pool fails to compile where the standard
+  library rebinds, which a <code>Debug</code> build of <code>HInlineVector</code> and <code>HInlineString</code> hits through the
+  standard library's internal container bookkeeping.
+</p>
 
 <div class="gap">
   <strong>Nothing here is synchronised, and one pool is one thread's at a time.</strong>
@@ -204,9 +203,8 @@ Construction does three things beyond linking the free list: it records <code>Me
 
 <table class="methods">
   <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
-  <tr><td><a href="constructors.html"><code>InlinePoolAllocator</code></a><span class="badge">2 overloads</span></td><td class="sig">InlinePoolAllocator()<br>InlinePoolAllocator(const InlinePoolAllocator&amp;)</td><td>Construction links the free list and registers the pool; the copy form asserts and builds an empty pool instead of copying anything.</td></tr>
+  <tr><td><a href="constructors.html"><code>InlinePoolAllocator</code></a><span class="badge">3 overloads</span></td><td class="sig">InlinePoolAllocator()<br>InlinePoolAllocator(const InlinePoolAllocator&amp;)<br>template &lt;class TOther&gt; explicit InlinePoolAllocator(const InlinePoolAllocator&lt;TOther, BlockSize, NumBlocks&gt;&amp;)</td><td>Construction links the free list and registers the pool; the copy and converting forms build a fresh empty pool instead of copying anything.</td></tr>
   <tr><td><a href="destructor.html"><code>~InlinePoolAllocator</code></a></td><td class="sig">virtual ~InlinePoolAllocator()</td><td>Deregisters the id and leaves the array to the object that owns it; virtual, so the allocator carries a vtable pointer.</td></tr>
-  <tr><td><code>operator InlinePoolAllocator</code></td><td class="sig">template &lt;typename TOther&gt; explicit operator InlinePoolAllocator&lt;TOther, ActualBlockSize, ActualNumBlocks&gt;() noexcept</td><td>A conversion to the same pool over another element type. No page: see the note below and the Coverage row.</td></tr>
   <tr><td><a href="get-name.html"><code>GetName</code></a></td><td class="sig">[[nodiscard]] static StaticString GetName()</td><td>A fixed string naming the class, shared by every pool of every instantiation.</td></tr>
   <tr><td><a href="allocate.html"><code>allocate</code></a></td><td class="sig">[[nodiscard]] T* allocate(std::size_t n) noexcept</td><td>The allocator name the standard library insists on: converts elements to bytes and never returns <code>nullptr</code>.</td></tr>
   <tr><td><a href="deallocate.html"><code>deallocate</code></a></td><td class="sig">void deallocate(T* ptr, std::size_t n) noexcept</td><td>The paired standard-library name — and it hands the element count on, where <code>allocate</code> handed bytes.</td></tr>
@@ -236,26 +234,6 @@ registration <a href="register-allocator.html">RegisterAllocator</a> created. Th
 
 <table>
   <tr><th>Not documented here</th><th>Why</th></tr>
-  <tr>
-    <td>The conversion operator has a note above but no page of its own, and what it <em>would</em> promise is undocumented.</td>
-    <td>Two reasons, both stated so the gap can be closed deliberately. First, the code cannot answer it: the body's
-        <code>TCastedAlloc(parentID)</code> needs a constructor the class does not declare, so there is no observable behaviour to
-        describe — see the note in the class description. Second, <code>docs_pass.py signatures</code> cannot build a Signature block
-        for it: that script names a declaration by the identifier immediately before its opening parenthesis, and a conversion
-        operator's "identifier" is a type carrying template arguments, so the declaration is collected under no name at all and the page
-        would be reported <code>NOT IN HEADER</code> forever. <code>docs_methods.py</code> asks for no page either (its run over
-        <code>Memory</code> filtered to this class lists 17 names and the conversion is not one of them). A future author who fixes the
-        constructor, or teaches the script to name a conversion operator, owes that page.
-    </td>
-  </tr>
-  <tr>
-    <td>The behaviour of the <code>#if MEMORY_VERIFICATION_ENABLED</code> zero-fill in the constructor.</td>
-    <td>Named here as a gap, not guessed at: that branch calls <code>std::memset(buffer, 0, length)</code> and the class declares no
-        member named <code>buffer</code> (the array is <code>block</code>), so the branch cannot compile as written. It is inert in this
-        tree — <code>Engine/Config/BuildConfig.h</code> defines <code>MEMORY_VERIFICATION_ENABLED</code> to 0 — and the mismatch is open
-        code work, not documented behaviour. The zero-fill is <a href="constructors.html">the constructor page</a>'s to describe once
-        the name is fixed.</td>
-  </tr>
   <tr>
     <td>Whether a given <code>HInlineString</code> or <code>HInlineVector</code> call reaches <a href="allocate.html">allocate</a> at
         all.</td>

@@ -58,4 +58,8 @@ std::chrono::nanoseconds OS::GetThreadCPUTime() noexcept
 	return std::chrono::seconds(timeValue.tv_sec) + std::chrono::nanoseconds(timeValue.tv_nsec);
 }
 
+void OS::WarmThreadCPUTime() noexcept
+{
+}
+
 #endif // PLATFORM_LINUX

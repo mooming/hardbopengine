@@ -73,11 +73,6 @@
 </p>
 
 <p>
-  Blocks that were retired but deferred because a producer still declared them are freed here as well: they are no longer
-  reachable from <code>head</code>, so the chain walk would miss them.
-</p>
-
-<p>
   It takes no lock. That is sound only under the destructor's contract &mdash; the consumer thread, with producers quiesced &mdash;
   and it is why that contract is stated on the <a href="destructor.html">destructor page</a> rather than left to a comment.
 </p>

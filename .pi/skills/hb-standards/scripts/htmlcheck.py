@@ -110,11 +110,16 @@ def check_page(path, css_classes):
 
 
 def main():
-    patterns = sys.argv[1:] or [os.path.join(DOCS, '**', '*.html')]
+    if sys.argv[1:2] == ['--from-stdin']:
+        patterns = [line.strip() for line in sys.stdin if line.strip()]
+        if not patterns:
+            patterns = [os.path.join(DOCS, '**', '*.html')]
+    else:
+        patterns = sys.argv[1:] or [os.path.join(DOCS, '**', '*.html')]
     stylesheet = os.path.join(DOCS, 'assets', 'hbe-docs.css')
     css_classes = set()
     if os.path.isfile(stylesheet):
-        css_classes = set(re.findall(r'\.([A-Za-z][\w-]*)', open(stylesheet).read()))
+        css_classes = set(re.findall(r'\.([A-Za-z][\w-]*)', open(stylesheet, encoding='utf-8').read()))
     bad = 0
     seen = 0
     for pattern in patterns:

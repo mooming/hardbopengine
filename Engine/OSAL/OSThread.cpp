@@ -82,6 +82,75 @@ void hbe::OSThreadTest::Prepare()
 		}
 	});
 
+	AddTest("Thread CPU Time Stays Inside The Wall Clock", [this](auto& ls)
+	{
+		constexpr uint64_t BusySpinIterations = 20000000ULL;
+		constexpr uint64_t SinkModulus = 7U;
+
+		volatile uint64_t sink = 0;
+		const auto cpuStart = OS::GetThreadCPUTime();
+		const auto wallStart = std::chrono::steady_clock::now();
+
+		for (uint64_t counter = 0; counter < BusySpinIterations; ++counter)
+		{
+			sink += counter % SinkModulus;
+		}
+
+		const auto charged = OS::GetThreadCPUTime() - cpuStart;
+		const auto wall =
+				std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - wallStart);
+
+		ls << BusySpinIterations << " spin iterations charged "
+		   << std::chrono::duration_cast<std::chrono::microseconds>(charged).count() << " us against a "
+		   << std::chrono::duration_cast<std::chrono::microseconds>(wall).count() << " us wall clock" << lf;
+
+		if (charged < wall / 4)
+		{
+			ls << "The charge is under a quarter of the wall clock - the conversion rate is too high for the ticks "
+				  "the counter reports"
+			   << lferr;
+		}
+
+		if (charged > wall + std::chrono::milliseconds(1))
+		{
+			ls << "The charge exceeds the wall clock - CPU time cannot outrun elapsed time, so the conversion rate "
+				  "is too low for the ticks the counter reports"
+			   << lferr;
+		}
+	});
+
+	AddTest("Thread CPU Time Grows With The Work", [this](auto& ls)
+	{
+		constexpr uint64_t LightSpinIterations = 5000000ULL;
+		constexpr uint64_t HeavySpinIterations = 20000000ULL;
+		constexpr uint64_t SinkModulus = 7U;
+
+		const auto burn = [](uint64_t iterations)
+		{
+			volatile uint64_t sink = 0;
+			for (uint64_t counter = 0; counter < iterations; ++counter)
+			{
+				sink += counter % SinkModulus;
+			}
+		};
+
+		const auto start = OS::GetThreadCPUTime();
+		burn(LightSpinIterations);
+		const auto light = OS::GetThreadCPUTime() - start;
+		const auto middle = OS::GetThreadCPUTime();
+		burn(HeavySpinIterations);
+		const auto heavy = OS::GetThreadCPUTime() - middle;
+
+		ls << "The light burn charged " << std::chrono::duration_cast<std::chrono::microseconds>(light).count()
+		   << " us and the fourfold burn charged "
+		   << std::chrono::duration_cast<std::chrono::microseconds>(heavy).count() << " us" << lf;
+
+		if (heavy <= light)
+		{
+			ls << "Four times the work charged no more time than the light burn" << lferr;
+		}
+	});
+
 	AddTest("GetCPUIndex", [this](auto& ls)
 	{
 		auto cpuIndex = OS::GetCPUIndex();

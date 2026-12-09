@@ -72,8 +72,22 @@
   It is the calling thread that is measured, which is what lets a stream budget itself without a handle on any
   other thread. Linux and macOS read <code>clock_gettime(CLOCK_THREAD_CPUTIME_ID)</code>
   (<code>Engine/OSAL/LinuxThread.cpp</code>, <code>Engine/OSAL/OSXThread.cpp</code>, identical definitions);
-  Windows reads <code>GetThreadTimes</code> on its own pseudo-handle and adds kernel and user time
-  (<code>Engine/OSAL/WindowsThread.cpp</code>).
+  Windows reads <code>QueryThreadCycleTime</code> on its own pseudo-handle and converts the thread's cycle count
+  to nanoseconds through a rate the processor itself reports — the invariant-TSC frequency of
+  <code>CPUID 0x15</code> (its core crystal clock times the tick ratio). The rate is read only where the
+  processor enumerates the leaves that carry it: the basic and extended leaf ranges are checked first, then
+  the invariant-TSC feature bit (<code>CPUID 0x80000007 EDX[8]</code>) confirms the count never drifts, and
+  the core crystal clock must be named before it is trusted (<code>Engine/OSAL/WindowsThread.cpp</code>). A
+  processor that fails any of those checks — AMD leaves the crystal clock unreported, and hypervisors filter
+  the leaves — calibrates the rate once per process, a ~20 ms busy spin measured against the performance
+  counter, with every Windows call on that path checked. The rate is computed at initialization, not on
+  first use: the stated rate is cross-checked against the measured one, agreement within two percent keeps
+  the hardware's exact number, and a disagreement logs an error and keeps the measurement, which is
+  self-consistent for the exact counter being converted — the kernel's own verify-then-trust chain, run in
+  the one place a one-time stall is invisible
+  (<a href="warm-thread-cpu-time.html"><code>WarmThreadCPUTime</code></a>). The cycle counter and its CPUID rate are x86-64:
+  Windows on ARM has no CPUID, and a build there fails with a directive naming the generic timer's frequency
+  as the replacement.
 </p>
 
 <pre><code>	struct timespec timeValue{};
@@ -88,9 +102,16 @@
 <div class="note">
   <strong>Zero means the platform call failed — and a budget then charges nothing.</strong> The failure mode is
   deliberately fail-open: a reader that returned garbage would bill work that never ran, so the zero answer
-  costs a budget nothing and lets the stream keep taking work. On Windows the reading is coarser than the
-  nanosecond type suggests: <code>GetThreadTimes</code> reports at the granularity of the system clock tick, so
-  budgets charged from it are quantised there in a way the POSIX clock readings are not.
+  costs a budget nothing and lets the stream keep taking work. On Windows the rate is the hardware's own where
+  the hardware states it and a one-time measurement where it does not: the invariant TSC runs at one frequency
+  for the whole package, the same on performance cores and efficiency cores of a hybrid part, and the same at
+  every turbo and power state, so a task's charge does not depend on which core its thread happened to run on. Measured on a 12th-generation
+  hybrid (6 P-cores, 8 E-cores), a per-core calibration agreed with the invariant rate to within one percent
+  on all fourteen cores and sat below it on every one — the signature of a counter that pauses while the
+  thread is preempted, and the evidence that the kernel counts invariant-TSC ticks rather than frequency-scaled
+  core cycles. The predecessor implementation read <code>GetThreadTimes</code>, whose granularity is the system
+  timer tick — charges below one tick read as zero, which silently exempted every short task from its budget
+  on Windows until the cycle counter replaced it.
 </div>
 
 <h2 id="parameters">Parameters</h2>

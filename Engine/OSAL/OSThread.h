@@ -20,6 +20,9 @@ void SetThreadAffinity(std::thread& thread, uint64_t mask) noexcept;
 void SetThreadPriority(std::thread& thread, int priority) noexcept;
 
 [[nodiscard]] std::chrono::nanoseconds GetThreadCPUTime() noexcept;
+
+/// API reference: docs/OSAL/OSThread/warm-thread-cpu-time.html
+void WarmThreadCPUTime() noexcept;
 } // namespace OS
 
 #ifdef TEST_ENABLED

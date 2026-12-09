@@ -67,21 +67,23 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
 		, producerSlots(nullptr)
 		, producerSlotCount(0)
 		, instanceId(nextInstanceId.fetch_add(1, std::memory_order_relaxed))
-		, deferredBlocks(DeferredAllocator</code></pre>
+		, growCount(0)
+		, retireCount(0)
+		, blockedCount(0)
+		, fuseRefusalCount(0)</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
   Builds an empty queue that has requested no memory for elements yet: blocks are created on demand by the first producer that
-  needs one. The constructor does allocate two things &mdash; the producer slot array, <code>inMaxProducers</code> slots each
-  padded to <code>LineSpacing</code>, because a producer's slot has to exist before that producer is allowed to declare a block,
-  and the deferred-block vector's capacity, so that deferring a recycle never allocates at runtime.
+  needs one. The constructor does allocate one thing &mdash; the producer slot array, <code>inMaxProducers</code> slots each
+  padded to <code>LineSpacing</code>, because a producer's slot has to exist before that producer is allowed to declare a block.
 </p>
 
 <p>
   It also settles where the queue's memory is charged. The <code>allocator</code> member is default-constructed, which for
-  <code>DefaultAllocator</code> means capturing the calling thread's allocator id at this moment, and the deferred list rebinds
-  its own allocator from that member. Every block, the producer slot array and the deferred buffer are therefore charged to the
+  <code>DefaultAllocator</code> means capturing the calling thread's allocator id at this moment. Every block and the producer
+  slot array are therefore charged to the
   context that created the queue, whichever thread happens to grow the chain, and reported under one node of the allocator tree -
   with no allocator id stored by the queue and no <code>AllocatorScope</code> at the call sites, because
   <code>DefaultAllocator</code> opens the scope itself.

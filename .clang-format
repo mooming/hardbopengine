@@ -149,7 +149,12 @@ AllowShortBlocksOnASingleLine: false
 # Consequence: a source file that puts project headers before standard headers is
 # NOT caught by the tool — hb-standards checks that separately.
 IncludeBlocks: Preserve
+# windows.h leads the standard block: the split headers (errhandlingapi.h, memoryapi.h, ...)
+# reach winnt.h through it, and a compiler that no longer predefines the architecture macros
+# fails with "No Target Architecture" when any of them is included first.
 IncludeCategories:
+  - Regex: '^<windows\.h>$'
+    Priority: 1
   - Regex: '^<.*'
     Priority: 2
   - Regex: '^".*'

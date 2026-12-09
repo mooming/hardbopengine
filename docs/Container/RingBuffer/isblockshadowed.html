@@ -92,9 +92,7 @@
 
 <pre><code><span class="kw">if</span> (<span class="fn">IsBlockShadowed</span>(inBlock))
 {
-        deferredBlocks.<span class="fn">push_back</span>(inBlock);
-
-        <span class="kw">return</span>;
+        <span class="kw">return</span> <span class="kw">false</span>;
 }</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; RingBuffer</a></span>
