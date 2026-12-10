@@ -3,7 +3,7 @@
 #include "OSDebug.h"
 
 #if PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #include <DbgHelp.h>
 #include <cstdlib>
 

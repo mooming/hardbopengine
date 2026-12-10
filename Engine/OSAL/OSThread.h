@@ -19,7 +19,11 @@ void Sleep(uint32_t milliseconds) noexcept;
 void SetThreadAffinity(std::thread& thread, uint64_t mask) noexcept;
 void SetThreadPriority(std::thread& thread, int priority) noexcept;
 
-[[nodiscard]] std::chrono::nanoseconds GetThreadCPUTime() noexcept;
+/// API reference: docs/OSAL/OSThread/get-thread-cpu-cycles.html
+[[nodiscard]] uint64_t GetThreadCPUCycles() noexcept;
+
+/// API reference: docs/OSAL/OSThread/get-thread-cpu-time-hint.html
+[[nodiscard]] std::chrono::nanoseconds GetThreadCPUTimeHint(uint64_t cycles) noexcept;
 } // namespace OS
 
 #ifdef TEST_ENABLED

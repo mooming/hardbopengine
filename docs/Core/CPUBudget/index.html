@@ -102,7 +102,7 @@
   thread, which is the thread whose CPU time is charged; <code>allowance</code>, <code>taskStart</code> and
   <code>isMeasuring</code> are plain fields that only that thread touches. The two atomics are the deliberate exceptions:
   <code>requestedAllowanceNanos</code> carries a request from any thread to the owner, and
-  <code>accumulatedNanos</code> is atomic because it is read for diagnosis from threads that do not own the budget. "That
+  <code>accumulatedCycles</code> is atomic because it is read for diagnosis from threads that do not own the budget. "That
   makes the read well-defined; it does not make <a href="begintask.html">BeginTask</a> and
   <a href="endtask.html">EndTask</a> portable to another thread" (<code>Engine/Core/CPUBudget.h</code>).
 </div>
@@ -135,8 +135,8 @@
   <tr><td><code>static constexpr long long PendingAllowanceNone = -1;</code> <span class="badge">private static</span></td><td><code>-1</code></td><td>The "nothing is waiting" value of the pending request slot, chosen because no allowance a caller states is negative</td></tr>
   <tr><td><code>std::chrono::duration&lt;double&gt; allowance{};</code> <span class="badge">private</span></td><td><code>{}</code></td><td>The configured allowance, zero meaning unlimited. Deliberately unsynchronised: only the owning thread writes it, through <a href="configure.html">Configure</a> or <a href="applyrequestedallowance.html">ApplyRequestedAllowance</a></td></tr>
   <tr><td><code>std::atomic&lt;long long&gt; requestedAllowanceNanos{PendingAllowanceNone};</code> <span class="badge">private</span></td><td><code>PendingAllowanceNone</code></td><td>One slot, not a queue: the most recent request wins, held as nanoseconds because <code>duration&lt;double&gt;</code> has no atomic form worth storing</td></tr>
-  <tr><td><code>std::atomic&lt;long long&gt; accumulatedNanos{0};</code> <span class="badge">private</span></td><td><code>0</code></td><td>CPU time charged since the last <a href="reset.html">Reset</a>; atomic so a diagnostic thread may read it, written only by the owner</td></tr>
-  <tr><td><code>std::chrono::nanoseconds taskStart{};</code> <span class="badge">private</span></td><td><code>{}</code></td><td>The CPU-time reading taken by <a href="begintask.html">BeginTask</a>, meaningful only while measuring</td></tr>
+  <tr><td><code>std::atomic&lt;uint64_t&gt; accumulatedCycles{0};</code> <span class="badge">private</span></td><td><code>0</code></td><td>CPU cycles charged since the last <a href="reset.html">Reset</a>, in the platform's own counter; atomic so a diagnostic thread may read it, written only by the owner, converted to time by <code>OS::GetThreadCPUTimeHint</code> when reported</td></tr>
+  <tr><td><code>uint64_t taskStart = 0;</code> <span class="badge">private</span></td><td><code>0</code></td><td>The CPU-cycle reading taken by <a href="begintask.html">BeginTask</a>, meaningful only while measuring</td></tr>
   <tr><td><code>bool isMeasuring = false;</code> <span class="badge">private</span></td><td><code>false</code></td><td>Whether a <a href="begintask.html">BeginTask</a> is awaiting its <a href="endtask.html">EndTask</a>; the guard that makes an unmatched call lose the charge instead of charging the thread's whole life</td></tr>
 </table>
 
@@ -158,15 +158,15 @@
 <h2 id="non-member">Non-member helper functions</h2>
 
 <p>
-  None. The header's <code>hbe</code> namespace closes with the class, and the CPU-time clock it reads is
-  <code>OS::GetThreadCPUTime</code>, documented with its platform implementations under OSAL rather than here.
+  None. The header's <code>hbe</code> namespace closes with the class, and the CPU counter it reads is
+  <code>OS::GetThreadCPUCycles</code>, documented with its platform implementations under OSAL rather than here.
 </p>
 
 <h2 id="coverage">Coverage</h2>
 
 <table>
   <tr><th>Not documented here</th><th>Why</th></tr>
-  <tr><td>How <code>OS::GetThreadCPUTime</code> works per platform, and what it returns when the platform call fails</td>
+  <tr><td>How <code>OS::GetThreadCPUCycles</code> works per platform, and what it returns when the platform call fails</td>
     <td>OSAL's contract — <code>Engine/OSAL/OSXThread.cpp</code>, <code>LinuxThread.cpp</code>,
     <code>WindowsThread.cpp</code>. The consequence for this class is documented where it bites, on
     <a href="begintask.html">BeginTask</a> and <a href="endtask.html">EndTask</a></td></tr>

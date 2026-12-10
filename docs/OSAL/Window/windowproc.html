@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window::WindowProc — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Window</a> / WindowProc
+</p>
+
+<h1><span class="fn">WindowProc</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Window</span>
+  <span class="tag">Engine/OSAL/Window.h</span>
+  the Win32 callback: bridges messages to the instance, handles destroy and size
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>static long long __stdcall WindowProc(HWND__* hwnd, unsigned int uMsg, unsigned long long wParam, long long lParam)</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Windows only — the Win32 window procedure the class registers as its callback: the create path hands
+  <code>&amp;Window::WindowProc</code> to the window class's <code>lpfnWndProc</code>
+  (<code>Engine/OSAL/Win32Window.cpp</code>), and from then on the operating system, not engine code, calls it —
+  once per message the window receives, on whatever thread pumps that window's message queue, which is the thread
+  running <a href="poll-events.html"><code>PollEvents</code></a>. Engine code never calls it directly, and the
+  declaration is private: it exists so the class can receive its own messages, not as part of the interface.
+</p>
+
+<p>
+  The method is the bridge from a C-style callback to the instance. The first message a window receives,
+  <code>WM_NCCREATE</code>, carries the <code>Window*</code> the creator passed through
+  <code>CREATESTRUCT::lpCreateParams</code>; the method stores it in the window's <code>GWLP_USERDATA</code> and
+  every later message reads it back from there. Until that bridge is built — or when it yields nothing —
+  <code>pThis</code> is null and every message falls through to <code>DefWindowProc</code>.
+</p>
+
+<p>
+  Two messages are handled. <code>WM_DESTROY</code> — the window is being torn down, which
+  <a href="close.html"><code>Close</code></a> triggers deliberately and the close button can trigger on its own —
+  sets <code>shouldCloseFlag</code> and posts the quit message, and answers 0. The flag itself is read by nothing
+  today; the observable close signal stays <a href="is-closed.html"><code>IsClosed</code></a>'s
+  <code>closedFlag</code>, which only <code>Close</code> sets. <code>WM_SIZE</code> rewrites
+  <code>width</code> and <code>height</code> from the low and high words of <code>lParam</code> — the same fields
+  <a href="set-size.html"><code>SetSize</code></a> writes, so <a href="get-width.html"><code>GetWidth</code></a> and
+  <a href="get-height.html"><code>GetHeight</code></a> stay truthful after a user resize — and answers 0. Every
+  other message is answered by <code>DefWindowProc</code>.
+</p>
+
+<pre><code>		switch (uMsg)
+		{
+			case WM_DESTROY:
+				pThis-&gt;shouldCloseFlag = true;
+				PostQuitMessage(0);
+
+				return 0;
+			case WM_SIZE:
+				pThis-&gt;width = LOWORD(lParam);
+				pThis-&gt;height = HIWORD(lParam);
+
+				return 0;
+		}</code></pre>
+<p class="meta">From Engine/OSAL/Win32Window.cpp, OS::Window::WindowProc(HWND__* hwnd, unsigned int uMsg, unsigned long long wParam, long long lParam)</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>hwnd</code></td><td><code>HWND__*</code></td><td>The window the message targets, as the OS passes it. Only used to address <code>GWLP_USERDATA</code> and <code>DefWindowProc</code>.</td></tr>
+  <tr><td><code>uMsg</code></td><td><code>unsigned int</code></td><td>The Win32 message id. Only <code>WM_NCCREATE</code>, <code>WM_DESTROY</code> and <code>WM_SIZE</code> are examined.</td></tr>
+  <tr><td><code>wParam</code></td><td><code>unsigned long long</code></td><td>The message's word parameter; passed through to <code>DefWindowProc</code> unread.</td></tr>
+  <tr><td><code>lParam</code></td><td><code>long long</code></td><td>The message's long parameter: the <code>CREATESTRUCT*</code> on <code>WM_NCCREATE</code>, the packed size on <code>WM_SIZE</code>, otherwise passed through unread.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  <code>0</code> for the two handled messages — the value <code>WM_DESTROY</code> and <code>WM_SIZE</code> handling
+  conventionally answers. Everything else returns whatever <code>DefWindowProc</code> answers, including the
+  messages that arrive before the instance bridge is built.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<p>
+  The registration is the only wiring a caller ever touches, and it is inside the create path, not user code:
+</p>
+
+<pre><code>	wc.lpfnWndProc = &amp;Window::WindowProc;</code></pre>
+<p class="meta">From Engine/OSAL/Win32Window.cpp, OS::Window::CreateWindow(const hbe::HString&amp;, int, int)</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Window</a></span>
+  <span><a href="index.html#methods">All Window methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

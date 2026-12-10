@@ -14,6 +14,7 @@
 #include "EngineInitLevel.h"
 #include "Log/LogUtil.h"
 #include "OSAL/OSDebug.h"
+#include "OSAL/OSThread.h"
 #include "String/StaticStringTable.h"
 
 

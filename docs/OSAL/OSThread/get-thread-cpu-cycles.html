@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSThread::GetThreadCPUCycles — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">OSThread</a> / GetThreadCPUCycles
+</p>
+
+<h1><span class="fn">GetThreadCPUCycles</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::OSThread</span>
+  <span class="tag">Engine/OSAL/OSThread.h</span>
+  <span class="tag">namespace OS</span>
+  the calling thread's CPU consumption, in the platform's own counter
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] uint64_t GetThreadCPUCycles() noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  The CPU the <em>calling</em> thread has consumed so far, user plus system time combined, as a raw counter.
+  Busy time, not wall time: a thread that sleeps or waits on a lock advances this by almost nothing. Task
+  budgets are charged from it precisely so that work which is merely waiting cannot spend a budget it never
+  executed &mdash; <a href="../../Core/index.html#functions"><code>CPUBudget</code></a> brackets each task
+  with two calls and charges the difference.
+</p>
+
+<p>
+  The unit is the platform's own thread-CPU counter, and the function does not convert it. Windows reads
+  <code>QueryThreadCycleTime</code> on its own pseudo-handle and answers the thread's cycle count as-is;
+  Linux and macOS read <code>clock_gettime(CLOCK_THREAD_CPUTIME_ID)</code>
+  (<code>Engine/OSAL/LinuxThread.cpp</code>, <code>Engine/OSAL/OSXThread.cpp</code>, identical definitions)
+  and answer nanoseconds. No calibration stands between the counter and the answer: the number is what the
+  platform counted, and nothing in this file claims to know how many nanoseconds a Windows cycle is. A caller
+  that needs time takes the count to
+  <a href="get-thread-cpu-time-hint.html"><code>GetThreadCPUTimeHint</code></a>, which converts with the
+  rate the processor states and names its own looseness; comparisons within one platform &mdash; a budget
+  spent against itself, fourfold work charging about fourfold &mdash; need no conversion at all.
+</p>
+
+<p>
+  The invariant-TSC facts that make the Windows count worth charging are properties of the counter, not of
+  any conversion: the invariant TSC runs at one frequency for the whole package, the same on performance
+  cores and efficiency cores of a hybrid part, and the same at every turbo and power state, so a task's
+  charge does not depend on which core its thread happened to run on. Measured on a 12th-generation
+  hybrid (6 P-cores, 8 E-cores), a per-core reading agreed with the invariant rate to within one percent
+  on all fourteen cores and sat below it on every one &mdash; the signature of a counter that pauses while
+  the thread is preempted, and the evidence that the kernel counts invariant-TSC ticks rather than
+  frequency-scaled core cycles. The predecessor implementation read <code>GetThreadTimes</code>, whose
+  granularity is the system timer tick &mdash; charges below one tick read as zero, which silently exempted
+  every short task from its budget on Windows until the cycle counter replaced it.
+</p>
+
+<pre><code>uint64_t OS::GetThreadCPUCycles() noexcept
+{
+	ULONGLONG cycles = 0;
+	if (QueryThreadCycleTime(GetCurrentThread(), &amp;cycles) == 0)
+	{
+		return 0;
+	}
+
+	return static_cast&lt;uint64_t&gt;(cycles);
+}</code></pre>
+<p class="meta">From Engine/OSAL/WindowsThread.cpp, OS::GetThreadCPUCycles()</p>
+
+<div class="note">
+  <strong>Zero means the platform call failed &mdash; and a budget then charges nothing.</strong> The failure
+  mode is deliberately fail-open: a reader that returned garbage would bill work that never ran, so the zero
+  answer costs a budget nothing and lets the stream keep taking work.
+</div>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None. There is no thread parameter &mdash; the measurement is always the calling thread.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  The calling thread's CPU consumption in the platform's own counter &mdash; invariant-TSC cycles on Windows,
+  nanoseconds on Linux and macOS &mdash; as <code>uint64_t</code>; <code>0</code> if the platform call failed.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<p>
+  The budget bracket that charges a task for what it actually executed:
+</p>
+
+<pre><code>void hbe::CPUBudget::BeginTask() noexcept
+{
+	taskStart = OS::GetThreadCPUCycles();
+	isMeasuring = true;
+}</code></pre>
+<p class="meta">From Engine/Core/CPUBudget.cpp, hbe::CPUBudget::BeginTask()</p>
+
+<p>
+  and the OSAL's own test proves the two halves of the contract: busy work advances the counter, an 80 ms sleep
+  must not.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; OSThread</a></span>
+  <span><a href="index.html#methods">All OSThread methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

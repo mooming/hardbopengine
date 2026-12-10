@@ -47,15 +47,22 @@ void OS::SetThreadPriority(std::thread& thread, int priority) noexcept
 	}
 }
 
-std::chrono::nanoseconds OS::GetThreadCPUTime() noexcept
+uint64_t OS::GetThreadCPUCycles() noexcept
 {
 	struct timespec timeValue{};
 	if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &timeValue) != 0)
 	{
-		return std::chrono::nanoseconds::zero();
+		return 0;
 	}
 
-	return std::chrono::seconds(timeValue.tv_sec) + std::chrono::nanoseconds(timeValue.tv_nsec);
+	const auto nanos = std::chrono::seconds(timeValue.tv_sec) + std::chrono::nanoseconds(timeValue.tv_nsec);
+
+	return static_cast<uint64_t>(nanos.count());
+}
+
+std::chrono::nanoseconds OS::GetThreadCPUTimeHint(uint64_t cycles) noexcept
+{
+	return std::chrono::nanoseconds{cycles};
 }
 
 #endif // PLATFORM_LINUX

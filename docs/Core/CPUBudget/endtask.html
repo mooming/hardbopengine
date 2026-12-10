@@ -68,8 +68,8 @@
         return;
 }
 
-const auto span = OS::GetThreadCPUTime() - taskStart;
-accumulatedNanos.fetch_add(span.count(), std::memory_order_relaxed);
+const uint64_t span = OS::GetThreadCPUCycles() - taskStart;
+accumulatedCycles.fetch_add(span, std::memory_order_relaxed);
 isMeasuring = false;</code></pre>
 
 <p class="meta">From Engine/Core/CPUBudget.cpp, CPUBudget::EndTask()</p>
@@ -77,7 +77,7 @@ isMeasuring = false;</code></pre>
 <p>
   The guard is the entry's substance. Measuring from a start that was never taken would charge the thread's entire life to the budget
   and leave a stream refusing work forever, so the pairing error loses the charge instead of poisoning the budget — "the same
-  fail-open choice as a failed platform call in <code>OS::GetThreadCPUTime</code>" (<code>Engine/Core/CPUBudget.h</code>). The test
+  fail-open choice as a failed platform call in <code>OS::GetThreadCPUCycles</code>" (<code>Engine/Core/CPUBudget.h</code>). The test
   <em>Unmatched EndTask charges nothing</em> pairs a call, reads the accumulation, calls again, and requires no change
   (<code>Engine/Core/CPUBudget.cpp</code>).
 </p>
@@ -89,10 +89,11 @@ isMeasuring = false;</code></pre>
 </p>
 
 <div class="gap">
-  <strong>A span is not clamped at zero, so a failed reading taken <em>here</em> subtracts from the accumulation.</strong> The
-  platform clock returns zero on failure (<code>Engine/OSAL/OSXThread.cpp</code>, <code>Engine/OSAL/LinuxThread.cpp</code>,
-  <code>Engine/OSAL/WindowsThread.cpp</code>), and <code>0 - taskStart</code> is negative, which drives
-  <code>accumulatedNanos</code> down and makes the budget more permissive than it earned. The failure the header's fail-open claim
+  <strong>A span is unsigned, so a failed reading taken <em>here</em> wraps the accumulation instead of subtracting from it.</strong> The
+  platform counter returns zero on failure (<code>Engine/OSAL/OSXThread.cpp</code>, <code>Engine/OSAL/LinuxThread.cpp</code>,
+  <code>Engine/OSAL/WindowsThread.cpp</code>), and <code>0 - taskStart</code> wraps around the unsigned range, which drives
+  <code>accumulatedCycles</code> down by <code>taskStart</code> modulo 2<sup>64</sup> &mdash; more permissive than it earned when the
+  accumulation covered the start, and an enormous charge when it did not. The failure the header's fail-open claim
   covers is a missing <a href="begintask.html">BeginTask</a>; a failure of the clock is handled by neither guard. Details on
   <a href="begintask.html">BeginTask</a>.
 </div>
