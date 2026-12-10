@@ -1,5 +1,418 @@
 # Journal
 
+## 2026-12-11 02:10 — the PR regroups into three commits
+
+The branch's thirty-one commits fold into three, one per subsystem, so the PR reads as the work it is: the
+container's fuse liveness, the OSAL's verified cycle rate, and the standards-and-tooling findings the gate
+surfaced along the way. The tree is byte-identical to the reviewed tip - the regroup is history, not code -
+and the intermediate commits build, so a bisect lands on working trees. The reviewed rounds above were run
+against the same content the three commits now carry.
+
+## 2026-12-11 01:30 — the review loop converged: three rounds, the last with no new findings
+
+**The loop.** After the address round, three full persona reviews ran against the growing tip - concurrency
+and correctness, standards conformance and docs coverage, portability and build tooling - each one re-reading
+the whole PR state, not just the deltas.
+
+**Round one** swept the full site's quoted-block pass rather than the PR's modules alone and found the only
+two stale quotes in the tree: `GetStartTime`'s caller now subtracts `hbe::time::GetNow()` and `CreateSurface`
+guards with the always-defined `PLATFORM_*` macros, both pages re-quote the current source. The round also
+learned why the clang probe refused `WindowsThread.cpp`: VS clang's default target is `i686-pc-windows-msvc`,
+so the non-x86-64 directive fires correctly, and `-m64` - which the compile database passes - selects the
+supported target and compiles the file clean.
+
+**Round two** read `Push`, `Pop`, `RetireBlock` and `DestroyAll` end to end against the retire-refusal path
+and found no hole; the pop page already documents the refused-retirement `Blocked` and the cursor that stays.
+It tightened one property row (the refusal counter tallies under the mutex), proved the fixed `RUNTEST`
+fallback by running the docs-only HEAD through it - the scope fallback re-executes instead of dying on the
+unbound variable - and confirmed signatures verbatim for RingBuffer and InlinePoolAllocator.
+
+**Round three** covered the PR's remaining hunks (the warm call's placement after `application->Initialize()`,`
+the empty Linux and macOS warms, the direct-include sweep in String, WindowsFileHandle, WindowsMemory,
+OSMemory) and found nothing. The closing gate at the final tip: PASS 12/12, EngineTest 68/68 (437 testlets)
+in all three configurations, sweep backlog 0, grep failures 0, quoted blocks 0 stale across all 1577 pages.
+
+## 2026-12-11 00:40 — the address round: every confirmed finding fixed, both toolchains green
+
+**The fixes.** One commit per area. The container commit removes the pre-lock refusal increment (the counter
+now records only the authoritative under-lock refusal), captures `StallWindow` in both consumer lambdas -
+the construct was ill-formed without the capture, which clang and g++ reject where MSVC laxly accepts -
+yields in TC8.A like TC8.B, states the `chainRoot` clear in Invariant 3, and names the compare-and-swap
+failure branches as compensation rather than a contended path. The memory commit moves the verification
+memset above the free-list link, restoring the feature the page already documented. The OSAL commit moves
+the non-x86-64 directive above the includes, caches the cycle rate in an atomic that keeps only a positive
+result (a zero re-runs the chain, and the total-failure error logs once), normalizes the `<Windows.h>`
+spellings, and widens the OSThread lower bracket to a tenth of the wall clock. The tools commit gates the
+Debug iterator define behind `if (MSVC)` in root and External, makes `gen_compile_db.py` refuse POSIX,
+finishes the docs_pass/layout encoding and newline work, and fixes the gate's unbound `TEST` to `RUNTEST`.
+The windowproc page the coverage backlog owed was authored - it corrects the class page's claim that the
+procedure is file-local, and states that `shouldCloseFlag` is written by `WM_DESTROY` and read by nothing.
+
+**The verification.** Gate PASS 12/12, EngineTest 68/68 (437 testlets) in all three configurations, sweep
+backlog 0, grep failures 0. Linux in WSL (g++ 15.2): 159/159 objects and EngineTest 68/68 - the exact
+toolchain that rejected the uncaptured construct now builds the fixed one. clang-format on the five changed
+sources: the only deltas are the pre-existing preamble-seam ones, byte-identical on master; the OSAL and
+container sources went from violating to clean.
+
+## 2026-12-10 23:20 — PR #28 review-of-the-review: the blocker is real, split by toolchain
+
+**The scope.** A full audit of PR #28 (fix/windows-verification, 21 commits, base master) against its
+GitHub threads: the PR body, two owner comments, and the 12-09 review's 22 inline findings. Every
+finding was re-checked at the tip (5009867), which is two commits past the review's 8c592b3.
+
+**The blocker, resolved precisely.** `RingBuffer.cpp` reads the local `constexpr auto StallWindow`
+inside two capture-less consumer lambdas. MSVC 14.50 accepts the construct — the full EngineTest
+built 159/159 under `TEST_ENABLED` Dev and ran 68/68 collections, 437 testlets, exit 0 — but g++ 15.2
+in WSL rejects the real TU (`RingBuffer.cpp:738:87: error: 'StallWindow' is not captured`), and clang
+rejects it per the review. The construct is ill-formed (the duration comparison binds a reference, an
+odr-use), so the review's blocker stands: the PR's Linux claim is false at the tip even though the
+Windows claim holds. The two-word capture fix at lines 707 and 854 remains the repair.
+
+**The rest of the review's ledger at tip.** Majors 2-4 confirmed (the `.clang-format` windows.h pin
+is case-sensitive against `<Windows.h>` in WindowsThread/WindowsDebug; Invariant 3 still contradicts
+the chainRoot clear; constructors.html still describes the memset before the free-list link). Minors
+5, 8-15 confirmed standing. Minor 7 (no cross-check of the CPUID 0x15 ratio) is resolved by 10f4a05's
+verify-then-trust chain (2% tolerance, falls back to measurement); minor 6 is half-addressed — the
+failure paths now log at the init warm, but a failed warm still caches rate 0.0 for the process
+lifetime. One review claim refuted: `CallerFile()`'s `__builtin_FILE` compiles cleanly under VS 2026
+(MSVC has had it since 16.8), so the Intrinsic.h landmine does not exist on this toolchain. The
+check.sh tooling note is confirmed real: line 217's fallback re-exec references `$TEST` while the
+script's variable is `RUNTEST`, so `set -u` kills the re-exec and drops `--test`.
+
+## 2026-11-20 23:40 — the kernel's verify-then-trust chain, run at initialization
+
+**The approval.** The owner endorsed the invariant-TSC direction as "simple and rigorous as the Linux
+kernel does" - and the kernel's model sharpened the design: the kernel never trusts a hardware-stated
+rate, it cross-checks it against measurement and falls back when they disagree.
+
+**The change.** The Windows rate now runs that chain once per process, at initialization:
+`OS::WarmThreadCPUTime` is called from `Engine::Initialize` after the OS application comes up, and the
+rate's computation pairs the processor's stated invariant-TSC rate with a measured one. Agreement within
+two percent keeps the hardware's exact number; a disagreement logs an error and keeps the measurement,
+which is self-consistent for the exact counter being converted; a measurement that cannot be taken logs
+and keeps the stated rate, unverified; neither source answering logs and leaves the documented zero
+charge. On this machine the sources agree to 0.36 percent and the stated rate wins. On AMD and
+crystal-filtering hypervisors the measurement spins tens of milliseconds - which no task thread should
+wait for, and which initialization absorbs invisibly. Linux and macOS have nothing to warm; the kernel
+hands out nanoseconds, so their warm is empty.
+
+**The documentation.** The method gains its own reference page, the OSThread module page links it, and
+the GetThreadCPUTime page states the verify-then-trust chain. The staged lint caught the new page's
+example caption pointing at the wrong defining file; it now quotes the real `Engine::Initialize` block.
+
+**Verification.** EngineTest Dev green twice (437 testlets), then the full gate: PASS 12/12, EngineTest
+68/68 in all three configurations, grep rule failures 0, blank-line findings 0, quoted blocks 0
+unresolved.
+
+## 2026-11-20 22:50 — Windows on ARM: the x86-64 basis is stated where it fails
+
+**The question.** What about ARM-based Windows?
+
+**The finding.** ARM64 Windows has no CPUID, and MSVC does not provide the `__cpuid` intrinsic for
+it - every leaf constant in `WindowsThread.cpp` is meaningless there, and an ARM64 build would have
+failed with a missing-identifier error far from the reason. `WindowsThread.cpp` is the OSAL's only
+`__cpuid` consumer, so the exposure is exactly one file. Two operational cases exist for ARM
+hardware: a native ARM64 build (no compiler installed on this machine - the `Hostx64/arm64`
+directory is empty), and x64-under-emulation on an ARM64 device, where the emulator virtualizes
+CPUID and nothing about the emulated leaves or the emulated cycle counter is documented or verified.
+
+**The change.** The file now refuses non-x86-64 targets with a directive naming the replacement:
+the ARM generic timer's frequency, which is architected constant (a stronger invariance guarantee
+than x86's feature bit), or a calibration verified on that hardware. The reference page states the
+scope. The demonstration: a clang compile targeting `aarch64-pc-windows-msvc` parses the whole file
+and stops at the directive with exactly that message. The x64 build is untouched - gate PASS 12/12,
+EngineTest 68/68 in all three configurations, grep rule failures 0. The new CPU-time testlets are
+the tripwire if x64-under-emulation on ARM ever becomes a supported configuration: a wrong emulated
+rate fails the wall-clock bound immediately.
+
+## 2026-11-20 15:10 — what Windows guarantees and what only the silicon does
+
+**The question.** Are the named constants valid for every hardware Windows can run, and does Windows
+guarantee them?
+
+**The answer.** No - Windows guarantees none of the CPUID constants. The leaves belong to the ISA:
+`0x80000007 EDX[8]` (invariant TSC) is defined identically in the Intel SDM and the AMD APM, and
+`0x15` (TSC and core crystal clock) is Intel's alone - AMD leaves it unimplemented, returning zeros.
+What Windows does guarantee, in writing, is the other half of the design: `QueryPerformanceFrequency`
+is "fixed at system boot and consistent across all processors" and "need only be queried upon
+application initialization, and the result can be cached" - which is the documented license for
+caching the rate once per process - and `QueryPerformanceCounter` is monotonic. The one claim with
+no written guarantee anywhere is that `QueryThreadCycleTime` counts invariant-TSC ticks; that is
+kernel behavior, and it stands on measurement (CPUID's 2,918,400,000 Hz, a direct RDTSC's
+2,918,398,839 Hz, the per-core calibration within one percent below both).
+
+**The hardening the answer demanded.** The rate now enumerates the leaves before it reads them: the
+basic leaf range is checked against the TSC-frequency leaf and the extended range against the
+invariant-TSC leaf, and any gap answers the calibrated rate through the same guard that already
+serves AMD and filtered hypervisors. The probe's numbers on this machine: max basic leaf 0x20, max
+extended 0x80000008, both ranges clear. Haswell's basic range ends at 0x14 - below the TSC leaf -
+so the explicit check replaces a reliance on out-of-range query behavior that differs by vendor.
+
+**The conformance tail.** The full gate then flagged `OSThread.cpp` - the formatter wanted two line
+joins in the new testlets and the second blank the include preamble's seam wants. Applied, gate
+re-run: PASS 12/12, EngineTest 68/68 in all three configurations, grep rule failures 0, blank-line
+findings 0.
+
+## 2026-11-20 14:30 — named constants, a resolution-independent stress test, and the CPU-time reader's own tests
+
+**The request.** Name the unnamed constants the CPUID work introduced as file-scope `constexpr` values,
+and make sure they hold for every hardware that runs Windows; then add tests that verify the CPU-time
+function directly.
+
+**The constants.** The CPUID leaves (`0x80000007`, `0x15`), the invariant-TSC feature flag, the four
+register slots and the calibration spin's shape are named file-scope `constexpr` values in
+`WindowsThread.cpp` now. Each is an ISA-defined constant - identical on every processor that runs
+Windows - and the one value that is not, the TSC rate, is read from the hardware at runtime. While
+naming them, a fresh probe re-proved the rate three ways: `CPUID 0x15` states 2,918,400,000 Hz (a
+38.4 MHz core crystal times a 152/2 tick ratio), a direct `RDTSC` against the performance counter
+measured 2,918,404,223 Hz, and the per-core calibration sat within one percent below both.
+
+**The flake the constants exposed.** The tight-fuse stress test then failed two of three runs - on a
+semantically neutral edit. The numbers told the story: four producers delivered ~270 pushes per
+second, which is one push per timer quantum, not per sleep. `sleep_for(2us)` on Windows is a 15.4 ms
+sleep unless the process holds the raised timer resolution, and the engine's `timeBeginPeriod(1)`
+does not always hold on Windows 11, which coalesces the request for background processes by power
+state. The eight-second deadline expired on slow but healthy progress - the chain was in its normal
+sparse steady state, six live blocks, grow and retire advancing. Both sparse-chain testlets now pace
+their producers with a named CPU-bound spin (sparse at any timer resolution) and declare a stall
+only when two seconds pass with no delivery progress at all; a real jam is still caught, faster,
+and the suite runs seconds shorter instead of minutes longer on a coarse-resolution machine.
+
+**The tests.** The two CPU-time testlets that existed could not catch a wrong conversion rate: a
+poison rate of one hertz bills every tick as a second, and a rate misread from the performance
+counter's ten megahertz undercharges by 3.5x, and both pass a greater-than-zero assertion. Two
+testlets close the gaps: the charge must stay inside the wall clock it ran in (a rate too low fails
+the upper bound, a rate too high fails the lower quarter bound), and four times the work must
+charge four times the time (a rate that changes between calls fails the ordering). Measured on this
+machine: a 20M-iteration spin charged 15,725 us against a 16,071 us wall, an 80 ms sleep charged
+3 us, and the fourfold burn charged 4.2 times the light one. Both bounds are relative to the
+measured wall clock, so the tests hold on any machine speed and any timer resolution.
+
+**Verification.** Four consecutive EngineTest Dev runs green (437 testlets), then the full gate:
+PASS 12/12, EngineTest 68/68 in all three configurations, grep rule failures 0.
+
+## 2026-11-20 13:00 — the fix(osal) review comments: the rate is a hardware constant, and a stray ELF
+
+**Cause.** The owner left two review comments on the fix(osal) commit: whether another function
+provides the cycle/seconds rate ("I don't think it's accurate and necessary"), and what
+`LARGE_INTEGER`'s `QuadPart` is and whether it can be nil.
+
+**The measurement.** A probe answered the first with evidence: `QueryPerformanceFrequency` reads
+10 MHz on this machine — the wall counter's rate, not the cycle rate — while `CPUID 0x15` reports
+the invariant-TSC rate 2.9184 GHz, and a calibration spin pinned to each of the machine's fourteen
+cores (a 12900H: six P-cores, eight E-cores) read 2.83–2.91 GHz, within one percent of that
+constant and below it on every core. That is the signature of a counter that pauses while the
+thread is preempted, and it proves `QueryThreadCycleTime` counts invariant-TSC ticks rather than
+frequency-scaled core cycles. The spin was therefore neither accurate (it averaged one core at one
+moment) nor necessary where the leaf exists. `GetCycleRateHertz` now reads the rate from
+`CPUID 0x15`, gated on the invariant-TSC feature bit, and the calibration survives only as the
+fallback for processors that do not enumerate the leaf. Because the invariant TSC is package-wide —
+the same rate on P-cores and E-cores and at every turbo state — a charge is true busy seconds
+whichever core ran the thread. The second comment found two real defects on the fallback path: the
+ignored `BOOL` returns of the performance-counter calls, and a poison fallback rate of 1.0 Hz that
+would have billed every cycle as a second. Every Windows call is checked now; any failure answers a
+zero rate, which the caller turns into the documented fail-open zero charge.
+
+**The stray.** The gate then failed with "binary not built" for the Dev configuration: the earlier
+WSL verification had written the Linux ELF into the Windows build tree (an extensionless
+`EngineTest`, plus the Linux `.a` libraries next to the `.lib` files), and MSYS's stat hit the
+extensionless ELF — which carries no execute bit — before the `.exe`. The foreign artifacts are
+removed; a Linux verification belongs in WSL-native storage, not the Windows tree's build
+directory.
+
+**Verification.** EngineTest Dev green twice (all 68 collections), then the full gate: PASS 12/12,
+EngineTest 68/68 in all three configurations, grep rule failures 0. Both review threads carry the
+replies.
+
+## 2026-11-20 10:50 — the PR's commits regrouped from twelve to nine
+
+**Cause.** The owner asked for the PR's commits to be reviewed and reorganized — compacted, with
+redundant changes removed.
+
+**The review.** No net change in the series is redundant: every file the PR touches is touched by
+exactly one concern, and no hunk undoes another. What the series carried were three artifacts of
+the working process — the reference-page repairs arrived as a separate docs commit after the
+container fix they complete, one hunk of the harness work (docs_pass.py's encoding) rode inside
+that docs commit, and the session's journal arrived as three entries.
+
+**The regroup.** The reference-page repairs folded into the container fix they belong to;
+docs_pass.py's encoding fix moved into the tools commit that owns the harness; the three journal
+entries folded into this one, which records the regroup itself. `git diff
+backup/pre-regroup-2026-11-20b HEAD` is empty outside JOURNAL.md and this checklist — the shipped
+tree is byte-identical to the reviewed one — and the re-lint (grep rule failures 0) proves it.
+
+**Ordering.** The engine fixes run first (OSAL, Container, Memory, Math, portability), then the
+build and standards follow-ups, then the harness, then the journal — each commit self-contained,
+so the PR reads as one pass.
+
+## 2026-11-20 09:30 — PR #28 opened and reviewed to a clean pass
+
+**Cause.** The review-loop half of the directive: open the PR, then review and address until the
+reviewers find nothing.
+
+**PR #28** (fix/windows-verification → master) carries eleven commits: the regrouped verification
+round, the RingBuffer fuse liveness fixes, the include/portability/build follow-ups, the exemplar
+pragma guard, and the Windows fixes for the standards harness.
+
+**Review pass 1 — the gate.** `check.sh --staged --test`: grep rule failures 0, build gate 12/12
+(EngineTest, VulkanExample, WindowExample × Dev/Debug/Release, CodingStandards × 3), EngineTest
+68/68 in all three configurations, docs coverage 0 missing pages, html validity 991 pages clean,
+quoted code blocks 0 stale. Findings fixed en route are on the list below.
+
+**Review pass 2 — the diff read as a reviewer.** The reference pages still described the deleted
+deferred-list mechanism in five places: the index page's lock and allocator rows, its coverage note,
+the getfuserefusalcount and isblockshadowed examples, and the fixed-ring design document's
+comparison table. All rewritten; retireblock.html now records the chainRoot clear that rides with
+the free; every Signature section re-proven verbatim against the header (16/16); docs_pass.py opens
+with an explicit encoding for non-UTF-8 locales. Tree-wide sweep confirms no caller of the removed
+API remains.
+
+**Cross-platform.** WSL Ubuntu (g++ 15.2): the engine builds 159/159 and EngineTest passes all 68
+collections — the shared headers stay portable. EngineTest Dev green a fourth consecutive time
+after the doc commits.
+
+**Remaining backlog, pre-existing and inherent:** the OSAL Intrinsic headers are macro-only, so the
+member-layout pass skips them honestly. The Windows scratch wrapper `Scripts/_run_check.bat` (this
+machine's vcvars + shims PATH) stays untracked.
+
+## 2026-11-20 07:40 — EngineTest green in all three configurations; the fuse liveness fixes opened as a PR
+
+**Cause.** The owner's directive: execute EngineTest, fix every error and failure, open a PR, and
+run the review loop until the reviewers find nothing.
+
+**The failure.** One collection red: RingBufferTest TC8.A (a sparse chain under a six-block fuse)
+stalled at 1992/8000 with the fuse jammed at six live blocks and the producers refused out at their
+32004-refusal budget. An AddressSanitizer repro of the testlet (build/repro, kept out of the commit)
+traced three defects, none of them the deferred-free mechanism the previous session had already
+removed: the fuse-refused growth path took the management mutex, so four spinning producers
+contended the one lock the consumer's retirement needs; the hazard declaration cleared with a
+release store, which never joins the sequential-consistency total order the retirement scan reads,
+so a finished producer's declaration stayed the last word on its slot and stranded drained blocks;
+and chainRoot kept naming the retired-and-freed root for the queue's whole life. The refusal budget
+itself counted retries, not progress, and died under scheduler pressure while the drain was healthy.
+
+**The fixes.** AcquireBlock tests the fuse before the mutex; the hazard clear is sequentially
+consistent; retiring the root clears chainRoot; and TC8's producers follow the consumer's stall
+flag home instead of a refusal count. The queue reference pages and the design document carry the
+new contract (the memory-order table's hazard-clear row now argues the liveness half).
+
+**Verification.** EngineTest Dev: exit 0, 68/68 collections, 435/435 testlets — three consecutive
+runs; the gate then ran all three configurations: EngineTest 68/68 in Dev, Debug and Release, the
+three application targets and CodingStandards built clean in each, docs coverage 0 missing pages,
+html validity 991 pages clean, quoted blocks 0 stale. The ASan repro ran the sparse shape 50 rounds
+× three runs with zero stalls and zero findings.
+
+**The gate's own findings, fixed en route.** The exemplar's clang-only pragmas broke MSVC /WX;
+clang-format's include sort put windows.h after the split headers it bridges (C1189 — an
+IncludeCategories priority pins it to the front); and four harness bugs made the standards gate
+Windows-hostile: comments.py keyed the exemplar exemption on os.sep, layout.py compared clang's raw
+byte offsets against a CRLF-shrunk text-mode read, htmlcheck.py opened the stylesheet without an
+encoding and took 991 pages over a 32 KB command line, and there was no clang compile database at
+all (Scripts/gen_compile_db.py now emits one with the Dev defines and a 64-bit target). Two quoted
+code blocks that had drifted from their sources (PerlinNoise's Grad, FileHandle's GetFileSize) were
+re-cut. Remaining backlog, pre-existing and inherent: the OSAL Intrinsic headers are macro-only, so
+the member-layout pass skips them.
+
+## 2026-11-20 04:54 — the verification round regrouped into two commits and opened as a PR
+
+**Cause.** The owner asked for the six unpushed commits to be reviewed, compacted, and opened as
+a PR.
+
+**The regroup.** Four journal entries folded into one `docs(journal)` commit; the two OSAL fixes
+(the C1189 include order, the cycle-counter CPU clock with its reference page) folded into one
+`fix(osal)` commit. `git diff backup/pre-regroup-2026-11-20 HEAD` is empty, so the final tree is
+byte-identical to the pre-regroup state; origin/master was never touched, so no force-push is
+involved. Branch `fix/windows-verification` carries the pair and the PR targets master.
+
+## 2026-11-20 02:46 — the cycle counter lands: EngineTest 68/68 on Windows, three runs, first full green
+
+**Cause.** The owner approved the fix for the 23:04 root cause.
+
+**Closed in this round.** `OS::GetThreadCPUTime()` on Windows now reads `QueryThreadCycleTime` on
+the pseudo-handle and converts to nanoseconds through a rate calibrated once per process — a
+40 M-iteration busy spin measured against QPC (2.88 GHz on this box). The docs page's Windows
+prose and its tick-quantization note were rewritten to the new contract. The first cut divided
+cycles by the rate and cast the seconds straight into a nanoseconds count — every reading was
+zero, seven budget testlets went red, and the CPUBudget waits stretched to 56 s — caught by the
+suite on its first run; the conversion through `std::chrono::duration<double>` fixed it.
+
+**Verification.** EngineTest Dev: **exit 0, all 68 collections, 435/435 testlets — three
+consecutive runs**. The previously-red testlets read correctly now: the OSThread busy test
+charges 19951 us for 20 ms of work (was 0), TC17.A declines the general queue 19 times over its
+200 ms window and resumes at window 89 (was 0 refusals), and TC7.A's ring and every other
+collection pass. This is the first Windows run where both former flakes are green in the same
+run, and the first 68-collection suite on this platform. Full log: `build/EngineTest-Dev-full.log`.
+
+## 2026-11-19 23:04 — TC17.A root cause: GetThreadTimes tick quantization zeroes sub-15.6 ms CPU charges
+
+**Cause.** The owner asked for the failure investigation after the 22:41 A/B cleared the two
+unverified commits.
+
+**The mechanism, traced and proven.** TC17.A asks Worker1 to charge a 1 ms allowance by running a
+~4 ms CPU-burn task, then counts `GetGeneralQueueRefusalCount()` over a 200 ms window: refusals
+rise only when a pass finds its own lanes empty and `CPUBudget::CanTakeWork()` false, which needs
+`accumulated >= allowance`. On Windows, `OS::GetThreadCPUTime()` is `GetThreadTimes` — whose
+granularity is the 64 Hz timer tick. A bench proved the charge is **bimodal {0, 15.625 ms}**: a
+2.56 ms burn recorded 0.0 us in 10 of 12 trials. A zeroed charge means the allowance never reads
+as spent, so the refusal count stays 0 — the test's exact failure. Predicted failure rate ≈ 74%
+(quantization) + ~6% (a real window advance landing in the ~1 ms between burn start and the
+advance loop's exit, which resets the just-charged budget at the next pass start) ≈ 80% — matching
+the observed 5/6. Linux uses `CLOCK_THREAD_CPUTIME_ID` (ns precision), so only the ~6% race
+remains there, which is why the Linux suite has never sampled it.
+
+**The fix candidate, validated by bench.** `QueryThreadCycleTime` resolved a 0.129 ms spin
+12/12 times and measured the 2.56 ms burn at 2.58-2.69 ms, works with the pseudo-handle
+`GetCurrentThread()`, and calibrates cleanly against QPC (2.871 GHz measured). Plan: convert
+cycles to nanoseconds through a one-time busy-spin calibration. This also repairs the engine,
+not just the test — every sub-tick task on Windows charges 0 today, so the budget gate never
+engages for short work. Awaiting the owner's approval to implement.
+
+**Verification.** Bench outputs recorded in this session; the tick bench, the cycle bench and
+the pseudo-handle probe all reproduced the numbers above. No source changes in this round.
+
+## 2026-11-19 22:41 — the suite runs after SAC came off; TC17.A fails on the last-green tree too, so no regression
+
+**Cause.** The owner disabled Smart App Control; the pending EngineTest run from 22:23 went ahead.
+
+**Closed in this round.** The suite runs: Dev build 125/125, 434 of 435 testlets PASS across four
+runs. The only failure is TC17.A (spent allowance declines the general queue) — 3/3 at HEAD, and
+decisively 2/2 at `d5c2064`, the tree that was green on 11-08. The A/B rules out the two
+unverified commits (`*If` rename, HInlineFunction): the test's pass condition (refusal count
+rising inside a 200 ms window on an idle machine) no longer holds on this box at all, so the
+11-08 "one re-run" pass was the flake's lucky side, not a baseline. Hypothesis for the shift:
+Windows timer resolution / machine state, since the 2 µs producer spacing and the 200 ms window
+sit exactly on the granularity the OSAL platform rules warn about. TC7.A also fired once in four
+runs with the historical symptom — 39999/40000 delivered then Blocked forever, "a block kept a
+chain reservation its ring never learned about" — the latent ring defect the test was written to
+catch, which the 02:50 green run merely failed to sample. Neither fired on Linux.
+
+**Owner decisions.** (1) TC17.A: investigate why the stream's refusal count never moves — a test
+that fails 5/6 on an idle machine is red, whatever the journal once called it. (2) TC7.A: the
+chain-reservation deadlock is still latent in the ring; fix or accept as documented-unfixed.
+
+**Verification.** HEAD: 434/435 PASS, exit 1 (TC17.A only), reproduced after restore.
+`d5c2064`: 2 runs, same single failure.
+
+## 2026-11-19 22:23 — the Windows build is green again; the suite run waits on Smart App Control
+
+**Cause.** The owner asked to build and run EngineTest to verify the Windows build — the first
+run since the `*If` rename and HInlineFunction landed.
+
+**Closed in this round.** Two C1189 regressions fixed: `WindowsMemory.cpp` included the split
+headers (`errhandlingapi.h`, `memoryapi.h`, `sysinfoapi.h`) before `windows.h`, which VS 2026's
+cl rejects outright (`No Target Architecture`) — and `OSMemory.cpp` carried the same pattern in
+its `_WIN32` branch, passing only because a transitive include delivered `windows.h` first. Both
+now lead with `windows.h` per the platform rule; committed as `fix(osal)`.
+
+**Still open.** The suite cannot run: Smart App Control is ON
+(`VerifiedAndReputablePolicyState = 0x1`) and blocks every unsigned locally built executable —
+`EngineTest.exe` and `Tools/bin/makebuild.exe` alike, with no exclusion mechanism and no help
+from self-signing. The owner must turn SAC off in Windows Security (a one-way setting); the
+suite run is the next step after that.
+
+**Verification.** Dev configure + build 103/103, `EngineTest.exe` linked, exit 0. Run pending
+SAC.
+
 ## 2026-11-13 00:10 — makebuild PRs merged; submodule pointer bumped to master
 
 **Cause.** Owner merged makebuilder #11 (per-config build macros) and #12
@@ -428,7 +841,6 @@ not this commit. Docs coverage backlog now lists Process, ProcessSpawnDesc,
 ProcessHandle, EProcessWaitResult as pages OSAL owes; authoring them is the
 natural next step before the platform implementations arrive.
 
-## 2026-11-06 16:20 — PLATFORM_* guards: #if style, PR branch cut
 ## 2026-11-08 02:50 — the Linux verification: GCC 15 caught fourteen defects, and both suites run green
 
 **Cause.** The owner ran verify_linux_build.bat through the WSL setup and asked whether the Linux
@@ -545,6 +957,7 @@ script's location with the drive lowercased (WSL mounts /mnt/c, not /mnt/C) and 
 through for %%~fI. Only the detection phases were executable here; the install phase needs the
 owner's UAC click and possibly a reboot.
 
+## 2026-11-06 16:20 — PLATFORM_* guards: #if style, PR branch cut
 
 **Cause.** Owner asked for #if PLATFORM_X guard style with the macros always
 defined (1 matching, 0 otherwise) — and then for the macro change to live on its

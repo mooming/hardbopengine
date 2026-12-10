@@ -142,6 +142,11 @@
     <td class="sig">[[nodiscard]] std::chrono::nanoseconds GetThreadCPUTime() noexcept</td>
     <td>CPU time this calling thread has consumed, user plus system — busy time, not wall time; zero if the platform call fails</td>
   </tr>
+  <tr>
+    <td><a href="warm-thread-cpu-time.html"><code>WarmThreadCPUTime</code></a></td>
+    <td class="sig">void WarmThreadCPUTime() noexcept</td>
+    <td>Computes and verifies the cycle-rate conversion at initialization, so no task thread ever waits for the calibration</td>
+  </tr>
 </table>
 
 <h2 id="coverage">Coverage</h2>

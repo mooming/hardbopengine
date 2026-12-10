@@ -134,6 +134,9 @@
 
 <table class="methods">
   <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="windowproc.html"><code>WindowProc</code></a></td>
+      <td class="sig">static long long __stdcall WindowProc(HWND__* hwnd, unsigned int uMsg, unsigned long long wParam, long long lParam)</td>
+      <td>Windows only, private — the Win32 callback registered in the create path; the OS calls it, engine code never does.</td></tr>
   <tr><td><a href="constructors.html"><code>Window</code></a></td>
       <td class="sig">Window() noexcept</td>
       <td>A handle-less window with zero size; the initial <code>visibleFlag</code> differs by platform.</td></tr>
@@ -194,13 +197,6 @@
     <td><code>WindowTest</code></td>
     <td>The <code>TEST_ENABLED</code> test collection at the bottom of the same header — test-only, owning its
         coverage here rather than a page</td>
-  </tr>
-  <tr>
-    <td>The Win32 <code>WindowProc</code></td>
-    <td>A file-local static in <code>Engine/OSAL/Win32Window.cpp</code>; its two handled messages
-        (<code>WM_DESTROY</code>, <code>WM_SIZE</code>) are described on the
-        <a href="poll-events.html"><code>PollEvents</code></a> and
-        <a href="is-closed.html"><code>IsClosed</code></a> pages</td>
   </tr>
   <tr>
     <td>Event contents</td>
