@@ -66,10 +66,18 @@
 </p>
 
 <p>
-  Under the management mutex it first gives the deferred blocks another chance
-  (<a href="retrydeferredblocks.html"><code>RetryDeferredBlocks</code></a>), so a producer that arrives at a full tail is the one
-  most likely to be blocking a recycle, and it is also the one already holding the lock that would free it. It then re-reads the
-  caller's block, so a thread that arrived a moment late reuses the block the winner created instead of building a duplicate. It then applies the fuse: <code>maxBlocks</code> live blocks, and no more. A new
+  The fuse is tested before the mutex is taken: a producer that arrives at <code>maxBlocks</code> live blocks answers null
+  without ever contending the lock, and without counting a <a href="getfuserefusalcount.html">fuse refusal</a> &mdash; the count
+  belongs to the authoritative answer, so a stale-high read can cost a producer its attempt but never the queue's account of
+  what the fuse really refused. The count is checked again under the mutex, because another producer may have grown the chain
+  while this thread waited for it. The pre-check is what keeps a producer
+  spinning at capacity from stealing the mutex out from under the consumer's own retirement path, which is the only path that
+  lowers the live-block count.
+</p>
+
+<p>
+  Under the management mutex it re-reads the caller's block, so a thread that arrived a moment late reuses the block the winner
+  created instead of building a duplicate. It then applies the fuse: <code>maxBlocks</code> live blocks, and no more. A new
   block is linked by one release compare-and-swap from null into the full block's <code>next</code>, and <code>tail</code> is
   advanced by compare-and-swap so that a thread whose block lost the race still ends up pointing at the block that won.
 </p>

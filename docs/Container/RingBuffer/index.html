@@ -156,8 +156,7 @@
       one: the queue's memory should be chargeable to a caller-chosen allocator without the queue knowing which one. It must
       satisfy the standard allocator requirements and be rebindable, because the queue allocates no <code>T</code> objects with
       it - the blocks and the producer slot array are raw bytes reached through
-      <code>TAllocator::rebind&lt;std::uint8_t&gt;</code>, and the deferred list is a <code>std::vector</code> over
-      <code>rebind&lt;Block*&gt;</code>. The member is default-constructed, so the allocator decides its own target:
+      <code>TAllocator::rebind&lt;std::uint8_t&gt;</code>. The member is default-constructed, so the allocator decides its own target:
       <code>DefaultAllocator</code> captures the constructing thread's allocator id, which is why a queue built inside an
       <code>AllocatorScope</code> charges everything to that scope's node of the allocator tree. Because the chain allocates on
       producer threads and frees on the consumer, an injected allocator must tolerate concurrent use &mdash; the
@@ -208,14 +207,8 @@
   <tr>
     <td><code>std::atomic&lt;size_t&gt; fuseRefusalCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
-    <td>Times the block fuse refused growth; read by
+    <td>Times the fuse refused growth under the mutex; read by
       <a href="getfuserefusalcount.html"><code>GetFuseRefusalCount</code></a>.</td>
-  </tr>
-  <tr>
-    <td><code>std::atomic&lt;size_t&gt; deferredBlockCount;</code> <span class="badge">private</span></td>
-    <td><code>0 (constructor)</code></td>
-    <td>Depth of the deferred list; read by
-      <a href="getdeferredblockcount.html"><code>GetDeferredBlockCount</code></a>.</td>
   </tr>
   <tr>
     <td><code>static inline std::atomic&lt;size_t&gt; nextInstanceId{1};</code> <span class="badge">private static</span></td>
@@ -250,7 +243,7 @@
   <tr>
     <td><code>std::mutex managementLock;</code> <span class="badge">private</span></td>
     <td><code>none in the header</code></td>
-    <td>Guards every rare operation: extending the chain, retiring a block, retrying deferred ones, and handing out producer
+    <td>Guards every rare operation: extending the chain, retiring a block, and handing out producer
         slots. Never held across a claim or a publish, so it is not on the hot path.</td>
   </tr>
   <tr>
@@ -272,7 +265,7 @@
   <tr>
     <td><code>TAllocator allocator;</code> <span class="badge">private</span></td>
     <td><code>default-constructed</code></td>
-    <td>The allocator every block, the producer slot array and the deferred list are charged to. Default-constructed, so its
+    <td>The allocator every block and the producer slot array are charged to. Default-constructed, so its
         target is the constructing thread's allocator context, and whichever thread later grows the chain allocates against the
         same one. <code>DefaultAllocator</code> opens its own scope, so no call site needs to.</td>
   </tr>
@@ -292,13 +285,6 @@
     <td><code>size_t producerSlotCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
     <td>How many producer slots exist &mdash; the length of every scan and the ceiling on distinct producer threads.</td>
-  </tr>
-  <tr>
-    <td><code>DeferredList deferredBlocks;</code> <span class="badge">private</span></td>
-    <td><code>empty (constructor)</code></td>
-    <td>Blocks the consumer has left that a producer still declared, so they could not be freed yet. Reserved to
-        <code>maxBlocks</code> at construction, touched only under the management mutex. Its allocator is rebound from
-        <code>allocator</code>, so the list's buffer is engine memory like everything else here.</td>
   </tr>
   <tr>
     <td><code>size_t blockCount;</code> <span class="badge">private</span></td>
@@ -385,11 +371,6 @@
     <td>How often the block fuse refused growth; separates a queue that refused work from one that was merely slow.</td>
   </tr>
   <tr>
-    <td><a href="getdeferredblockcount.html"><code>GetDeferredBlockCount</code></a></td>
-    <td class="sig">[[nodiscard]] size_t GetDeferredBlockCount() const noexcept</td>
-    <td>How many retired blocks are parked waiting for a producer to leave them.</td>
-  </tr>
-  <tr>
     <td><a href="getblockedcount.html"><code>GetBlockedCount</code></a></td>
     <td class="sig">[[nodiscard]] size_t GetBlockedCount() const noexcept</td>
     <td>How many pops met an in-flight slot &mdash; the visible cost of the FIFO boundary.</td>
@@ -416,18 +397,14 @@
   </tr>
   <tr>
     <td><a href="retireblock.html"><code>RetireBlock</code></a> <span class="badge">private</span></td>
-    <td class="sig">void RetireBlock(Block* inBlock, Block* inSuccessor) noexcept</td>
-    <td>Moves <code>tail</code> off a drained block and frees it, or defers it while a producer still declares it.</td>
+    <td class="sig">[[nodiscard]] bool RetireBlock(Block* inBlock, Block* inSuccessor) noexcept</td>
+    <td>Answers whether a drained block left the chain for good: moves <code>tail</code>, then refuses while a producer
+      declares the block or its drain state moved under the lock.</td>
   </tr>
   <tr>
     <td><a href="isblockshadowed.html"><code>IsBlockShadowed</code></a> <span class="badge">private</span></td>
     <td class="sig">[[nodiscard]] bool IsBlockShadowed(Block* inBlock) const noexcept</td>
     <td>The one question recycling turns on: does any producer slot declare this block?</td>
-  </tr>
-  <tr>
-    <td><a href="retrydeferredblocks.html"><code>RetryDeferredBlocks</code></a> <span class="badge">private</span></td>
-    <td class="sig">void RetryDeferredBlocks() noexcept</td>
-    <td>Frees deferred blocks that nobody declares any more, which is what unsticks a queue at its fuse.</td>
   </tr>
   <tr>
     <td><a href="destroyall.html"><code>DestroyAll</code></a> <span class="badge">private</span></td>
@@ -450,8 +427,8 @@
 
 <h2 id="coverage">Coverage</h2>
 
-<p>This page documents every entry the header declares, with one omission recorded rather than glossed: the concept <code>CFixedRing&lt;T, U&gt;</code> has no page of its own &mdash; it constrains this one class and means nothing away from it, so its whole contract lives in the <code>U</code> row of the template-parameter table above, exactly as <code>CLockable</code> is documented on the page of the class it constrains in <code>docs/Core/ScopedLock/index.html</code>; and the three aliases (<code>StorageAllocator</code>, <code>DeferredAllocator</code> and <code>DeferredList</code>) have no
-  pages of their own - they name no runtime behaviour, and what they guarantee is stated in the <code>TAllocator</code> row of
+<p>This page documents every entry the header declares, with one omission recorded rather than glossed: the concept <code>CFixedRing&lt;T, U&gt;</code> has no page of its own &mdash; it constrains this one class and means nothing away from it, so its whole contract lives in the <code>U</code> row of the template-parameter table above, exactly as <code>CLockable</code> is documented on the page of the class it constrains in <code>docs/Core/ScopedLock/index.html</code>; and the <code>StorageAllocator</code> alias has no
+  page of its own - it names no runtime behaviour, and what it guarantees is stated in the <code>TAllocator</code> row of
   the template-parameter table above. What follows are the claims the reference could not
 establish by testing, recorded rather than glossed.</p>
 

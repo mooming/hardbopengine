@@ -125,9 +125,8 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
   +------------------+------+------------------+------+------------------+
    claim: N of N          claim: N of N           claim: 3 of N
    consumed by the        fully drained:          being claimed now
-   consumer, retired      freed, or deferred
-   (freed or deferred)    if a producer
-                          still declares it
+   consumer, retired      freed at its retire
+   (freed)                if every check holds
 
   inside one block
 
@@ -233,20 +232,29 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
 
 <table>
   <tr><th>State</th><th>Written by</th><th>Read by</th></tr>
-  <tr><td><code>chainRoot</code></td><td>the producer that creates the first block, once</td><td>the consumer, until it first pops</td></tr>
+  <tr><td><code>chainRoot</code></td><td>the producer that creates the first block, once; the consumer, when it retires that
+      block, which clears it so the name never outlives the memory</td><td>the consumer, until it first pops, and the teardown
+      path as a fallback when <code>head</code> never advanced</td></tr>
   <tr><td><code>tail</code></td><td>producers advancing a full block; the consumer, when it retires the block <code>tail</code> still names</td><td>producers</td></tr>
   <tr><td><code>head</code></td><td>the consumer only — deliberately non-atomic</td><td>the consumer only</td></tr>
   <tr><td><code>claim</code> of a block</td><td>any producer, by compare-and-swap</td><td>producers, and the consumer, which reads it to tell an empty block from a blocked one</td></tr>
   <tr><td>the block ring's write index and per-slot publication words</td><td>the backend, on behalf of the one producer whose reservation reached that slot</td><td>the backend, and the consumer only through <code>Pop</code>, <code>IsEmpty()</code> and <code>GetSlotVersion()</code></td></tr>
   <tr><td>the block ring's read index and its payload slots</td><td>the backend's dequeue path, which is the single consumer's</td><td>the backend only — the chain never reads a slot and never writes one</td></tr>
   <tr><td><code>producerSlots[t]</code></td><td>producer thread <code>t</code> alone</td><td>the consumer, under the management mutex</td></tr>
-  <tr><td><code>blockCount</code>, <code>deferredBlocks</code>, <code>maxBlocks</code></td><td>whoever holds the management mutex</td><td>the same</td></tr>
+  <tr><td><code>blockCount</code>, <code>maxBlocks</code></td><td>whoever holds the management mutex</td><td>the same</td></tr>
 </table>
 
 <p>
   The single-consumer rule is not a limitation the design apologises for; it is the load-bearing element. Every "this is just a
   plain pointer, it needs no atomic" in the table above rests on it, and the recycling protocol rests on there being exactly one
   thread entitled to free a block.
+</p>
+
+<p>
+  One consequence is worth stating where an editor will meet it: every mutation of <code>chainRoot</code> and of a block's
+  <code>next</code> happens under the management mutex, so the compare-and-swap failure branches in <code>AcquireBlock</code>
+  &mdash; the ones that free the just-allocated block and unwind the counters &mdash; cannot run under this protocol. They stand
+  as the compensation for an editor who breaks that invariant, not as a path a contended run can take.
 </p>
 
 <h2 id="invariants">Invariants</h2>
@@ -262,17 +270,16 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
       asks the ring to publish, and on the pop side it trusts the ring's <code>Pop</code>, <code>IsEmpty()</code> and
       <code>GetSlotVersion()</code>.</td><td>The consumer never has to guess whether a payload is complete, and any backend that
       satisfies <code>CFixedRing</code> can be dropped in without the chain learning anything new.</td></tr>
-  <tr><td>3</td><td><code>tail</code> and <code>chainRoot</code> only move forward, and a block with a successor is one whose claim
-      reached <code>BlockCapacity</code>.</td><td>The consumer may retire a block it has left: no producer can claim into a block
+  <tr><td>3</td><td><code>tail</code> only moves forward; <code>chainRoot</code> moves forward and is cleared when the
+      consumer retires the root block, so the name never outlives the memory it names. A block with a successor is one whose
+      claim reached <code>BlockCapacity</code>.</td><td>The consumer may retire a block it has left: no producer can claim into a block
       that has a successor.</td></tr>
-  <tr><td>4</td><td>A block is freed only after <code>tail</code> has been moved off it and no producer slot declares it.</td>
-      <td>The absence of use-after-free, which is the whole subject of the next section.</td></tr>
+  <tr><td>4</td><td>A block is freed only after <code>tail</code> has been moved off it, no producer slot declares it, and its
+      drain state still reads drained under the management mutex.</td>
+      <td>The absence of use-after-free and of a lost published value, which is the whole subject of the next section.</td></tr>
   <tr><td>5</td><td><code>blockCount</code> counts blocks allocated and not yet freed, and never exceeds
-      <code>maxBlocks</code>.</td><td>The capacity fuse, and the bound that lets <code>deferredBlocks</code> reserve its whole
-      capacity at construction and never allocate at runtime. That reserved buffer is engine memory, not a side allocation on
-      the global heap: the list's allocator is rebound from the queue's <code>TAllocator</code> member - the same allocator the
-      blocks and the producer slot array use - so a single allocator owns everything the container holds, and no allocator id is
-      stored beside it.</td></tr>
+      <code>maxBlocks</code>.</td><td>The capacity fuse. Retirement happens on the consumer's own path, so a consumer that
+      keeps up always lowers the count and a producer at the fuse always finds room again.</td></tr>
 </table>
 
 <h2 id="reclamation">Recycling a block without stealing it</h2>
@@ -356,15 +363,16 @@ The other races in the same run are in files this change does not touch, and are
   <tr><td>P1</td><td><code>slot.store(B, seq_cst)</code> — declare</td><td>before P2</td></tr>
   <tr><td>P2</td><td><code>tail.load(seq_cst) == B</code> — revalidate</td><td>before <em>D</em></td></tr>
   <tr><td>C1</td><td><code>tail.CAS(B, successor)</code> — unreachable, under the management mutex</td><td>before C2</td></tr>
-  <tr><td>C2</td><td>scan every slot for <code>B</code>, under the same lock</td><td>before <em>F</em></td></tr>
+  <tr><td>C2</td><td>scan every slot for <code>B</code>, under the same lock</td><td>before C3</td></tr>
+  <tr><td>C3</td><td>re-read the drain state: <code>claim == ring version</code> and the ring empty, under the same lock</td><td>before <em>F</em></td></tr>
 </table>
 
 <p>
   <code>tail</code> is monotonic and never written back to <code>B</code>, so a sequential-consistency load that returns
-  <code>B</code> must precede C1 in the total order. That gives P1 &lt; P2 &lt; C1 &lt; C2. C1 and C2 are in one critical section
-  in that order, and <em>F</em> follows C2, so C2 comes after P1 — and a sequential-consistency load cannot miss a
+  <code>B</code> must precede C1 in the total order. That gives P1 &lt; P2 &lt; C1 &lt; C2. C1, C2 and C3 are in one critical
+  section in that order, and <em>F</em> follows C3, so C2 comes after P1 — and a sequential-consistency load cannot miss a
   sequential-consistency store that precedes it in the total order unless a later store overwrites it, which only the owning thread
-  does, and it does not until after <em>D</em>. So C2 observes <code>B</code>, the retire defers, and <em>F</em> does not happen
+  does, and it does not until after <em>D</em>. So C2 observes <code>B</code>, the retire refuses, and <em>F</em> does not happen
   there. Contradiction: no such <em>D</em> exists.
 </p>
 
@@ -374,6 +382,38 @@ The other races in the same run are in files this change does not touch, and are
   time; make the declaration relaxed and the total-order argument has nothing to appeal to.
 </p>
 
+<h3>The third defect: a complete push inside the retirement window</h3>
+
+<p>
+  The two-step protocol above survived its own test suite and still lost values, rarely, under load. The window it leaves is
+  between the consumer's drain checks, which run outside the lock, and the declaration scan inside it. A producer that arrives in
+  that window can run its <em>entire</em> sequence — claim, ring reserve, publish, and the clearing of its declaration — before
+  the scan runs. The scan then reads a cleared slot, sees no declaration, and frees a block that holds a fully published value the
+  consumer has already decided to walk past. The value is destroyed with the block; the producer's push answered
+  <code>Pushed</code>; nothing anywhere records a loss.
+</p>
+
+<pre><code>  producer                                       consumer
+  --------                                       --------
+                                                 ...drains B, checks: no claim, ring empty...
+  slot.store(B)
+  B-&gt;claim.CAS(...)
+  ring reserve, publish
+  slot.store(nullptr)                            lock; scan slots: none names B
+                                                 drain state not re-read: free(B)
+                                                 ...cursor already advanced past B... value gone</code></pre>
+
+<p>
+  The instrumented run that proved it: 8 000 pushes all answered <code>Pushed</code>, the duplicate and range checks clean, and
+  the deliver count two short — with a counter on <code>FreeBlock</code> showing two blocks freed while still holding values
+  their rings had published. The fix is C3: after the declaration scan, the retire path re-reads the drain state under the same
+  lock — the claim must equal the ring's slot version and the ring must be empty — and refuses the retirement otherwise. A refusal
+  costs one poll: the consumer answers <code>Blocked</code> without moving the cursor, re-visits the same block, and takes the
+  value the producer published. The producer's own claim also defends itself, because a claim the drain check can see raises
+  <code>claim</code> above the ring's slot version and the first check refuses on that alone; C3 is what closes the window where
+  the producer finished everything, including clearing its declaration, between the caller's checks and the lock.
+</p>
+
 <h3>Why the guard is not merely "a producer is busy"</h3>
 
 <p>
@@ -381,19 +421,11 @@ The other races in the same run are in files this change does not touch, and are
   identities. It is correct — announcing before the entry-point read is what the proof needs — but it is not usable, and the reason
   is a livelock the flag version reached in testing: a producer that hits the fuse retries
   <a href="../Container/RingBuffer/push.html"><code>Push</code></a> in a tight loop, so the flag is
-  set nearly always; and freeing a deferred block is the only thing that lowers the live-block count, so the count never drops, so
-  the queue stays full, so the producer keeps spinning. Identity-scoped declaration avoids it structurally: the block a spinning
-  producer declares is its own live tail block, which is not the block being retried, so
-  <a href="../Container/RingBuffer/retrydeferredblocks.html"><code>RetryDeferredBlocks</code></a>
-  run from <a href="../Container/RingBuffer/acquireblock.html"><code>AcquireBlock</code></a> frees
-  something and the queue unblocks.
-</p>
-
-<p>
-  A deferred block is not lost: it stays linked in the chain behind <code>head</code>, is retried on every retire and on every
-  growth attempt, and is freed unconditionally by
-  <a href="../Container/RingBuffer/destroyall.html"><code>DestroyAll</code></a>, whose contract is
-  that no producer remains.
+  set nearly always; the consumer then refuses every retirement, so no block is ever freed, so the live-block count never drops,
+  so the queue stays full, so the producer keeps spinning. Identity-scoped declaration avoids it structurally: the block a
+  spinning producer declares is its own live tail block, which is not a block being retired, so the retirement of a drained
+  block behind it goes through and the queue unblocks. The drain re-read added with the third defect refuses on the same terms —
+  a refusal is one poll, and the poll is the progress.
 </p>
 
 <h2 id="tokens">Producer tokens belong to a queue, not to a type</h2>
@@ -527,8 +559,12 @@ The other races in the same run are in files this change does not touch, and are
       stored <code>release</code> in the one case where this is the queue's very first block</td><td>A producer that finds the
       successor must also see the initialised block
       it points at</td></tr>
-  <tr><td>Hazard identity clear</td><td>store <code>release</code></td><td>The producer's last access to the block must precede the
-      moment a reclaimer may legally free it</td></tr>
+  <tr><td>Hazard identity clear</td><td>store <code>seq_cst</code></td><td>The producer's last access to the block must precede
+      the moment a reclaimer may legally free it (the release guarantee), and the retirement scan must eventually observe the
+      clear. The scan reads the last word the slot spoke in the total order; a clear that never joined that order &mdash; a
+      release store &mdash; leaves the finished producer's declaration as the last word, the drained block stranded behind a
+      phantom hazard, and the fuse counting it until the queue died. The sequential-consistency clear is the word that replaces
+      the declaration, and coherence hands it to every scan that runs after the producer has finished.</td></tr>
 </table>
 
 <p>Every store in this protocol was re-checked against the shape of the pair it forms, and one of them was wrong: the
@@ -602,7 +638,9 @@ the checker reports each one as <code>MEMBER-WAIVED</code>, counted rather than 
     <td>This is the price of the pluggable backend, and it is the number to look at before believing the abstraction is free: the
       chain's counter cannot be the ring's counter, because the chain has to cap a block before the ring is asked to fill it. Not yet
       measured in Release — see <a href="#onelap">the one-lap rule</a> and the open items below. The sequential-consistency pair is
-      the separate price of recycling; a queue that never freed a block — the fuse as a high-water mark — would not need it</td>
+      the separate price of recycling; a queue that never freed a block — the fuse as a high-water mark — would not need it. The
+      declaration's clear is a second sequential-consistency store on the same slot: the first publishes the hazard, the second
+      retires it, and both have to sit in the total order the retirement scan reads.</td>
   </tr>
   <tr>
     <td>Atomics per element, popped</td>
@@ -718,7 +756,7 @@ What is not claimed.</strong> No throughput figure is stated anywhere in this de
   <tr><td>A Producer Inside a Block Keeps That Block Alive</td><td>The same parking, then eight rounds of filling and draining: the
       declaration must keep memory out of reuse and recycled memory must come back clean</td></tr>
   <tr><td>The Block Fuse Stops Growth and Reports Full</td><td>Capacity is exactly <code>maxBlocks × BlockCapacity</code>, growth stops
-      at the fuse, and a drained queue accepts again — which is the deferred-recycling path working</td></tr>
+      at the fuse, and a drained queue accepts again &mdash; which is block recycling working end to end</td></tr>
   <tr><td>Each Block Is Handed Over Exactly One Lap</td><td>Twelve pushes into blocks of four with nobody consuming must grow
       <em>exactly</em> three blocks and retire none. A block that wrapped instead of being handed over would recycle a slot, and a
       recycled slot shows up here as a duplicate or as the wrong block count — this is the testlet that the negative control in

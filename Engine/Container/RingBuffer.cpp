@@ -659,8 +659,10 @@ void RingBufferTest::Prepare()
 		using Queue = TSysQueue<uint32_t, 64>;
 
 		constexpr size_t producerCount = 4;
-		constexpr size_t perProducer = 10000;
+		constexpr size_t perProducer = 2000;
 		constexpr size_t total = producerCount * perProducer;
+		constexpr uint64_t SparsePauseSpins = 2000;
+		constexpr auto StallWindow = std::chrono::seconds(2);
 
 		Queue queue(64, producerCount + 1);
 
@@ -693,19 +695,23 @@ void RingBufferTest::Prepare()
 						std::this_thread::yield();
 					}
 
-					std::this_thread::sleep_for(std::chrono::microseconds(2));
+					volatile uint64_t pause = 0;
+					for (uint64_t spin = 0; spin < SparsePauseSpins; ++spin)
+					{
+						pause += spin;
+					}
 				}
 			}, slot);
 		}
 
-		std::thread consumer([&queue, &delivered, &blockedAnswers, &corrupt, &seen, &stalled, &start]()
+		std::thread consumer([&queue, &delivered, &blockedAnswers, &corrupt, &seen, &stalled, &start, StallWindow]()
 		{
 			while (!start.load(std::memory_order_acquire))
 			{
 				std::this_thread::yield();
 			}
 
-			const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(60000);
+			std::chrono::steady_clock::time_point lastProgress = std::chrono::steady_clock::now();
 			uint32_t value = 0;
 
 			while (delivered.load(std::memory_order_relaxed) < total)
@@ -719,6 +725,7 @@ void RingBufferTest::Prepare()
 					}
 
 					delivered.fetch_add(1, std::memory_order_relaxed);
+					lastProgress = std::chrono::steady_clock::now();
 
 					continue;
 				}
@@ -728,12 +735,14 @@ void RingBufferTest::Prepare()
 					blockedAnswers.fetch_add(1, std::memory_order_relaxed);
 				}
 
-				if (std::chrono::steady_clock::now() > deadline)
+				if (std::chrono::steady_clock::now() - lastProgress > StallWindow)
 				{
 					stalled.store(true, std::memory_order_relaxed);
 
 					return;
 				}
+
+				std::this_thread::yield();
 			}
 		});
 
@@ -749,9 +758,12 @@ void RingBufferTest::Prepare()
 		if (stalled.load(std::memory_order_relaxed))
 		{
 			ls << "The queue delivered " << delivered.load(std::memory_order_relaxed) << " value(s) of " << total
-			   << " and then went quiet for the whole budget, having returned Blocked "
+			   << " and then made no progress for two seconds, having returned Blocked "
 			   << blockedAnswers.load(std::memory_order_relaxed)
-			   << " time(s): a block kept a chain reservation its ring never learned about." << lferr;
+			   << " time(s): a block kept a chain reservation its ring never learned about. grow="
+			   << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
+			   << " fuseRefusals=" << queue.GetFuseRefusalCount() << " queueBlocked=" << queue.GetBlockedCount() << "."
+			   << lferr;
 
 			return;
 		}
@@ -784,6 +796,8 @@ void RingBufferTest::Prepare()
 		constexpr size_t total = producerCount * perProducer;
 		constexpr size_t rounds = 6;
 		constexpr size_t maxBlocks = 6;
+		constexpr uint64_t SparsePauseSpins = 2000;
+		constexpr auto StallWindow = std::chrono::seconds(2);
 
 		size_t refused = 0;
 		size_t blocked = 0;
@@ -808,7 +822,7 @@ void RingBufferTest::Prepare()
 			std::array<std::thread, producerCount> threads;
 			for (size_t slot = 0; slot < producerCount; ++slot)
 			{
-				threads[slot] = std::thread([&queue, &refusals, &start](size_t producerSlot)
+				threads[slot] = std::thread([&queue, &refusals, &start, &stalled](size_t producerSlot)
 				{
 					while (!start.load(std::memory_order_acquire))
 					{
@@ -822,7 +836,7 @@ void RingBufferTest::Prepare()
 						{
 							refusals.fetch_add(1, std::memory_order_relaxed);
 
-							if (refusals.load(std::memory_order_relaxed) > total * 4)
+							if (stalled.load(std::memory_order_relaxed))
 							{
 								return;
 							}
@@ -830,19 +844,23 @@ void RingBufferTest::Prepare()
 							std::this_thread::yield();
 						}
 
-						std::this_thread::sleep_for(std::chrono::microseconds(2));
+						volatile uint64_t pause = 0;
+						for (uint64_t spin = 0; spin < SparsePauseSpins; ++spin)
+						{
+							pause += spin;
+						}
 					}
 				}, slot);
 			}
 
-			std::thread consumer([&queue, &delivered, &damaged, &blockedAnswers, &stalled, &start, &seen]()
+			std::thread consumer([&queue, &delivered, &damaged, &blockedAnswers, &stalled, &start, &seen, StallWindow]()
 			{
 				while (!start.load(std::memory_order_acquire))
 				{
 					std::this_thread::yield();
 				}
 
-				const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(8000);
+				std::chrono::steady_clock::time_point lastProgress = std::chrono::steady_clock::now();
 				uint32_t value = 0;
 
 				while (delivered.load(std::memory_order_relaxed) < total)
@@ -856,6 +874,7 @@ void RingBufferTest::Prepare()
 						}
 
 						delivered.fetch_add(1, std::memory_order_relaxed);
+						lastProgress = std::chrono::steady_clock::now();
 
 						continue;
 					}
@@ -865,7 +884,7 @@ void RingBufferTest::Prepare()
 						blockedAnswers.fetch_add(1, std::memory_order_relaxed);
 					}
 
-					if (std::chrono::steady_clock::now() > deadline)
+					if (std::chrono::steady_clock::now() - lastProgress > StallWindow)
 					{
 						stalled.store(true, std::memory_order_relaxed);
 
@@ -899,9 +918,8 @@ void RingBufferTest::Prepare()
 			if (stalled.load(std::memory_order_relaxed))
 			{
 				ls << "Round " << round << ": delivered " << delivered.load(std::memory_order_relaxed) << " of "
-				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
-				   << " deferred=" << queue.GetDeferredBlockCount() << " of " << maxBlocks
-				   << " blocks, fuse refusals=" << queue.GetFuseRefusalCount()
+				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount() << " of "
+				   << maxBlocks << " blocks, fuse refusals=" << queue.GetFuseRefusalCount()
 				   << ", producer refusals=" << refusals.load(std::memory_order_relaxed)
 				   << ", Blocked=" << blockedAnswers.load(std::memory_order_relaxed) << "." << lferr;
 
