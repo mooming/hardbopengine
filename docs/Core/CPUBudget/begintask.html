@@ -63,13 +63,13 @@
   Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::BeginTask()</code>.
 </p>
 
-<pre><code>taskStart = OS::GetThreadCPUTime();
+<pre><code>taskStart = OS::GetThreadCPUCycles();
 isMeasuring = true;</code></pre>
 
 <p class="meta">From Engine/Core/CPUBudget.cpp, CPUBudget::BeginTask()</p>
 
 <p>
-  Two stores: the calling thread's CPU-time reading, and the flag that says a span is open. Nothing is allocated, nothing is locked,
+  Two stores: the calling thread's CPU-cycle reading, and the flag that says a span is open. Nothing is allocated, nothing is locked,
   and no decision is made — the class's entire accounting cost per task is this call, its pair, and one subtraction.
 </p>
 
@@ -91,7 +91,7 @@ isMeasuring = true;</code></pre>
 
 <div class="gap">
   <strong>If the platform clock fails here, the budget is poisoned rather than spared.</strong> Every platform implementation of
-  <code>OS::GetThreadCPUTime</code> returns zero when the underlying call fails
+  <code>OS::GetThreadCPUCycles</code> returns zero when the underlying call fails
   (<code>Engine/OSAL/OSXThread.cpp</code>, <code>Engine/OSAL/LinuxThread.cpp</code>,
   <code>Engine/OSAL/WindowsThread.cpp</code>), so a failed reading taken <em>here</em> stores zero in
   <code>taskStart</code> and the matching <a href="endtask.html">EndTask</a> charges the thread's whole CPU life to the budget —

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSThread::GetThreadCPUTimeHint — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">OSThread</a> / GetThreadCPUTimeHint
+</p>
+
+<h1><span class="fn">GetThreadCPUTimeHint</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::OSThread</span>
+  <span class="tag">Engine/OSAL/OSThread.h</span>
+  <span class="tag">namespace OS</span>
+  a diagnostic conversion of thread CPU cycles to time — a hint, not a measurement
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] std::chrono::nanoseconds GetThreadCPUTimeHint(uint64_t cycles) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Converts a count from <a href="get-thread-cpu-cycles.html"><code>GetThreadCPUCycles</code></a> into time,
+  for diagnostics that must print a charge in microseconds or bracket it against a wall clock. The name says
+  how much to trust it: the conversion is a <em>hint</em>. The engine charges budgets in the counter's own
+  unit and never relies on this figure being exact.
+</p>
+
+<p>
+  On Windows the hint divides the cycles by the rate the processor itself states &mdash; the invariant-TSC
+  frequency of <code>CPUID 0x15</code>, its core crystal clock times the tick ratio. The rate is read only
+  where the processor enumerates the leaves that carry it: the basic and extended leaf ranges are checked
+  first, then the invariant-TSC feature bit (<code>CPUID 0x80000007 EDX[8]</code>) confirms the count never
+  drifts, and the core crystal clock must be named before it is used
+  (<code>Engine/OSAL/WindowsThread.cpp</code>). A processor that fails any of those checks &mdash; AMD leaves
+  the crystal clock unreported, and hypervisors filter the leaves &mdash; yields a zero, and the hint answers
+  zero with it. No measurement ever runs: the engine does not calibrate the rate, because a busy spin on the
+  hot path is exactly the cost the cycles API exists to avoid. A rate the processor states is cached for the
+  process lifetime. The conversion is x86-64: Windows on ARM has no CPUID, and a build there fails with a
+  directive naming the generic timer's architected frequency as the replacement.
+</p>
+
+<p>
+  On Linux and macOS the counter already counts nanoseconds, so the hint is the identity and the time is as
+  exact as the platform's own clock. The function exists on every platform so a diagnostic call site reads
+  the same everywhere.
+</p>
+
+<pre><code>std::chrono::nanoseconds OS::GetThreadCPUTimeHint(uint64_t cycles) noexcept
+{
+	ReturnValueIf(std::chrono::nanoseconds::zero(), cycles == 0);
+
+	const double rate = StatedCycleRateHertz();
+	ReturnValueIf(std::chrono::nanoseconds::zero(), rate &lt;= 0.0);
+
+	const std::chrono::duration&lt;double&gt; seconds{static_cast&lt;double&gt;(cycles) / rate};
+
+	return std::chrono::duration_cast&lt;std::chrono::nanoseconds&gt;(seconds);
+}</code></pre>
+<p class="meta">From Engine/OSAL/WindowsThread.cpp, OS::GetThreadCPUTimeHint()</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Name</th><th>What the caller must supply</th></tr>
+  <tr><td><code>uint64_t cycles</code></td><td>A count from <code>GetThreadCPUCycles</code> &mdash; typically a
+      difference between two readings, the charge of one task or one burst. Any other uint64_t is converted
+      with the same arithmetic, but only a thread-CPU counter means what the result claims.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  The converted duration as <code>std::chrono::nanoseconds</code>. Zero when the input is zero or when the
+  processor states no usable rate &mdash; a zero answer is a missing conversion, not a measured zero, and
+  callers must not read it as "no time passed".
+</p>
+
+<h2 id="example">Examples</h2>
+
+<p>
+  The OSAL testlet that brackets a spin's charge against the wall clock &mdash; the comparison that needs the
+  hint, because cycles and wall-clock nanoseconds are different units:
+</p>
+
+<pre><code><span class="kw">const</span> <span class="kw">auto</span> charged = OS::<span class="fn">GetThreadCPUTimeHint</span>(OS::<span class="fn">GetThreadCPUCycles</span>() - cpuStart);
+<span class="kw">const</span> <span class="kw">auto</span> wall =
+		std::chrono::duration_cast&lt;std::chrono::nanoseconds&gt;(std::chrono::steady_clock::now() - wallStart);</code></pre>
+<p class="meta">From Engine/OSAL/OSThread.cpp, the "Thread CPU Time Stays Inside The Wall Clock" testlet</p>
+
+<footer class="prevnext">
+  <span><a href="index.html">&larr; OSThread</a></span>
+  <span><a href="index.html#methods">All OSThread methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

@@ -61,8 +61,9 @@
 
 <p>
   Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::GetAccumulated()</code>; the body is
-  <code>return std::chrono::nanoseconds{accumulatedNanos.load(std::memory_order_relaxed)};</code>. The one figure on this budget that
-  any thread may read, because the field behind it is atomic.
+  <code>return OS::GetThreadCPUTimeHint(accumulatedCycles.load(std::memory_order_relaxed));</code>. The one figure on this budget that
+  any thread may read, because the field behind it is atomic; the cycles are converted to time by the OSAL's
+  <code>GetThreadCPUTimeHint</code> on the way out, which is a hint on Windows and exact on POSIX.
 </p>
 
 <div class="note">

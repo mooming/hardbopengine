@@ -18,9 +18,9 @@ private:
 	std::chrono::duration<double> allowance{};
 
 	std::atomic<long long> requestedAllowanceNanos{PendingAllowanceNone};
-	std::atomic<long long> accumulatedNanos{0};
+	std::atomic<uint64_t> accumulatedCycles{0};
 
-	std::chrono::nanoseconds taskStart{};
+	uint64_t taskStart = 0;
 	bool isMeasuring = false;
 
 public:

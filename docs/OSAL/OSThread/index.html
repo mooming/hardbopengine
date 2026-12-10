@@ -71,7 +71,7 @@
   The consumer that shapes this header is the task system:
   <code>Engine/Core/TaskStream.cpp</code> lowers each stream thread's priority at spawn, and
   <a href="../../Core/index.html#functions"><code>CPUBudget</code></a> charges stream budgets from
-  <a href="get-thread-cpu-time.html"><code>GetThreadCPUTime</code></a> — busy time, not wall time, which is the
+  <a href="get-thread-cpu-cycles.html"><code>GetThreadCPUCycles</code></a> — busy time, not wall time, which is the
   distinction the whole budgeting story rests on.
 </p>
 
@@ -138,9 +138,14 @@
     <td>Sets the OS priority; failures log, none of the units treat a failed set as fatal</td>
   </tr>
   <tr>
-    <td><a href="get-thread-cpu-time.html"><code>GetThreadCPUTime</code></a></td>
-    <td class="sig">[[nodiscard]] std::chrono::nanoseconds GetThreadCPUTime() noexcept</td>
-    <td>CPU time this calling thread has consumed, user plus system — busy time, not wall time; zero if the platform call fails</td>
+    <td><a href="get-thread-cpu-cycles.html"><code>GetThreadCPUCycles</code></a></td>
+    <td class="sig">[[nodiscard]] uint64_t GetThreadCPUCycles() noexcept</td>
+    <td>The calling thread's CPU consumption in the platform's own counter — invariant-TSC cycles on Windows, nanoseconds on POSIX; zero if the platform call fails</td>
+  </tr>
+  <tr>
+    <td><a href="get-thread-cpu-time-hint.html"><code>GetThreadCPUTimeHint</code></a></td>
+    <td class="sig">[[nodiscard]] std::chrono::nanoseconds GetThreadCPUTimeHint(uint64_t cycles) noexcept</td>
+    <td>Diagnostic conversion of a cycle count to time from the rate the processor states — a hint, not a measurement; identity on POSIX</td>
   </tr>
 </table>
 

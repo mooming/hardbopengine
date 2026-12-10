@@ -19,7 +19,7 @@ std::chrono::duration<double> hbe::CPUBudget::GetAllowance() const noexcept
 
 void hbe::CPUBudget::BeginTask() noexcept
 {
-	taskStart = OS::GetThreadCPUTime();
+	taskStart = OS::GetThreadCPUCycles();
 	isMeasuring = true;
 }
 
@@ -30,19 +30,19 @@ void hbe::CPUBudget::EndTask() noexcept
 		return;
 	}
 
-	const auto span = OS::GetThreadCPUTime() - taskStart;
-	accumulatedNanos.fetch_add(span.count(), std::memory_order_relaxed);
+	const uint64_t span = OS::GetThreadCPUCycles() - taskStart;
+	accumulatedCycles.fetch_add(span, std::memory_order_relaxed);
 	isMeasuring = false;
 }
 
 std::chrono::nanoseconds hbe::CPUBudget::GetAccumulated() const noexcept
 {
-	return std::chrono::nanoseconds{accumulatedNanos.load(std::memory_order_relaxed)};
+	return OS::GetThreadCPUTimeHint(accumulatedCycles.load(std::memory_order_relaxed));
 }
 
 void hbe::CPUBudget::Reset() noexcept
 {
-	accumulatedNanos.store(0, std::memory_order_relaxed);
+	accumulatedCycles.store(0, std::memory_order_relaxed);
 	isMeasuring = false;
 }
 
@@ -82,10 +82,10 @@ namespace
 {
 void BurnCPU(std::chrono::milliseconds target) noexcept
 {
-	const auto start = OS::GetThreadCPUTime();
+	const auto start = OS::GetThreadCPUCycles();
 	unsigned long long sink = 0;
 
-	while (sink < 400000000ULL && OS::GetThreadCPUTime() - start < target)
+	while (sink < 400000000ULL && OS::GetThreadCPUTimeHint(OS::GetThreadCPUCycles() - start) < target)
 	{
 		++sink;
 	}

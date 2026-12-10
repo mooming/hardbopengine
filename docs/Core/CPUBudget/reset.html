@@ -63,7 +63,7 @@
   Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::Reset()</code>.
 </p>
 
-<pre><code>accumulatedNanos.store(0, std::memory_order_relaxed);
+<pre><code>accumulatedCycles.store(0, std::memory_order_relaxed);
 isMeasuring = false;</code></pre>
 
 <p class="meta">From Engine/Core/CPUBudget.cpp, CPUBudget::Reset()</p>
