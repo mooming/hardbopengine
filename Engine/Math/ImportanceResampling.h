@@ -26,7 +26,10 @@ private:
 	hbe::HVector<TReal> normalizedWeights;
 
 public:
-	ImportanceResampling() = default;
+	ImportanceResampling() noexcept : totalWeight(0)
+	{
+	}
+
 	~ImportanceResampling() = default;
 
 	[[nodiscard]] auto& GetWeights() const noexcept

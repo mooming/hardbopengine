@@ -3,14 +3,16 @@
 #include "OSMemory.h"
 
 #if PLATFORM_WINDOWS
+#include <windows.h>
 #include <errhandlingapi.h>
 #include <iostream>
 #include <malloc.h>
 #include <memoryapi.h>
 #include <sysinfoapi.h>
-#include <windows.h>
 
 #include "Core/CommonMacros.h"
+#include "Core/Debug.h"
+#include "Intrinsic.h"
 
 size_t OS::GetAllocSize(void* ptr) noexcept
 {
