@@ -66,9 +66,9 @@
   window's native handle, and on every other platform it fails without trying.
 </p>
 
-<pre><code>#if defined(PLATFORM_OSX)
+<pre><code>#if PLATFORM_OSX
 	return CreateMetalSurface();
-#elif defined(PLATFORM_WINDOWS) &amp;&amp; defined(VK_USE_PLATFORM_WIN32_KHR)
+#elif PLATFORM_WINDOWS &amp;&amp; defined(VK_USE_PLATFORM_WIN32_KHR)
 	VkWin32SurfaceCreateInfoKHR info{};
 	info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
 	info.hwnd = reinterpret_cast&lt;HWND&gt;(window-&gt;GetNativeHandle());

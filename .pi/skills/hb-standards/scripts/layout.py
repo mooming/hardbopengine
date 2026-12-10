@@ -117,7 +117,7 @@ class Skipped(Exception):
 
 def read_compile_db(path):
     try:
-        entries = json.load(open(path))
+        entries = json.load(open(path, encoding='utf-8'))
     except (OSError, ValueError) as exc:
         raise Skipped('compile database unreadable: %s' % exc)
     by_name = {}
@@ -256,7 +256,7 @@ def run_clang(entry, target, name_filter, extra_defines, clang_override):
     if clang_override:
         cmd[0] = clang_override
     try:
-        proc = subprocess.run(cmd, cwd=entry['directory'], capture_output=True, text=True)
+        proc = subprocess.run(cmd, cwd=entry['directory'], capture_output=True, text=True, encoding='utf-8')
     except OSError as exc:
         raise Skipped('clang could not run: %s' % exc)
     if proc.returncode != 0:
@@ -475,7 +475,7 @@ def records_in(ast, target, text):
     carries one, and the byte offset must land inside this file as a second lock.
     """
     absolute = os.path.abspath(target)
-    size = len(text.encode('utf-8'))
+    size = os.path.getsize(target)
     found = []
     seen = set()
 

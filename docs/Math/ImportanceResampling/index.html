@@ -117,10 +117,12 @@
 
 <table>
   <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
-  <tr><td><code>TReal totalWeight;</code> <span class="badge">private</span></td>
-      <td><span class="muted">none in the header</span></td>
+  <tr><td><code>TReal totalWeight = 0;</code> <span class="badge">private</span></td>
+      <td><code>0</code></td>
       <td>The accumulated sum of all accepted weights across every <code>Resample</code> call — the
-        denominator of the normalization.</td></tr>
+        denominator of the normalization. Initialized in the header: a default-constructed integrator once began from
+        recycled memory, which silently poisoned every normalized weight and aborted the suite's distribution
+        construction in Debug.</td></tr>
   <tr><td><code>hbe::HVector&lt;TReal&gt; weights;</code> <span class="badge">private</span></td>
       <td><span class="muted">none in the header</span></td>
       <td>One raw weight per accepted sample; appended by <code>Resample</code>, read back through

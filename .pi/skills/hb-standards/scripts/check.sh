@@ -214,7 +214,7 @@ if [[ ${#FILES[@]} -eq 0 && $ALL -eq 0 && $STAGED -eq 0 && -z "${HBE_CHECK_SCOPE
 	if [[ -n "$ancestor" && "$ancestor" != "$(git rev-parse "${REVSPEC:-HEAD}" 2>/dev/null)" ]]; then
 		echo "scope fallback : ${REVSPEC} touches no C/C++ source - linting its code at ${ancestor:0:9} instead"
 		export HBE_CHECK_SCOPE_FALLBACK=1
-		exec "$0" "$ancestor" $( (( APPLY == 1 )) && printf -- '--apply' ) $( (( FIX == 1 )) && printf -- '--fix' ) $( (( BUILD == 0 )) && printf -- '--no-build' ) $( (( TEST == 1 )) && printf -- '--test' )
+		exec "$0" "$ancestor" $( (( APPLY == 1 )) && printf -- '--apply' ) $( (( FIX == 1 )) && printf -- '--fix' ) $( (( BUILD == 0 )) && printf -- '--no-build' ) $( (( RUNTEST == 1 )) && printf -- '--test' )
 	fi
 fi
 
@@ -589,7 +589,7 @@ if [[ ${#FILES[@]} -gt 0 ]]; then
 			while IFS= read -r page; do doc_pages+=("$page"); done < <(find "docs/$m" -name '*.html' 2>/dev/null | sort)
 		done
 		if [[ ${#doc_pages[@]} -gt 0 ]]; then
-			html_out=$(python3 "$SCRIPT_DIR/htmlcheck.py" "${doc_pages[@]}" 2>&1)
+			html_out=$(printf '%s\n' "${doc_pages[@]}" | python3 "$SCRIPT_DIR/htmlcheck.py" --from-stdin 2>&1)
 			html_code=$?
 			echo "$html_out" | sed 's/^/    /'
 			# A page that exists and is broken is a defect, not remaining work, so this one is a

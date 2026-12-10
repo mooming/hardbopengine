@@ -70,7 +70,7 @@
   <strong>This is the one time getter with a live caller, and it is the origin of every timestamp in the engine's own log.</strong>
 </div>
 
-<pre><code>const auto diff = chrono::steady_clock::now() - statistics.GetStartTime();
+<pre><code>const auto diff = hbe::time::GetNow() - statistics.GetStartTime();
 auto hours = chrono::duration_cast&lt;chrono::hours&gt;(diff);
 auto minutes = chrono::duration_cast&lt;chrono::minutes&gt;(diff);</code></pre>
 
