@@ -69,17 +69,17 @@ public:
 		Assert(OS::CheckAligned(block[0]));
 		parentID = MemoryManager::GetCurrentAllocatorID();
 
+#if MEMORY_VERIFICATION_ENABLED
+		constexpr size_t length = sizeof(T) * ActualBlockSize * ActualNumBlocks;
+		std::memset(block, 0, length);
+#endif // MEMORY_VERIFICATION_ENABLED
+
 		for (size_t i = 1; i < ActualNumBlocks; i++)
 		{
 			WritePointerToNext(block[i - 1], block[i]);
 		}
 
 		WritePointerToNext(block[ActualNumBlocks - 1], nullptr);
-
-#if MEMORY_VERIFICATION_ENABLED
-		constexpr size_t length = sizeof(T) * ActualBlockSize * ActualNumBlocks;
-		std::memset(block, 0, length);
-#endif // MEMORY_VERIFICATION_ENABLED
 
 		RegisterAllocator();
 	}
@@ -89,22 +89,15 @@ public:
 	{
 	}
 
+	template <class TOther>
+	explicit InlinePoolAllocator(const InlinePoolAllocator<TOther, BlockSize, NumBlocks>&)
+		: InlinePoolAllocator()
+	{
+	}
+
 	virtual ~InlinePoolAllocator()
 	{
 		DeregisterAllocator();
-	}
-
-	template <typename TOther>
-	explicit operator InlinePoolAllocator<TOther, ActualBlockSize, ActualNumBlocks>() noexcept
-	{
-		using TCastedAlloc = InlinePoolAllocator<TOther, ActualBlockSize, ActualNumBlocks>;
-
-		if (parentID != InvalidAllocatorID)
-		{
-			return TCastedAlloc(parentID);
-		}
-
-		return TCastedAlloc(GetID());
 	}
 
 	[[nodiscard]] T* allocate(std::size_t n) noexcept

@@ -14,7 +14,7 @@
 Neither pass touches prose it does not have to, which is the point: the judgement about what a
 contract means belongs to an author, and these two are the parts where judgement can only add error.
 """
-import glob, html, os, re, subprocess, sys
+import glob, html, os, re, subprocess, sys, tempfile
 
 # The generators live here; the gates they feed stay in hb-standards, whose comment lexer and member
 # layout parser they are built on. Both directories go on the import path, and neither skill's script is
@@ -50,19 +50,20 @@ def reskin(folder, module, cls):
     for path in sorted(glob.glob(os.path.join(folder, '*.html'))):
         if os.path.basename(path) == 'index.html':
             continue
-        src = open(path).read()
+        src = open(path, encoding='utf-8').read()
         label, summary, extras, body = main_content(src, module, cls)
         stem = os.path.basename(path)[:-len('.html')]
-        frag = '/tmp/hbe-frag/%s/%s/%s.body.html' % (module, cls, stem)
+        frag = os.path.join(tempfile.gettempdir(), 'hbe-frag', module, cls, stem + '.body.html')
         os.makedirs(os.path.dirname(frag), exist_ok=True)
-        open(frag, 'w').write(body)
+        open(frag, 'w', encoding='utf-8', newline='').write(body)
         done = subprocess.run([sys.executable, os.path.join(HERE, 'docs_page.py'), 'method', module, cls, stem,
                                '--source', 'Engine/%s/%s.h' % (module, cls), '--summary', summary,
                                '--label', label, '--body', frag]
-                              + sum([['--tag', t] for t in extras], []), capture_output=True, text=True)
+                              + sum([['--tag', t] for t in extras], []),
+                              capture_output=True, text=True, encoding='utf-8')
         if done.returncode != 0:
             print('FAILED', stem, done.stdout, done.stderr); continue
-        _, _, _, reborn = main_content(open(path).read(), module, cls)
+        _, _, _, reborn = main_content(open(path, encoding='utf-8').read(), module, cls)
         if reborn.rstrip('\n') != body.rstrip('\n'):
             print('DRIFT', stem)
         changed += 1
@@ -93,8 +94,7 @@ def declarations(header, cls):
     # includes it — exactly how `docs_methods.py` reads them from the AST — and a text parser that
     # leaves the directive in place reports every shared-impl method as NOT IN HEADER.
     src = re.sub(r'#include\s*"([^"]+\.inl)"',
-                 lambda m: open(os.path.join(os.path.dirname(os.path.abspath(header)), m.group(1)),
-                                encoding='utf-8').read(), src)
+                 lambda m: open(os.path.join(os.path.dirname(os.path.abspath(header)), m.group(1)), encoding='utf-8').read(), src)
     # `class` or `struct`, and anything the name may wear in between: `struct TaskID final` and
     # `class alignas(std::uint64_t) ResultPacket final` are both declarations of the entry being asked about,
     # and a literal `class <name>` search finds neither and reads the whole header as one declaration.
@@ -170,7 +170,7 @@ def signatures(folder, header, cls):
     for path in sorted(glob.glob(os.path.join(folder, '*.html'))):
         if os.path.basename(path) == 'index.html':
             continue
-        src = open(path).read()
+        src = open(path, encoding='utf-8').read()
         stem = os.path.basename(path)[:-len('.html')]
         label = html.unescape(re.sub(r'</?span[^>]*>', '', re.search(r'<h1>(.*?)</h1>', src, re.S).group(1)).strip())
         if stem.startswith('operator-'):
@@ -204,7 +204,7 @@ def signatures(folder, header, cls):
         inside = re.search(r'<h2 id="signature">.*?<pre><code>(.*?)</code></pre>', new, re.S).group(1)
         if html.unescape(inside) != '\n\n'.join(decls):
             problems.append((stem, name, 'VERBATIM CHECK FAILED')); continue
-        open(path, 'w').write(new)
+        open(path, 'w', encoding='utf-8', newline='').write(new)
         n += 1
     for stem, name, verdict in problems:
         print('PROBLEM %-28s %-22s %s' % (stem, name, verdict))
