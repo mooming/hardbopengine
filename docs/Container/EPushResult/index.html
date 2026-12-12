@@ -106,7 +106,8 @@
   <tr>
     <td><code>Full</code></td><td><code>= 1</code></td>
     <td><span class="badge">enumerator</span> Nothing was constructed and the item was not lost; the queue was at its
-    capacity limit — a ring's slots, or the chain's growth limit. Retrying is legitimate, and the chain counts refusals at
+    capacity limit — a ring's slots, the chain's growth limit, or, in a queue built with <code>UnlimitedBlocks</code>, its
+    allocator. Retrying is legitimate, and the chain counts refusals at
     <a href="../RingBuffer/getchaingrowthrefusalcount.html">GetChainGrowthRefusalCount</a> so a caller can tell pressure from progress.</td>
   </tr>
   <tr>

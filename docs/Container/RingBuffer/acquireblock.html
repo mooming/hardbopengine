@@ -113,7 +113,9 @@
 <h2 id="return">Return value</h2>
 
 <p>A block that is linked into the chain and safe to claim a slot from, or <code>nullptr</code> when the chain-growth limit is reached or
-the allocator refused. The caller reports those two cases the same way it reports a refused push.</p>
+the allocator refused &mdash; both refusals count one in
+<a href="getchaingrowthrefusalcount.html"><code>GetChainGrowthRefusalCount</code></a>. The caller reports those two cases the same
+way it reports a refused push.</p>
 
 <h2 id="example">Examples</h2>
 

@@ -41,6 +41,11 @@ template <typename T, typename U, class TAllocator = DefaultAllocator<T>>
 	requires CFixedRing<T, U>
 class RingBuffer final
 {
+public:
+	struct UnlimitedBlocksTag final
+	{
+	};
+
 private:
 	struct Block;
 
@@ -82,6 +87,9 @@ private:
 
 	static_assert(std::is_trivially_destructible_v<ProducerSlot>,
 				  "RingBuffer: the slot array is placement-new and freed as raw bytes; no destructor runs.");
+
+public:
+	static constexpr UnlimitedBlocksTag UnlimitedBlocks{}; // hb-standards:ignore
 
 private:
 	static constexpr size_t UnlimitedBlockCount = std::numeric_limits<size_t>::max();
@@ -145,6 +153,11 @@ public:
 			producerSlots[index].block.store(nullptr, std::memory_order_relaxed);
 			producerSlots[index].claimed.store(false, std::memory_order_relaxed);
 		}
+	}
+
+	explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept
+		: RingBuffer(UnlimitedBlockCount, inMaxProducers)
+	{
 	}
 
 	~RingBuffer()

@@ -76,10 +76,13 @@
 
 <p>
   The counter is a relaxed atomic written under the management mutex, so reading it never synchronises with anything and a
-  reader can see a value that is briefly stale. Only the authoritative under-lock refusal is counted: the pre-lock test
-  refuses without counting, so the number reports the times the limit was truly the reason and not the times a stale-high
-  read guessed at capacity. A run of refusals while the consumer keeps draining says producers are pressing past the
-  pre-check, and the retirement handover, not the workload, is what is holding the chain at its cap.
+  reader can see a value that is briefly stale. Two refusals count here, both authoritative and both taken under the mutex:
+  the limit's, when <code>blockCount</code> has reached <code>maxBlocks</code>, and the allocator's, when a new block cannot be
+  allocated at all. The pre-lock test refuses without counting, so the number reports the times the limit was truly the reason
+  and not the times a stale-high read guessed at capacity. A run of refusals while the consumer keeps draining says producers
+  are pressing past the pre-check, and the retirement handover, not the workload, is what is holding the chain at its cap. In a
+  queue built with <code>UnlimitedBlocks</code> the limit can never be the reason, so this counter is the allocator's tally and
+  <a href="getgrowcount.html"><code>GetGrowCount</code></a> is the only witness of memory pressure.
 </p>
 
 <h2 id="parameters">Parameters</h2>

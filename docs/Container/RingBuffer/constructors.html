@@ -78,6 +78,9 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
 		, blockedCount(0)
 		, chainGrowthRefusalCount(0)</code></pre>
 
+<pre><code>explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept
+		: RingBuffer(static_cast&lt;size_t&gt;(-1), inMaxProducers)</code></pre>
+
 <h2 id="description">Function description</h2>
 
 <p>
@@ -100,6 +103,15 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
   <code>std::mutex</code> and <code>std::atomic</code> members make a moved-from queue meaningless.
 </p>
 
+<p>
+  A second constructor takes <code>UnlimitedBlocks</code>, the class's tag constant, in place of a block count: it delegates with
+  <code>maxBlocks</code> set to the largest <code>size_t</code>, so the limit can never be the reason a push is refused and the
+  chain grows for as long as the allocator answers. Nothing else changes &mdash; the same producer slots, the same guard against
+  <code>inMaxProducers</code> of 0, the same recycling &mdash; and
+  <a href="getchaingrowthrefusalcount.html"><code>GetChainGrowthRefusalCount</code></a> becomes the allocator's failure tally,
+  read alongside <a href="getgrowcount.html"><code>GetGrowCount</code></a>.
+</p>
+
 <h2 id="parameters">Parameters</h2>
 
 <table>
@@ -112,6 +124,12 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
       consumer running stops at exactly this many slots.</td>
   </tr>
   <tr>
+    <td><code>UnlimitedBlocksTag</code></td>
+    <td>Pass the class constant <code>UnlimitedBlocks</code> as the first argument of the tag constructor. The chain-growth limit is
+      lifted: live capacity is bounded only by memory, <code>Push</code> answers <code>EPushResult::Full</code> only when the
+      allocator refuses a new block, and that refusal is counted. <code>inMaxProducers</code> keeps its meaning and its guard.</td>
+  </tr>
+  <tr>
     <td><code>size_t inMaxProducers</code></td>
     <td>How many distinct producer threads may push. One slot each. Passing 0 leaves the queue unpushable, which <a href="acquireproducertoken.html"><code>AcquireProducerToken</code></a> asserts on.</td>
   </tr>
@@ -120,7 +138,8 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
 <h2 id="return">Return value</h2>
 
 <p>Nothing. A queue whose producer slot array could not be allocated is not marked invalid &mdash; it simply refuses every push with
-<code>EPushResult::TooManyProducers</code>, and the allocation failure is already logged by the allocator.</p>
+<code>EPushResult::TooManyProducers</code>, and the allocation failure is already logged by the allocator. Both constructors behave
+this way; the tag one changes only <code>maxBlocks</code>.</p>
 
 <h2 id="example">Examples</h2>
 
@@ -128,6 +147,10 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
 
 <pre><code><span class="cm">// One million elements of in-flight work, no single producer thread beyond sixty-four.</span>
 <span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt; queue(<span class="nu">977</span>, <span class="nu">64</span>);</code></pre>
+
+<pre><code><span class="cm">// A staging queue that must never turn work away; memory is the only bound.</span>
+<span class="kw">using</span> <span class="ty">Queue</span> = <span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt;;
+<span class="ty">Queue</span> queue(<span class="ty">Queue</span>::UnlimitedBlocks, <span class="nu">64</span>);</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; RingBuffer</a></span>
   <span><a href="index.html#methods">All RingBuffer methods</a></span>

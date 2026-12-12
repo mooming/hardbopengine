@@ -177,6 +177,16 @@
 <table>
   <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
   <tr>
+    <td><code>struct UnlimitedBlocksTag final</code> <span class="badge">public nested</span></td>
+    <td><code>not applicable</code></td>
+    <td>The type of the class constant that asks the tag constructor for unlimited chain growth.</td>
+  </tr>
+  <tr>
+    <td><code>static constexpr UnlimitedBlocksTag UnlimitedBlocks{};</code> <span class="badge">public</span></td>
+    <td><code>{}</code></td>
+    <td>The tag value a caller passes as the first constructor argument to lift the chain-growth limit.</td>
+  </tr>
+  <tr>
     <td><code>struct alignas(std::hardware_destructive_interference_size) Block final</code> <span class="badge">private nested</span></td>
     <td><code>not applicable</code></td>
     <td>One ring: <code>claim</code>, the <code>next</code> link, a <code>tags</code> array of publication flags, the inline payload
@@ -333,8 +343,8 @@
   <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
   <tr>
     <td><a href="constructors.html"><code>RingBuffer</code></a></td>
-    <td class="sig">RingBuffer(const RingBuffer&amp;) = delete<br>explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcept</td>
-    <td>Allocates nothing for elements; reserves the hazard array and captures the current allocator. Not copyable.</td>
+    <td class="sig">RingBuffer(const RingBuffer&amp;) = delete<br>explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcept<br>explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept</td>
+    <td>Allocates nothing for elements; reserves the hazard array and captures the current allocator. Not copyable. The tag overload lifts the chain-growth limit.</td>
   </tr>
   <tr>
     <td><a href="destructor.html"><code>~RingBuffer</code></a></td>

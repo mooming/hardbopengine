@@ -939,7 +939,7 @@ void RingBufferTest::Prepare()
 		constexpr int total = 64;
 
 		Queue limited(2, 1);
-		Queue unlimited;
+		Queue unlimited(Queue::UnlimitedBlocks, 1);
 
 		int refused = 0;
 		for (int value = 0; value < total; ++value)
@@ -967,7 +967,7 @@ void RingBufferTest::Prepare()
 
 		if (unlimited.GetChainGrowthRefusalCount() != 0)
 		{
-			ls << "The unlimited queue counted " << unlimited.GetChainGrowthRefusalCount()
+			ls << "Unlimited chain growth counted " << unlimited.GetChainGrowthRefusalCount()
 			   << " refusal(s) although no limit could refuse a push." << lferr;
 
 			return;
