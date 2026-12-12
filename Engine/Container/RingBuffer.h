@@ -94,7 +94,7 @@ private:
 
 	alignas(LineSpacing) std::mutex managementLock;
 	std::atomic<size_t> blockCount;
-	size_t numBlocksLimit;
+	size_t maxBlocks;
 
 	alignas(LineSpacing) std::atomic<Block*> chainRoot;
 	std::atomic<Block*> tail;
@@ -107,20 +107,18 @@ private:
 	size_t producerSlotCount;
 	const size_t instanceId;
 
-#if TEST_ENABLED
 	alignas(LineSpacing) std::atomic<size_t> growCount;
 	std::atomic<size_t> retireCount;
 	std::atomic<size_t> blockedCount;
-	std::atomic<size_t> growthLimitHitCount;
-#endif // TEST_ENABLED
+	std::atomic<size_t> chainGrowthRefusalCount;
 
 public:
 	RingBuffer(const RingBuffer&) = delete;
 	RingBuffer& operator=(const RingBuffer&) = delete;
 
-	explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept
+	explicit RingBuffer(size_t inMaxBlocks = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept
 		: blockCount(0)
-		, numBlocksLimit(numBlocksLimit)
+		, maxBlocks(inMaxBlocks)
 		, chainRoot(nullptr)
 		, tail(nullptr)
 		, head(nullptr)
@@ -128,12 +126,10 @@ public:
 		, producerSlots(nullptr)
 		, producerSlotCount(0)
 		, instanceId(nextInstanceId.fetch_add(1, std::memory_order_relaxed))
-#if TEST_ENABLED
 		, growCount(0)
 		, retireCount(0)
 		, blockedCount(0)
-		, growthLimitHitCount(0)
-#endif // TEST_ENABLED
+		, chainGrowthRefusalCount(0)
 	{
 		ReturnIf(inMaxProducers == 0);
 
@@ -234,9 +230,7 @@ public:
 			const bool reservedAhead = block->claim.load(std::memory_order_acquire) > block->ring.GetSlotVersion();
 			if (reservedAhead || !block->ring.IsEmpty())
 			{
-#if TEST_ENABLED
 				blockedCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
 
 				return EPopResult::Blocked;
 			}
@@ -246,9 +240,7 @@ public:
 
 			if (!RetireBlock(block, next))
 			{
-#if TEST_ENABLED
 				blockedCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
 
 				return EPopResult::Blocked;
 			}
@@ -277,9 +269,7 @@ public:
 			const bool reservedAhead = block->claim.load(std::memory_order_acquire) > block->ring.GetSlotVersion();
 			if (reservedAhead || !block->ring.IsEmpty())
 			{
-#if TEST_ENABLED
 				blockedCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
 
 				return std::nullopt;
 			}
@@ -289,9 +279,7 @@ public:
 
 			if (!RetireBlock(block, next))
 			{
-#if TEST_ENABLED
 				blockedCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
 
 				return std::nullopt;
 			}
@@ -313,7 +301,6 @@ public:
 		return block->ring.IsEmpty() && block->next.load(std::memory_order_acquire) == nullptr;
 	}
 
-#if TEST_ENABLED
 	[[nodiscard]] size_t GetGrowCount() const noexcept
 	{
 		return growCount.load(std::memory_order_relaxed);
@@ -324,16 +311,15 @@ public:
 		return retireCount.load(std::memory_order_relaxed);
 	}
 
-	[[nodiscard]] size_t GetGrowthLimitHitCount() const noexcept
+	[[nodiscard]] size_t GetChainGrowthRefusalCount() const noexcept
 	{
-		return growthLimitHitCount.load(std::memory_order_relaxed);
+		return chainGrowthRefusalCount.load(std::memory_order_relaxed);
 	}
 
 	[[nodiscard]] size_t GetBlockedCount() const noexcept
 	{
 		return blockedCount.load(std::memory_order_relaxed);
 	}
-#endif // TEST_ENABLED
 
 private:
 	[[nodiscard]] Block* AllocateBlock() noexcept
@@ -353,7 +339,7 @@ private:
 
 	[[nodiscard]] Block* AcquireBlock(Block* inFullBlock) noexcept
 	{
-		if (blockCount.load(std::memory_order_relaxed) >= numBlocksLimit)
+		if (blockCount.load(std::memory_order_relaxed) >= maxBlocks)
 		{
 			return nullptr;
 		}
@@ -366,11 +352,9 @@ private:
 			ReturnValueIf(installed, installed != nullptr);
 		}
 
-		if (blockCount.load(std::memory_order_relaxed) >= numBlocksLimit)
+		if (blockCount.load(std::memory_order_relaxed) >= maxBlocks)
 		{
-#if TEST_ENABLED
-			growthLimitHitCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
+			chainGrowthRefusalCount.fetch_add(1, std::memory_order_relaxed);
 
 			return nullptr;
 		}
@@ -378,17 +362,13 @@ private:
 		Block* block = AllocateBlock();
 		if (unlikely(block == nullptr))
 		{
-#if TEST_ENABLED
-			growthLimitHitCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
+			chainGrowthRefusalCount.fetch_add(1, std::memory_order_relaxed);
 
 			return nullptr;
 		}
 
 		blockCount.fetch_add(1, std::memory_order_relaxed);
-#if TEST_ENABLED
 		growCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
 
 		if (inFullBlock == nullptr)
 		{
@@ -398,9 +378,7 @@ private:
 			{
 				FreeBlock(block);
 				blockCount.fetch_sub(1, std::memory_order_relaxed);
-#if TEST_ENABLED
 				--growCount;
-#endif // TEST_ENABLED
 			}
 			else
 			{
@@ -416,9 +394,7 @@ private:
 		{
 			FreeBlock(block);
 			blockCount.fetch_sub(1, std::memory_order_relaxed);
-#if TEST_ENABLED
 			--growCount;
-#endif // TEST_ENABLED
 			block = expected;
 		}
 
@@ -494,9 +470,7 @@ private:
 		}
 
 		blockCount.fetch_sub(1, std::memory_order_relaxed);
-#if TEST_ENABLED
 		retireCount.fetch_add(1, std::memory_order_relaxed);
-#endif // TEST_ENABLED
 
 		return true;
 	}

@@ -87,7 +87,7 @@ void RingBufferTest::Prepare()
 		{
 			if (queue.Push(value) != EPushResult::Pushed)
 			{
-				ls << "Push " << value << " was refused although the block growth limit holds 64 slots." << lferr;
+				ls << "Push " << value << " was refused although the chain-growth limit holds 64 slots." << lferr;
 
 				return;
 			}
@@ -185,7 +185,7 @@ void RingBufferTest::Prepare()
 		if (refusals.load(std::memory_order_relaxed) != 0)
 		{
 			ls << "A producer was refused " << refusals.load(std::memory_order_relaxed)
-			   << " time(s) even though the block growth limit holds far more than the whole batch." << lferr;
+			   << " time(s) even though the chain-growth limit holds far more than the whole batch." << lferr;
 
 			return;
 		}
@@ -226,9 +226,9 @@ void RingBufferTest::Prepare()
 		using Queue = TSysQueue<uint32_t, 4>;
 
 		constexpr size_t total = 4000;
-		constexpr size_t numBlocksLimit = 4;
+		constexpr size_t maxBlocks = 4;
 
-		Queue queue(numBlocksLimit, 2);
+		Queue queue(maxBlocks, 2);
 		std::vector<uint32_t> collected;
 		collected.reserve(total);
 
@@ -276,10 +276,10 @@ void RingBufferTest::Prepare()
 			}
 		}
 
-		if (queue.GetGrowCount() <= numBlocksLimit)
+		if (queue.GetGrowCount() <= maxBlocks)
 		{
 			ls << "The chain grew " << static_cast<int>(queue.GetGrowCount())
-			   << " block(s) for a block growth limit of " << numBlocksLimit
+			   << " block(s) for a chain-growth limit of " << maxBlocks
 			   << ", so recycled memory was never handed out again." << lferr;
 
 			return;
@@ -292,11 +292,11 @@ void RingBufferTest::Prepare()
 			return;
 		}
 
-		if (queue.GetGrowCount() - queue.GetRetireCount() > numBlocksLimit)
+		if (queue.GetGrowCount() - queue.GetRetireCount() > maxBlocks)
 		{
-			ls << "Live blocks passed the block growth limit: " << static_cast<int>(queue.GetGrowCount())
+			ls << "Live blocks passed the chain-growth limit: " << static_cast<int>(queue.GetGrowCount())
 			   << " grown minus " << static_cast<int>(queue.GetRetireCount()) << " retired against a cap of "
-			   << numBlocksLimit << "." << lferr;
+			   << maxBlocks << "." << lferr;
 
 			return;
 		}
@@ -390,8 +390,8 @@ void RingBufferTest::Prepare()
 	{
 		using Queue = TSysQueue<StallingValue, 2>;
 
-		constexpr size_t numBlocksLimit = 3;
-		Queue queue(numBlocksLimit, 4);
+		constexpr size_t maxBlocks = 3;
+		Queue queue(maxBlocks, 4);
 
 		std::atomic<bool> arrived{false};
 		std::atomic<bool> unblock{false};
@@ -495,10 +495,10 @@ void RingBufferTest::Prepare()
 			}
 		}
 
-		if (queue.GetGrowCount() <= numBlocksLimit)
+		if (queue.GetGrowCount() <= maxBlocks)
 		{
-			ls << "Eight rounds of four pushes never recreated a block past the block growth limit of "
-			   << numBlocksLimit << ", so retired blocks were not reused." << lferr;
+			ls << "Eight rounds of four pushes never recreated a block past the chain-growth limit of "
+			   << maxBlocks << ", so retired blocks were not reused." << lferr;
 
 			return;
 		}
@@ -513,14 +513,14 @@ void RingBufferTest::Prepare()
 		ls << "Pass" << lf;
 	});
 
-	AddTest("The Block Growth Limit Stops Growth and Reports Full", [this](auto& ls)
+	AddTest("The Chain-Growth Limit Stops Growth and Reports Full", [this](auto& ls)
 	{
 		using Queue = TSysQueue<int, 2>;
 
-		constexpr size_t numBlocksLimit = 3;
-		constexpr int capacity = static_cast<int>(numBlocksLimit * 2);
+		constexpr size_t maxBlocks = 3;
+		constexpr int capacity = static_cast<int>(maxBlocks * 2);
 
-		Queue queue(numBlocksLimit, 2);
+		Queue queue(maxBlocks, 2);
 		int accepted = 0;
 		for (int value = 0; value < capacity * 4; ++value)
 		{
@@ -531,16 +531,16 @@ void RingBufferTest::Prepare()
 
 		if (accepted != capacity)
 		{
-			ls << "A queue with a block growth limit of " << numBlocksLimit << " blocks of 2 slots accepted "
+			ls << "A queue with a chain-growth limit of " << maxBlocks << " blocks of 2 slots accepted "
 			   << accepted << " push(es) before reporting Full." << lferr;
 
 			return;
 		}
 
-		if (queue.GetGrowCount() != numBlocksLimit)
+		if (queue.GetGrowCount() != maxBlocks)
 		{
 			ls << "The chain grew " << static_cast<int>(queue.GetGrowCount())
-			   << " block(s) against a block growth limit of " << numBlocksLimit << "." << lferr;
+			   << " block(s) against a chain-growth limit of " << maxBlocks << "." << lferr;
 
 			return;
 		}
@@ -764,7 +764,7 @@ void RingBufferTest::Prepare()
 			   << blockedAnswers.load(std::memory_order_relaxed)
 			   << " time(s): a block kept a chain reservation its ring never learned about. grow="
 			   << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
-			   << " growthLimitHits=" << queue.GetGrowthLimitHitCount() << " queueBlocked=" << queue.GetBlockedCount()
+			   << " chainGrowthRefusals=" << queue.GetChainGrowthRefusalCount() << " queueBlocked=" << queue.GetBlockedCount()
 			   << "." << lferr;
 
 			return;
@@ -789,7 +789,7 @@ void RingBufferTest::Prepare()
 		ls << "Pass, Blocked answered " << blockedAnswers.load(std::memory_order_relaxed) << " time(s)." << lf;
 	});
 
-	AddTest("A Sparse Chain Under A Tight Block Growth Limit Never Jams", [this](auto& ls)
+	AddTest("A Sparse Chain Under A Tight Chain-Growth Limit Never Jams", [this](auto& ls)
 	{
 		using Queue = TSysQueue<uint32_t, 64>;
 
@@ -797,7 +797,7 @@ void RingBufferTest::Prepare()
 		constexpr size_t perProducer = 2000;
 		constexpr size_t total = producerCount * perProducer;
 		constexpr size_t rounds = 6;
-		constexpr size_t numBlocksLimit = 6;
+		constexpr size_t maxBlocks = 6;
 		constexpr uint64_t SparsePauseSpins = 2000;
 		constexpr auto StallWindow = std::chrono::seconds(2);
 
@@ -806,7 +806,7 @@ void RingBufferTest::Prepare()
 
 		for (size_t round = 0; round < rounds; ++round)
 		{
-			Queue queue(numBlocksLimit, producerCount + 1);
+			Queue queue(maxBlocks, producerCount + 1);
 
 			std::atomic<size_t> delivered{0};
 			std::atomic<size_t> damaged{0};
@@ -921,7 +921,7 @@ void RingBufferTest::Prepare()
 			{
 				ls << "Round " << round << ": delivered " << delivered.load(std::memory_order_relaxed) << " of "
 				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount() << " of "
-				   << numBlocksLimit << " blocks, growthLimitHits=" << queue.GetGrowthLimitHitCount()
+				   << maxBlocks << " blocks, chain-growth refusals=" << queue.GetChainGrowthRefusalCount()
 				   << ", producer refusals=" << refusals.load(std::memory_order_relaxed)
 				   << ", Blocked=" << blockedAnswers.load(std::memory_order_relaxed) << "." << lferr;
 
@@ -965,10 +965,10 @@ void RingBufferTest::Prepare()
 			}
 		}
 
-		if (unlimited.GetGrowthLimitHitCount() != 0)
+		if (unlimited.GetChainGrowthRefusalCount() != 0)
 		{
-			ls << "The unlimited queue counted " << unlimited.GetGrowthLimitHitCount()
-			   << " growth-limit hit(s) although no limit could refuse a push." << lferr;
+			ls << "The unlimited queue counted " << unlimited.GetChainGrowthRefusalCount()
+			   << " refusal(s) although no limit could refuse a push." << lferr;
 
 			return;
 		}
@@ -1027,10 +1027,10 @@ void RingBufferTest::Prepare()
 			}
 		}
 
-		if (queue.GetGrowthLimitHitCount() != 0)
+		if (queue.GetChainGrowthRefusalCount() != 0)
 		{
-			ls << "The default constructor counted " << queue.GetGrowthLimitHitCount()
-			   << " growth-limit hit(s) although no limit could refuse a push." << lferr;
+			ls << "The default constructor counted " << queue.GetChainGrowthRefusalCount()
+			   << " refusal(s) although no limit could refuse a push." << lferr;
 
 			return;
 		}

@@ -93,7 +93,7 @@
   Block memory comes from <code>MemoryManager</code> (<code>Engine/Memory/MemoryManager.h</code>) against the allocator
   that was current when the queue was constructed, so a queue charged to a subsystem shows up under that subsystem in the ledger.
   Recycling is enabled: a block the consumer has left is freed once no producer is standing inside it, and the memory comes back
-  into the same pool. Growth is capped by the constructor's block growth limit, so a queue with no consumer refuses work rather than eating the
+  into the same pool. Growth is capped by the constructor's chain-growth limit, so a queue with no consumer refuses work rather than eating the
   heap.
 </p>
 
@@ -211,10 +211,10 @@
     </td>
   </tr>
   <tr>
-    <td><code>std::atomic&lt;size_t&gt; growthLimitHitCount;</code> <span class="badge">private</span></td>
+    <td><code>std::atomic&lt;size_t&gt; chainGrowthRefusalCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. Times the block growth limit refused a new block under the mutex; read by
-      <a href="getgrowthlimithitcount.html"><code>GetGrowthLimitHitCount</code></a>.</td>
+    <td>Times the chain-growth limit refused a new block under the mutex; read by
+      <a href="getchaingrowthrefusalcount.html"><code>GetChainGrowthRefusalCount</code></a>.</td>
   </tr>
   <tr>
     <td><code>static inline std::atomic&lt;size_t&gt; nextInstanceId{1};</code> <span class="badge">private static</span></td>
@@ -295,27 +295,27 @@
   <tr>
     <td><code>size_t blockCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
-    <td>Live blocks, the number the block growth limit is compared against. Mutex-guarded, never exposed directly.</td>
+    <td>Live blocks, the number the chain-growth limit is compared against. Mutex-guarded, never exposed directly.</td>
   </tr>
   <tr>
-    <td><code>size_t numBlocksLimit;</code> <span class="badge">private</span></td>
-    <td><code>the numBlocksLimit argument</code></td>
-    <td>The block growth limit.</td>
+    <td><code>size_t maxBlocks;</code> <span class="badge">private</span></td>
+    <td><code>the inMaxBlocks argument</code></td>
+    <td>The chain-growth limit.</td>
   </tr>
   <tr>
     <td><code>std::atomic&lt;size_t&gt; growCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. Blocks created; read by <a href="getgrowcount.html"><code>GetGrowCount</code></a>.</td>
+    <td>Blocks created; read by <a href="getgrowcount.html"><code>GetGrowCount</code></a>.</td>
   </tr>
   <tr>
     <td><code>std::atomic&lt;size_t&gt; retireCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. Blocks recycled; read by <a href="getretirecount.html"><code>GetRetireCount</code></a>.</td>
+    <td>Blocks recycled; read by <a href="getretirecount.html"><code>GetRetireCount</code></a>.</td>
   </tr>
   <tr>
     <td><code>std::atomic&lt;size_t&gt; blockedCount;</code> <span class="badge">private</span></td>
     <td><code>0 (constructor)</code></td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. Pops that met an unpublished slot; read by <a href="getblockedcount.html"><code>GetBlockedCount</code></a>.</td>
+    <td>Pops that met an unpublished slot; read by <a href="getblockedcount.html"><code>GetBlockedCount</code></a>.</td>
   </tr>
 </table>
 
@@ -333,8 +333,8 @@
   <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
   <tr>
     <td><a href="constructors.html"><code>RingBuffer</code></a></td>
-    <td class="sig">RingBuffer(const RingBuffer&amp;) = delete<br>explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept</td>
-    <td>Allocates nothing for elements; reserves the hazard array and captures the current allocator. Not copyable. The default construction carries no block growth limit.</td>
+    <td class="sig">RingBuffer(const RingBuffer&amp;) = delete<br>explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcept</td>
+    <td>Allocates nothing for elements; reserves the hazard array and captures the current allocator. Not copyable.</td>
   </tr>
   <tr>
     <td><a href="destructor.html"><code>~RingBuffer</code></a></td>
@@ -364,22 +364,22 @@
   <tr>
     <td><a href="getgrowcount.html"><code>GetGrowCount</code></a></td>
     <td class="sig">[[nodiscard]] size_t GetGrowCount() const noexcept</td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. Blocks ever created, for a diagnostic of how often the chain turned over.</td>
+    <td>Blocks ever created, for a diagnostic of how often the chain turned over.</td>
   </tr>
   <tr>
     <td><a href="getretirecount.html"><code>GetRetireCount</code></a></td>
     <td class="sig">[[nodiscard]] size_t GetRetireCount() const noexcept</td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. Blocks recycled; with the grow count it is the live-block count the limit allows.</td>
+    <td>Blocks recycled; with the grow count it is the live-block count the limit allows.</td>
   </tr>
   <tr>
-    <td><a href="getgrowthlimithitcount.html"><code>GetGrowthLimitHitCount</code></a></td>
-    <td class="sig">[[nodiscard]] size_t GetGrowthLimitHitCount() const noexcept</td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. How often the block growth limit refused a new block; separates a queue that refused work from one that was merely slow.</td>
+    <td><a href="getchaingrowthrefusalcount.html"><code>GetChainGrowthRefusalCount</code></a></td>
+    <td class="sig">[[nodiscard]] size_t GetChainGrowthRefusalCount() const noexcept</td>
+    <td>How often the chain-growth limit refused a new block; separates a queue that refused work from one that was merely slow.</td>
   </tr>
   <tr>
     <td><a href="getblockedcount.html"><code>GetBlockedCount</code></a></td>
     <td class="sig">[[nodiscard]] size_t GetBlockedCount() const noexcept</td>
-    <td>Test builds only &mdash; declared under <code>TEST_ENABLED</code>. How many pops met an in-flight slot &mdash; the visible cost of the FIFO boundary.</td>
+    <td>How many pops met an in-flight slot &mdash; the visible cost of the FIFO boundary.</td>
   </tr>
   <tr>
     <td><a href="allocateblock.html"><code>AllocateBlock</code></a> <span class="badge">private</span></td>
@@ -389,7 +389,7 @@
   <tr>
     <td><a href="acquireblock.html"><code>AcquireBlock</code></a> <span class="badge">private</span></td>
     <td class="sig">[[nodiscard]] Block* AcquireBlock(Block* inFullBlock) noexcept</td>
-    <td>The only growth path and the only lock a producer can take; enforces the block growth limit.</td>
+    <td>The only growth path and the only lock a producer can take; enforces the chain-growth limit.</td>
   </tr>
   <tr>
     <td><a href="acquireproducertoken.html"><code>AcquireProducerToken</code></a> <span class="badge">private</span></td>

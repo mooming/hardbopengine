@@ -115,7 +115,7 @@
 <p><code>true</code> when the block was freed and <code>false</code> when the retirement was refused because a producer still
 reaches into it or its drain state moved under the lock. A refused block stays linked in the chain and is offered again on the
 consumer's next pass. Whether the block was freed is also visible as
-<a href="getretirecount.html"><code>GetRetireCount</code></a> and as the live-block count the block growth limit enforces.</p>
+<a href="getretirecount.html"><code>GetRetireCount</code></a> and as the live-block count the chain-growth limit enforces.</p>
 
 <h2 id="example">Examples</h2>
 

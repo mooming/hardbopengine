@@ -56,7 +56,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::RingBuffer</span>
   <span class="tag">Engine/Container/RingBuffer.h</span>
-  extend the chain under the management mutex, or report the block growth limit reached
+  extend the chain under the management mutex, or report the chain-growth limit reached
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -72,8 +72,8 @@
 </p>
 
 <p>
-  The limit is tested before the mutex is taken: a producer that arrives at <code>numBlocksLimit</code> live blocks answers null
-  without ever contending the lock, and without counting a <a href="getgrowthlimithitcount.html">growth-limit hit</a> &mdash; the count
+  The limit is tested before the mutex is taken: a producer that arrives at <code>maxBlocks</code> live blocks answers null
+  without ever contending the lock, and without counting a <a href="getchaingrowthrefusalcount.html">chain-growth refusal</a> &mdash; the count
   belongs to the authoritative answer, so a stale-high read can cost a producer its attempt but never the queue's account of
   what the limit really refused. The count is checked again under the mutex, because another producer may have grown the chain
   while this thread waited for it. The pre-check is what keeps a producer
@@ -83,7 +83,7 @@
 
 <p>
   Under the management mutex it re-reads the caller's block, so a thread that arrived a moment late reuses the block the winner
-  created instead of building a duplicate. It then applies the block growth limit: <code>numBlocksLimit</code> live blocks, and no more. A new
+  created instead of building a duplicate. It then applies the chain-growth limit: <code>maxBlocks</code> live blocks, and no more. A new
   block is linked by one release compare-and-swap from null into the full block's <code>next</code>, and <code>tail</code> is
   advanced by compare-and-swap so that a thread whose block lost the race still ends up pointing at the block that won.
 </p>
@@ -112,10 +112,8 @@
 
 <h2 id="return">Return value</h2>
 
-<p>A block that is linked into the chain and safe to claim a slot from, or <code>nullptr</code> when the block growth limit is reached or
-the allocator refused &mdash; both refusals count one in
-<a href="getgrowthlimithitcount.html"><code>GetGrowthLimitHitCount</code></a>. The caller reports those two cases the same
-way it reports a refused push.</p>
+<p>A block that is linked into the chain and safe to claim a slot from, or <code>nullptr</code> when the chain-growth limit is reached or
+the allocator refused. The caller reports those two cases the same way it reports a refused push.</p>
 
 <h2 id="example">Examples</h2>
 

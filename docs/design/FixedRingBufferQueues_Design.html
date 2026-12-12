@@ -88,7 +88,7 @@
   <tr><td>Slot lifetime</td><td>blocks allocated and recycled</td><td>static array, slots never die</td></tr>
   <tr><td>Reclamation</td><td>hazard declaration + refuse-and-retry retirement</td><td><strong>none at all</strong></td></tr>
   <tr><td>ABA expressible?</td><td>yes, block pointer identity</td><td><strong>no</strong> &mdash; index <em>h</em> belongs to one claim forever</td></tr>
-  <tr><td>Capacity</td><td>grows to a block growth limit</td><td>fixed at compile time, refuses when full</td></tr>
+  <tr><td>Capacity</td><td>grows to a chain-growth limit</td><td>fixed at compile time, refuses when full</td></tr>
   <tr><td>New problem introduced</td><td>owning memory</td><td>an emptiness test the consumer must answer exactly</td></tr>
 </table>
 
@@ -546,7 +546,7 @@ released by consumer &#8658;  readyIndex := L + Capacity   (which is "free for l
 
 <ul>
   <li><strong>A real inner loop.</strong> A cell that performs one operation reports 0.01&nbsp;ns and looks fast.</li>
-  <li><strong>A fresh queue per round.</strong> A queue shared across rounds carries its block growth limit into the next measurement.</li>
+  <li><strong>A fresh queue per round.</strong> A queue shared across rounds carries its chain-growth limit into the next measurement.</li>
   <li><strong>A timed region that covers the consumers.</strong> Timing only the producers lets a starved consumer report 19.6&nbsp;ns.</li>
   <li><strong>No static state in a cell.</strong> A static cursor is reused by the next cell, and the two cells then share a result.</li>
   <li><strong>A cell that finishes.</strong> Every wait in a cell has a deadline, so a broken container cannot hang a suite.</li>

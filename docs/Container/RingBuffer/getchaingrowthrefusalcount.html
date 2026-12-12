@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RingBuffer::GetGrowthLimitHitCount — Container module — HardBop Engine API reference</title>
+<title>RingBuffer::GetChainGrowthRefusalCount — Container module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
 </head>
 <body>
@@ -49,26 +49,24 @@
 <p class="breadcrumb">
   <a href="../../index.html">Module Index</a> /
   <a href="../index.html">Container</a> /
-  <a href="index.html">RingBuffer</a> / GetGrowthLimitHitCount
+  <a href="index.html">RingBuffer</a> / GetChainGrowthRefusalCount
 </p>
 
-<h1><span class="fn">GetGrowthLimitHitCount</span></h1>
+<h1><span class="fn">GetChainGrowthRefusalCount</span></h1>
 <p class="subtitle">
   <span class="tag">member of hbe::RingBuffer</span>
   <span class="tag">Engine/Container/RingBuffer.h</span>
-  report how often the block growth limit refused a new block
+  report how often the chain-growth limit refused a new block
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>[[nodiscard]] size_t GetGrowthLimitHitCount() const noexcept</code></pre>
-
-<p class="note">Test builds only &mdash; the counter is declared under <code>TEST_ENABLED</code>, so production carries neither the member nor this reader.</p>
+<pre><code>[[nodiscard]] size_t GetChainGrowthRefusalCount() const noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
-  The constructor's <code>numBlocksLimit</code> is the block growth limit: a producer that needs a new block when the queue
+  The constructor's <code>inMaxBlocks</code> is the chain-growth limit: a producer that needs a new block when the queue
   already holds that many is refused rather than allowed to grow without bound. Every refusal the queue enforces under the
   mutex counts one here, so this counter separates
   two things a caller cannot otherwise tell apart &mdash; a queue that was <em>refusing</em> work and a queue that was merely
@@ -78,13 +76,10 @@
 
 <p>
   The counter is a relaxed atomic written under the management mutex, so reading it never synchronises with anything and a
-  reader can see a value that is briefly stale. Two refusals count here, both authoritative and both taken under the mutex:
-  the limit's, when <code>blockCount</code> has reached <code>numBlocksLimit</code>, and the allocator's, when a new block cannot be
-  allocated at all. The pre-lock test refuses without counting, so the number reports the times the limit was truly the reason
-  and not the times a stale-high read guessed at capacity. A run of refusals while the consumer keeps draining says producers
-  are pressing past the pre-check, and the retirement handover, not the workload, is what is holding the chain at its cap. In a
-  queue built with <code>UnlimitedBlockCount</code> the limit can never be the reason, so this counter is the allocator's tally and
-  <a href="getgrowcount.html"><code>GetGrowCount</code></a> is the only witness of memory pressure.
+  reader can see a value that is briefly stale. Only the authoritative under-lock refusal is counted: the pre-lock test
+  refuses without counting, so the number reports the times the limit was truly the reason and not the times a stale-high
+  read guessed at capacity. A run of refusals while the consumer keeps draining says producers are pressing past the
+  pre-check, and the retirement handover, not the workload, is what is holding the chain at its cap.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -104,7 +99,7 @@
 <p class="note">Illustrative &mdash; the real call sites are the diagnostic testlets in
 <code>Engine/Container/RingBuffer.cpp</code>, which print every counter of a queue when a round fails to finish.</p>
 
-<pre><code><span class="kw">if</span> (queue.<span class="fn">GetGrowthLimitHitCount</span>() != 0 &amp;&amp; queue.<span class="fn">GetGrowCount</span>() &gt; queue.<span class="fn">GetRetireCount</span>())
+<pre><code><span class="kw">if</span> (queue.<span class="fn">GetChainGrowthRefusalCount</span>() != 0 &amp;&amp; queue.<span class="fn">GetGrowCount</span>() &gt; queue.<span class="fn">GetRetireCount</span>())
 {
         <span class="fn">log</span>(<span class="st">"chain is at its cap with blocks still awaiting their retirement"</span>);
 }</code></pre>

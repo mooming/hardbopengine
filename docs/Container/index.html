@@ -484,7 +484,7 @@
   calling that state empty loses an element that is already committed and stepping over it breaks FIFO.
   <a href="RingBuffer/isempty.html"><code>IsEmpty</code></a> decides from the block's ring and the successor pointer instead of
   from those two counters, which makes it the weaker test, and its page says exactly which state it cannot see.
-  And growth is capped by a block growth limit set at construction, so a queue nobody is draining reports
+  And growth is capped by a chain-growth limit set at construction, so a queue nobody is draining reports
   <code>EPushResult::Full</code> instead of growing without bound — which is also why block recycling and
   <a href="RingBuffer/retireblock.html">the hazard slots</a> exist at all.
 </p>

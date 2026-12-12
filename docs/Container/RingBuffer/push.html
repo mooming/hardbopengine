@@ -110,10 +110,8 @@
 <table>
   <tr><th>Value</th><th>When it comes back</th></tr>
   <tr><td><code>EPushResult::Pushed</code></td><td>The copy is in the block's ring and visible to the consumer.</td></tr>
-  <tr><td><code>EPushResult::Full</code></td><td>The chain already holds <code>numBlocksLimit</code> live blocks, so growing would
-      exceed the block growth limit &mdash; or, in a queue built without one, because the allocator could not
-      supply a block, in which case only freed memory helps the retry. Nothing was written. Retry later, after the consumer has
-      drained and recycled a block. This answer also
+  <tr><td><code>EPushResult::Full</code></td><td>The chain already holds <code>maxBlocks</code> live blocks, so growing would
+      exceed the chain-growth limit. Nothing was written. Retry later, after the consumer has drained and recycled a block. This answer also
       covers the one case the design forbids rather than handles &mdash; the ring answering <code>Full</code> to a reservation the
       chain had already won, which means one lap is not being enforced; it asserts in a non-release build and is reported as
       <code>Full</code> rather than silently retried.</td></tr>
