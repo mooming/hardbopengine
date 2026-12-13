@@ -9,8 +9,8 @@
 
 namespace hbe
 {
-template <typename TNumber>
 /// API reference: docs/Math/OBB/index.html
+template <typename TNumber>
 class OBB final
 {
 	using TVec3 = Vector3<TNumber>;

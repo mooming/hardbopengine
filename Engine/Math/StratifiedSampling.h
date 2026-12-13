@@ -9,8 +9,8 @@
 
 namespace hbe
 {
-template <typename TReal = double, typename TInteger = uint32_t>
 /// API reference: docs/Math/StratifiedSampling/index.html
+template <typename TReal = double, typename TInteger = uint32_t>
 class StratifiedSampling final
 {
 public:

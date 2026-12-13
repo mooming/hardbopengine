@@ -7,8 +7,8 @@
 
 namespace hbe
 {
-template <typename TNumber>
 /// API reference: docs/Math/Vector2/index.html
+template <typename TNumber>
 class Vector2 final
 {
 	using This = Vector2;

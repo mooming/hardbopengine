@@ -13,8 +13,8 @@
 
 namespace hbe
 {
-template <typename TNumber>
 /// API reference: docs/Math/Transform/index.html
+template <typename TNumber>
 class Transform final
 {
 public:

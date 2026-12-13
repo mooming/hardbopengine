@@ -11,8 +11,8 @@
 
 namespace hbe
 {
-template <typename TInput = double, typename TOutput = double, typename TReal = double, typename TInteger = uint32_t>
 /// API reference: docs/Math/ImportanceResampling/index.html
+template <typename TInput = double, typename TOutput = double, typename TReal = double, typename TInteger = uint32_t>
 class ImportanceResampling final
 {
 public:
@@ -26,7 +26,8 @@ private:
 	hbe::HVector<TReal> normalizedWeights;
 
 public:
-	ImportanceResampling() noexcept : totalWeight(0)
+	ImportanceResampling() noexcept
+		: totalWeight(0)
 	{
 	}
 

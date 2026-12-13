@@ -131,7 +131,8 @@ scheduled for deletion.
 | Quoted code equals the source | `quoted_blocks.py docs/<M>` | exit 0 — every block captioned with a file and a symbol is a contiguous run of that symbol's lines; each `STALE` line names page, symbol and diff |
 
 Only then add the header's one pointer line — `/// API reference: docs/<Module>/<Class>/index.html`
-immediately above the declaration — and give that class its row in `docs/<Module>/index.html`. The pointer
+immediately above the declaration, above its `template` header when the class is templated — and give
+that class its row in `docs/<Module>/index.html`. The pointer
 is the claim that the page is complete; a checker rejects a documented entry whose header does not carry
 it, and rejects a pointer that names a different entry or resolves nowhere.
 

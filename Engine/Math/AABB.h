@@ -13,8 +13,8 @@
 
 namespace hbe
 {
-template <typename TVec>
 /// API reference: docs/Math/AABB/index.html
+template <typename TVec>
 class AABB final
 {
 	using This = AABB;

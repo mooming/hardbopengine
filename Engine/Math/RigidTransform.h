@@ -12,8 +12,8 @@
 
 namespace hbe
 {
-template <typename TNumber = float, int PaddingSize = 8>
 /// API reference: docs/Math/RigidTransform/index.html
+template <typename TNumber = float, int PaddingSize = 8>
 class RigidTransform final
 {
 	using This = RigidTransform;

@@ -24,8 +24,8 @@ struct TestletDispatch
 	void (*relocate)(void* source, void* destination) noexcept;
 };
 
-template <size_t TClosureBytes = 48>
 /// API reference: docs/Test/Testlet/index.html
+template <size_t TClosureBytes = 48>
 class Testlet final
 {
 public:

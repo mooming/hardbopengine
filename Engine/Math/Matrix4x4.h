@@ -14,8 +14,8 @@
 
 namespace hbe
 {
-template <typename TNumber>
 /// API reference: docs/Math/Matrix4x4/index.html
+template <typename TNumber>
 class Matrix4x4 final
 {
 	using This = Matrix4x4;

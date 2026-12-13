@@ -13,8 +13,8 @@
 
 namespace hbe
 {
-template <typename TNumber>
 /// API reference: docs/Math/Quaternion/index.html
+template <typename TNumber>
 class Quaternion final
 {
 	using This = Quaternion;
