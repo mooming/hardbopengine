@@ -70,3 +70,7 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
       size_t as the limit; allocation-failure refusals now count; a testlet proves unlimited growth never refuses where a
       limited one does; the constant's member-order waiver recorded in the design document; EngineTest 68/68 x3, build gate
       PASS 12/12, staged lint and doc gates 0; push and PR body text handed to the owner
+- [x] Make the unlimited mode the constructor's default (feat(container), 44e33e6): inMaxBlocks defaults to the private
+      UnlimitedBlockCount sentinel shared with the tag constructor's delegation; a testlet proves a default queue passes the old
+      64-block bound (300 values, 4-slot blocks, FIFO intact); constructors page, class page and design row 5 carry the new
+      default; EngineTest 68/68 x3, build gate PASS 12/12, staged gates 0; push awaits the owner's approval
