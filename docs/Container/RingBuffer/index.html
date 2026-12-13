@@ -343,7 +343,7 @@
   <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
   <tr>
     <td><a href="constructors.html"><code>RingBuffer</code></a></td>
-    <td class="sig">RingBuffer(const RingBuffer&amp;) = delete<br>explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcept<br>explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept</td>
+    <td class="sig">RingBuffer(const RingBuffer&amp;) = delete<br>explicit RingBuffer(size_t inMaxBlocks = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept<br>explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept</td>
     <td>Allocates nothing for elements; reserves the hazard array and captures the current allocator. Not copyable. The tag overload lifts the chain-growth limit.</td>
   </tr>
   <tr>

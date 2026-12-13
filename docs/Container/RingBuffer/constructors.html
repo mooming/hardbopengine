@@ -63,7 +63,7 @@
 
 <pre><code>RingBuffer(const RingBuffer&amp;) = delete
 
-explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcept
+explicit RingBuffer(size_t inMaxBlocks = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept
 		: blockCount(0)
 		, maxBlocks(inMaxBlocks)
 		, chainRoot(nullptr)
@@ -76,10 +76,10 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
 		, growCount(0)
 		, retireCount(0)
 		, blockedCount(0)
-		, chainGrowthRefusalCount(0)</code></pre>
+		, chainGrowthRefusalCount(0)
 
-<pre><code>explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept
-		: RingBuffer(static_cast&lt;size_t&gt;(-1), inMaxProducers)</code></pre>
+explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept
+		: RingBuffer(UnlimitedBlockCount, inMaxProducers)</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -112,6 +112,14 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
   read alongside <a href="getgrowcount.html"><code>GetGrowCount</code></a>.
 </p>
 
+<p>
+  The default is that same unbounded mode: <code>inMaxBlocks</code> defaults to <code>UnlimitedBlockCount</code>, the private name
+  for the largest <code>size_t</code>, so a queue built with no arguments never refuses a push because of a limit and memory is the
+  only bound. A caller that wants the safety of a hard ceiling states the count; a caller that wants to state the intent rather
+  than leave it implicit passes <code>UnlimitedBlocks</code>. The bounded and unbounded forms share every other behaviour, including
+  the producer-slot guard and the allocation-failure tally.
+</p>
+
 <h2 id="parameters">Parameters</h2>
 
 <table>
@@ -121,7 +129,8 @@ explicit RingBuffer(size_t inMaxBlocks = 64, size_t inMaxProducers = 64) noexcep
     <td>The chain-growth limit: how many blocks may be live at once. Live capacity is therefore <code>inMaxBlocks &times; BlockCapacity</code>
       elements, where <code>BlockCapacity</code> is <code>U::GetCapacity()</code>, the width of the ring each block is built from.
       A drained block still counts against the limit until the consumer advances past it, so a producer that fills the queue with no
-      consumer running stops at exactly this many slots.</td>
+      consumer running stops at exactly this many slots. The default, <code>UnlimitedBlockCount</code>, is no bound at all: the chain
+      grows for as long as the allocator answers, and only a failed allocation can refuse a push.</td>
   </tr>
   <tr>
     <td><code>UnlimitedBlocksTag</code></td>
@@ -148,7 +157,10 @@ this way; the tag one changes only <code>maxBlocks</code>.</p>
 <pre><code><span class="cm">// One million elements of in-flight work, no single producer thread beyond sixty-four.</span>
 <span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt; queue(<span class="nu">977</span>, <span class="nu">64</span>);</code></pre>
 
-<pre><code><span class="cm">// A staging queue that must never turn work away; memory is the only bound.</span>
+<pre><code><span class="cm">// A queue built with no arguments grows without a limit; memory is the only bound.</span>
+<span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt; queue;</code></pre>
+
+<pre><code><span class="cm">// A staging queue that must never turn work away; the tag states the intent.</span>
 <span class="kw">using</span> <span class="ty">Queue</span> = <span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt;;
 <span class="ty">Queue</span> queue(<span class="ty">Queue</span>::UnlimitedBlocks, <span class="nu">64</span>);</code></pre>
 <footer class="prevnext">
