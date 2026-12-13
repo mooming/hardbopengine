@@ -225,7 +225,7 @@ check-file` and `docs_methods.py` for the renamed class's page set.
 - [x] lifetime guard chosen: per-producer hazard slots (§2.5)
 - [ ] producer token registry sized, and the hazard array laid out one line per slot
 - [ ] retire path: mark dead → scan → free or defer-and-retry
-- [ ] fuse cap chosen (a `Full` result past it, as a safety valve rather than a capacity plan)
+- [ ] growth limit chosen (a `Full` result past it, as a safety valve rather than a capacity plan)
 - [ ] rename approved (`AtomicRingQueue…`, files + docs folder follow)
 - [ ] `Blocked` as a `Pop` outcome approved, or spin chosen instead
 - [ ] header: block layout, tag protocol, ordering as §5

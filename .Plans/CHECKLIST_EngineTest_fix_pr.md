@@ -10,11 +10,11 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
 - [x] Build EngineTest (Dev) from a vcvars prompt via build.bat — 159/159, exit 0
 - [x] Run EngineTest, capture full log (build/EngineTest-Dev-run1.log)
 - [x] Triage every error/failure; fix; re-run until exit 0
-      - One failing collection: RingBufferTest TC8.A (stalled at 1992/8000, fuse jammed)
+      - One failing collection: RingBufferTest TC8.A (stalled at 1992/8000, limit jammed)
       - ASan repro (build/repro) proved the failure class: producers burning the shared
-        refusal budget while fuse-spinning, release-store hazard clears never joining the
+        refusal budget while spinning at the limit, release-store hazard clears never joining the
         retirement scan's total order, and a stale chainRoot naming freed memory
-      - Fixes: lock-free fuse pre-check, seq_cst hazard clear, chainRoot cleared on root
+      - Fixes: lock-free limit pre-check, seq_cst hazard clear, chainRoot cleared on root
         retirement, TC8 producers exit on the consumer's stall flag
       - EngineTest Dev: exit 0, 68/68 collections, 435/435 testlets — three consecutive runs
 - [x] Commit fixes (atomic, message per house style) — seven commits, 7adb74b..00529bf
@@ -46,7 +46,7 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
 - [x] Name the CPUID constants as file-scope `constexpr` values (ISA-defined, identical on every
       hardware that runs Windows; the TSC rate itself is read at runtime, never hardcoded); re-prove the
       rate with a third independent path (direct RDTSC: 2,918,404,223 Hz against CPUID's 2,918,400,000)
-- [x] Root-cause the tight-fuse test's 2-of-3 flake: `sleep_for(2us)` is one 15.4 ms timer quantum when
+- [x] Root-cause the tight-limit test's 2-of-3 flake: `sleep_for(2us)` is one 15.4 ms timer quantum when
       the raised resolution does not hold (Windows 11 coalesces it by power state), so the 8 s deadline
       fired on slow but healthy progress; both sparse-chain testlets now pace with a CPU-bound spin and
       stall only on two seconds of zero delivery progress
@@ -59,3 +59,18 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
       answers the fail-open zero charge; full gate re-run green; replies posted in both threads
 - [x] Remove the WSL build's foreign artifacts from the Windows build tree (the Linux ELF and .a
       libraries that made the gate read "binary not built")
+- [x] Regroup the branch's thirty-one commits into three, one per subsystem, tree byte-identical to the
+      fully reviewed pre-regroup state (backup: backup/pre-regroup-pr28-3commits); verify and force-push
+      so PR #28 carries the address round; reset the stale local master's two superseded drafts to
+      origin/master (backup: backup/master-drafts-2026-11-20); delete the stray vc140.pdb
+- [x] Rename the old cap vocabulary to chain-growth refusal (refactor(container), b27bb35): the counter, getter, page
+      (the page is now getgrowthlimithitcount.html), test titles, log strings, EPushResult page, module
+      index and both design documents; no behaviour change
+- [x] Add the UnlimitedBlocks tag constructor (feat(container), a09854b): public tag constant delegates with the largest
+      size_t as the limit; allocation-failure refusals now count; a testlet proves unlimited growth never refuses where a
+      limited one does; the constant's member-order waiver recorded in the design document; EngineTest 68/68 x3, build gate
+      PASS 12/12, staged lint and doc gates 0; push and PR body text handed to the owner
+- [x] Make the unlimited mode the constructor's default (feat(container), 44e33e6): inMaxBlocks defaults to the private
+      UnlimitedBlockCount sentinel shared with the tag constructor's delegation; a testlet proves a default queue passes the old
+      64-block bound (300 values, 4-slot blocks, FIFO intact); constructors page, class page and design row 5 carry the new
+      default; EngineTest 68/68 x3, build gate PASS 12/12, staged gates 0; push awaits the owner's approval

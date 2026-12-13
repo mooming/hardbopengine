@@ -72,10 +72,11 @@
 </p>
 
 <p>
-  It is called from three places with three different guarantees &mdash; <a href="retireblock.html"><code>RetireBlock</code></a>
-  after the slot scan has cleared, <a href="retrydeferredblocks.html"><code>RetryDeferredBlocks</code></a> for a deferred block
-  that is no longer declared by anyone, and <a href="destroyall.html"><code>DestroyAll</code></a> during teardown where no
-  producer remains &mdash; and from all three with the management mutex held or the queue single-threaded.
+  It is called from four places with two different guarantees &mdash; the two compare-and-swap losers in
+  <a href="acquireblock.html"><code>AcquireBlock</code></a> free the block they just allocated when another thread wins the
+  race to install it, a block that was never published; <a href="retireblock.html"><code>RetireBlock</code></a> frees after
+  the slot scan and the drain re-read have both held; and <a href="destroyall.html"><code>DestroyAll</code></a> during
+  teardown where no producer remains &mdash; and from all of them with the management mutex held or the queue single-threaded.
 </p>
 
 <h2 id="parameters">Parameters</h2>
