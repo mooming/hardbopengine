@@ -36,9 +36,9 @@ concept CFixedRing = std::same_as<T, typename U::ValueType> && std::default_init
 						 { ring.GetSlotVersion() } -> std::same_as<std::size_t>;
 					 } && (U::GetCapacity() > 1) && ((U::GetCapacity() & (U::GetCapacity() - 1)) == 0);
 
+/// API reference: docs/Container/RingBuffer/index.html
 template <typename T, typename U, class TAllocator = DefaultAllocator<T>>
 	requires CFixedRing<T, U>
-/// API reference: docs/Container/RingBuffer/index.html
 class RingBuffer final
 {
 private:

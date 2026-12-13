@@ -14,8 +14,8 @@
 
 namespace hbe
 {
-template <class TCh = char, class TAlloc = DefaultAllocator<TCh>>
 /// API reference: docs/String/StringBuilder/index.html
+template <class TCh = char, class TAlloc = DefaultAllocator<TCh>>
 class StringBuilder final
 {
 public:

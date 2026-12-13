@@ -175,7 +175,7 @@ To maintain high code quality and consistency, please adhere to the following gu
     | A10 | before `return`, unless the return is the only statement in its scope | exactly one |
     | A11 | after the `}` of a nested block, before the next statement | exactly one |
     | A12 | between two definition blocks at namespace scope | exactly one |
-    | A13 | between a doc comment or an `/// API reference:` pointer and its declaration | none |
+    | A13 | between a doc comment or an `/// API reference:` pointer and the construct under it — a `template` header or the declaration | none |
     | A14 | before a trailing `#ifdef TEST_ENABLED` region | exactly one |
     | A15 | inside a parenthesized continuation — a constructor initializer list, an attribute argument list | none |
     | A16 | anywhere else | two or more consecutive blanks are forbidden |
@@ -318,15 +318,22 @@ To maintain high code quality and consistency, please adhere to the following gu
   proof, and `docs/index.html` must reach every module page for the site to count as a reference.
 - **Exemptions, and this list is exhaustive.**
     - **An API reference pointer is an address, not prose.** Every documented entry carries exactly
-      one `///` line naming its own page, immediately above the declaration:
+      one `///` line naming its own page, immediately above the declaration — and, when the
+      declaration is templated, immediately above its `template` header, so nothing ever sits
+      between a template header and the declaration it belongs to:
         ```cpp
         /// API reference: docs/Core/ScopedTime/index.html
         class ScopedTime final
+
+        /// API reference: docs/Math/Vector2/index.html
+        template <typename TNumber>
+        class Vector2 final
         ```
       The reader of a header gets the way to the contract without the header owning a copy of it, and
       unlike a `@brief` sentence the line can be checked in both directions: `comments.py` refuses a
       pointer whose path does not resolve, whose module is not the file's own, whose entry the file
-      does not declare, or which sits on anything other than its own declaration; `docs_coverage.py`
+      does not declare, which sits between a `template` header and its declaration, or which sits on
+      anything other than its own declaration; `docs_coverage.py`
       refuses a page whose header carries no address. The form is exact — one line, that prefix, that
       path shape — because a line free to grow a sentence is a `@brief` comment that escaped the ban.
       An entry without a page has no pointer: the address would lead nowhere, and its prose has not

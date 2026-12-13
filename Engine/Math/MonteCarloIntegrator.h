@@ -10,8 +10,8 @@
 
 namespace hbe
 {
-template <typename TInput = double, typename TOutput = double, typename TReal = double, typename TInteger = uint32_t>
 /// API reference: docs/Math/MonteCarloIntegrator/index.html
+template <typename TInput = double, typename TOutput = double, typename TReal = double, typename TInteger = uint32_t>
 class MonteCarloIntegrator final
 {
 public:

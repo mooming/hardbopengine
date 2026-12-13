@@ -71,6 +71,7 @@ ENTRY_ALIAS = re.compile(r'^\s*using\s+([A-Za-z_]\w*)\s*=')
 ENTRY_DEFINE = re.compile(r'^#\s*define\s+([A-Za-z_]\w*)\b')
 CONCEPT_DECL = re.compile(r'^\s*concept\s+([A-Za-z_]\w*)')
 TEMPLATE_LINE = re.compile(r'^\s*template\s*<')
+REQUIRES_LINE = re.compile(r'^\s*requires\b')
 
 EXEMPT_FILES = ('Engine/CodingStandards.cpp',)
 
@@ -328,17 +329,25 @@ def entry_names(text):
 
 
 def declaration_below(lines, lineno):
-    """The name declared after line `lineno`, skipping blank lines, comments and `template` headers.
+    """The name declared after line `lineno`, skipping blank lines, comments and template headers.
 
-    A doc comment sits above the `template` line as often as above the class, and the standard's own
-    exemplars put the brief on the template header for `ScopedLock`. Skipping the template lines is what
-    lets one rule cover both spellings without letting a pointer drift onto an unrelated member.
+    A pointer on a templated entry sits above the `template` header by rule, so the header — which can
+    span several lines — and its `requires` clauses stand between the pointer and the name it
+    documents. Skipping them is what lets one rule cover the templated and non-templated spellings
+    without letting a pointer drift onto an unrelated member.
     """
+    in_header = False
     for index in range(lineno, min(lineno + 12, len(lines))):
         stripped = lines[index].strip()
         if not stripped or stripped.startswith('//') or stripped.startswith('/*') or stripped.startswith('*'):
             continue
+        if in_header:
+            in_header = not stripped.endswith('>')
+            continue
         if TEMPLATE_LINE.match(lines[index]):
+            in_header = not stripped.endswith('>')
+            continue
+        if REQUIRES_LINE.match(lines[index]):
             continue
         found = CONCEPT_DECL.match(lines[index])
         if found:
@@ -352,14 +361,38 @@ def declaration_below(lines, lineno):
     return ('none', '')
 
 
+def template_header_above(lines, lineno):
+    """Whether a `template` header sits between the line above `lineno` and the construct above it.
+
+    The pointer belongs above the template header, never between the header and its declaration. A
+    header can span several lines and carry `requires` clauses, so the walk climbs over every line
+    that does not end a construct of its own — a statement's `;`, a body's `{`, a block's `}` — and
+    reports the header when one is reached. The prior entity's `};`, a namespace's `{` or the top of
+    the file ends the climb and leaves the pointer where it stands.
+    """
+    for index in range(lineno - 2, -1, -1):
+        stripped = lines[index].strip()
+        if not stripped:
+            continue
+        if TEMPLATE_LINE.match(lines[index]):
+            return True
+        if stripped.endswith((';', '{', '}')):
+            return False
+    return False
+
+
 def pointer_violation(path, target, lines, lineno, names):
     """None when the pointer line is admissible, else the category and what to do about it.
 
-    Four things are checked, cheapest first, and each answers a question a prose brief could not: is the
+    Five things are checked, cheapest first, and each answers a question a prose brief could not: is the
     line shaped like a pointer, does the file it names exist, is it the module this header belongs to,
-    and does the entry it names sit immediately below the line. The last one is what stops the pointer
-    becoming a decorative comment on the wrong declaration.
+    does the entry it names sit immediately below the line, and does a template header sit between the
+    line and the construct above it. The last two are what stop the pointer becoming a decorative
+    comment on the wrong declaration, or a wedge driven between a template header and its declaration.
     """
+    if template_header_above(lines, lineno):
+        return ('POINTER-POSITION', 'sits between a template header and its declaration, where the standard '
+                                    'allows nothing; the pointer belongs immediately above the template header')
     shape = POINTER_SHAPE.match(target)
     if shape is None:
         anchor = POINTER_ANCHOR.match(target)
@@ -780,6 +813,22 @@ SELFTEST_CASES.append(('api reference pointer on a member is reported', POINTER_
                        '\n'.join(['class WorkItem final', '{', 'public:',
                                   '\t/// API reference: docs/Core/WorkItem/index.html',
                                   '\tvoid Run() {}', '};', '']), [4]))
+SELFTEST_CASES.append(('api reference pointer between a template header and its declaration is reported',
+                       POINTER_WORKITEM,
+                       '\n'.join(['template <typename T>',
+                                  '/// API reference: docs/Core/WorkItem/index.html',
+                                  'class WorkItem final', '{', '};', '']), [2]))
+SELFTEST_CASES.append(('api reference pointer above a multi-line template header is exempt', POINTER_WORKITEM,
+                       '\n'.join(['/// API reference: docs/Core/WorkItem/index.html',
+                                  'template <typename T,',
+                                  '\t\tclass TAllocator = DefaultAllocator<T>>',
+                                  'class WorkItem final', '{', '};', '']), []))
+SELFTEST_CASES.append(('api reference pointer above a template header with a requires clause is exempt',
+                       POINTER_WORKITEM,
+                       '\n'.join(['/// API reference: docs/Core/WorkItem/index.html',
+                                  'template <typename T>',
+                                  '\trequires CWorkItem<T>',
+                                  'class WorkItem final', '{', '};', '']), []))
 
 SELFTEST_CASES.append(('a namespace label inside a conditional is still a structural label',
                        'selftest.h',

@@ -15,8 +15,8 @@
 
 namespace hbe
 {
-template <size_t BufferSize = 1024, class TChar = char>
 /// API reference: docs/String/InlineStringBuilder/index.html
+template <size_t BufferSize = 1024, class TChar = char>
 class InlineStringBuilder final
 {
 public:

@@ -9408,3 +9408,18 @@ magic numbers) are listed in `SKILL.md` for manual review, which is honest rathe
 Use the tool as a fast mechanical filter plus build gate; conformance of behaviour still needs
 a reader.
 
+
+## 2026-12-13 21:06 — the pointer goes above the template header
+
+The `/// API reference:` pointer now sits above the `template` header on every templated entry —
+classes, alias templates, templated methods — and nothing ever sits between a template header and
+its declaration. 23 headers moved (all of Math, Testlet, RingBuffer, the String builders, Map,
+HashMap, the two HSTL aliases); 27 were already canonical, 50 now are. `comments.py` enforces the
+rule: `template_header_above` climbs a multi-line template header and its `requires` clauses, and
+`declaration_below` learned both shapes — 3 new self-tests, 23/23. The rule text moved in step:
+`CodingStandards.md`'s exemption block and the A13 row, `AGENTS.md`, and the hb-docs skill.
+clang-format surfaced pre-existing drift in `ImportanceResampling.h` (preamble seam blank, ctor
+initializer wrap), fixed in passing. `cmake-build-debug` configured with
+`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, which closed the gate's last unmeasured layer — member
+layout 23/23 clean, docs coverage 0 missing, sweep backlog 0. Build gate PASS 12/12, EngineTest
+green in all three configurations.
