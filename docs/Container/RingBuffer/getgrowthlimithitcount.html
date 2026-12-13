@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RingBuffer::GetFuseRefusalCount &mdash; Container module — HardBop Engine API reference</title>
+<title>RingBuffer::GetGrowthLimitHitCount — Container module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css">
 </head>
 <body>
@@ -43,36 +43,44 @@
 <p class="breadcrumb">
   <a href="../../index.html">Module Index</a> /
   <a href="../index.html">Container</a> /
-  <a href="index.html">RingBuffer</a> / GetFuseRefusalCount
+  <a href="index.html">RingBuffer</a> / GetGrowthLimitHitCount
 </p>
 
-<h1><span class="fn">GetFuseRefusalCount</span></h1>
+<h1><span class="fn">GetGrowthLimitHitCount</span></h1>
 <p class="subtitle">
   <span class="tag">member of hbe::RingBuffer</span>
   <span class="tag">Engine/Container/RingBuffer.h</span>
-  report how often the block fuse refused growth
+  report how often the block growth limit refused a new block
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>[[nodiscard]] size_t GetFuseRefusalCount() const noexcept</code></pre>
+<pre><code>[[nodiscard]] size_t GetGrowthLimitHitCount() const noexcept</code></pre>
+
+<p class="note">Test builds only &mdash; the counter is declared under <code>TEST_ENABLED</code>, so production carries neither the member nor this reader.</p>
 
 <h2 id="description">Function description</h2>
 
 <p>
-  The constructor's <code>inMaxBlocks</code> is a fuse: a producer that needs a new block when the queue already holds that
-  many is refused rather than allowed to grow without bound. Every such refusal counts one here, so this counter separates
+  The constructor's <code>numBlocksLimit</code> is the block growth limit: a producer that needs a new block when the queue
+  already holds that many is refused rather than allowed to grow without bound. Every refusal the queue enforces under the
+  mutex counts one here, so this counter separates
   two things a caller cannot otherwise tell apart &mdash; a queue that was <em>refusing</em> work and a queue that was merely
   slow to accept it. <a href="push.html"><code>Push</code></a> reports the same event as
   <code>EPushResult::Full</code>, which is the answer a caller acts on; this is the tally a caller reads afterwards.
 </p>
 
 <p>
-  Counters are relaxed atomics written under the management mutex, so reading one never synchronises with anything and a
-  reader can see a value that is briefly stale. Read it together with
-  <a href="getdeferredblockcount.html"><code>GetDeferredBlockCount</code></a>: refusals while blocks sit deferred says the
-  retirement handover, not the workload, is what is holding the chain at its cap.
+  The counter is a relaxed atomic written under the management mutex, so reading it never synchronises with anything and a
+  reader can see a value that is briefly stale. Two refusals count here, both authoritative and both taken under the mutex:
+  the limit's, when <code>blockCount</code> has reached <code>numBlocksLimit</code>, and the allocator's, when a new block cannot be
+  allocated at all. The pre-lock test refuses without counting, so the number reports the times the limit was truly the reason
+  and not the times a stale-high read guessed at capacity. A run of refusals while the consumer keeps draining says producers
+  are pressing past the pre-check, and the retirement handover, not the workload, is what is holding the chain at its cap. In a
+  queue built with <code>UnlimitedBlockCount</code> the limit can never be the reason, so this counter is the allocator's tally and
+  <a href="getgrowcount.html"><code>GetGrowCount</code></a> is the only witness of memory pressure.
 </p>
+
 <h2 id="parameters">Parameters</h2>
 
 <table>
@@ -83,18 +91,17 @@
 <h2 id="return">Return value</h2>
 
 <p>The count as of this call. It never decreases; it counts refusals, not refused elements, so one producer retrying a
- full fuse forty times counts forty.</p>
+ full queue forty times counts forty.</p>
 
 <h2 id="example">Examples</h2>
 
 <p class="note">Illustrative &mdash; the real call sites are the diagnostic testlets in
 <code>Engine/Container/RingBuffer.cpp</code>, which print every counter of a queue when a round fails to finish.</p>
 
-<pre><code><span class="kw">if</span> (queue.<span class="fn">GetFuseRefusalCount</span>() != 0 &amp;&amp; queue.<span class="fn">GetDeferredBlockCount</span>() != 0)
+<pre><code><span class="kw">if</span> (queue.<span class="fn">GetGrowthLimitHitCount</span>() != 0 &amp;&amp; queue.<span class="fn">GetGrowCount</span>() &gt; queue.<span class="fn">GetRetireCount</span>())
 {
-        <span class="fn">log</span>(<span class="st">"chain is at its cap with retired blocks still parked"</span>);
+        <span class="fn">log</span>(<span class="st">"chain is at its cap with blocks still awaiting their retirement"</span>);
 }</code></pre>
-
 <footer class="prevnext">
   <span><a href="index.html">&larr; RingBuffer</a></span>
   <span><a href="index.html#methods">All RingBuffer methods</a></span>

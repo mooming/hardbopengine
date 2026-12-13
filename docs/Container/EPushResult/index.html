@@ -70,7 +70,7 @@
 <p>
   <code>Pushed</code> means the argument was constructed into a slot and is visible to the consumer. <code>Full</code> means
   nothing was constructed and the item is still the caller's: for a fixed ring this is capacity, for the chain it is the
-  <a href="../RingBuffer/getfuserefusalcount.html">block fuse</a> refusing growth, and in both cases the answer invites a retry
+  <a href="../RingBuffer/getgrowthlimithitcount.html">block growth limit</a> refusing a new block, and in both cases the answer invites a retry
   rather than reporting a loss. <code>TooManyProducers</code> is the chain's answer when every producer slot has already been
   claimed — a slot is earned for the lifetime of the queue, never released, so this says <em>thread identities</em> ran out, not
   capacity.
@@ -100,8 +100,9 @@
   <tr>
     <td><code>Full</code></td><td><code>= 1</code></td>
     <td><span class="badge">enumerator</span> Nothing was constructed and the item was not lost; the queue was at its
-    capacity limit — a ring's slots, or the chain's block fuse. Retrying is legitimate, and the chain counts fuse refusals at
-    <a href="../RingBuffer/getfuserefusalcount.html">GetFuseRefusalCount</a> so a caller can tell pressure from progress.</td>
+    capacity limit — a ring's slots, the chain's growth limit, or, in a queue built without one, its
+    allocator. Retrying is legitimate, and the chain counts refusals at
+    <a href="../RingBuffer/getgrowthlimithitcount.html">GetGrowthLimitHitCount</a> so a caller can tell pressure from progress.</td>
   </tr>
   <tr>
     <td><code>TooManyProducers</code></td><td><code>= 2</code></td>

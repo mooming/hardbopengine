@@ -1,9 +1,45 @@
 # Journal
 
+## 2026-12-13 06:40 — the default queue is the unlimited one
+
+`inMaxBlocks` now defaults to `UnlimitedBlockCount`, the private name for the largest `size_t`, and the tag constructor delegates to
+that same sentinel, so a queue built with no arguments never refuses at a cap - memory is the only bound, and the owner asked for
+exactly this. A testlet pushes 300 values into a 4-slot default queue, which needs 75 blocks and would have refused at push 257
+under the old 64-block default; the drain stays FIFO and the refusal count stays 0. The constructors page, the class page and the
+design document's row 5 carry the new default and its risk - a consumer that stops draining lets the chain grow until an allocation
+fails. EngineTest 68/68 in all three configurations, build gate PASS 12/12, staged gates 0.
+
+After the fact: the constructors page's Signature section had to become one `<pre>` block holding all three declarations,
+blank-line separated. `docs_pass.py signatures` replaces only through the first `</pre>` and assumes that one-block shape, so a
+two-block page is rewritten on every gate run into all-declarations-plus-a-leftover-second-block - the duplicate that twice
+looked like a mystery edit. The page now matches the tool's canonical form and the pass is idempotent, proven by hash.
+
+## 2026-12-12 23:55 — the chain-growth refusal, and a constructor that lifts it
+
+The old cap vocabulary is gone: the counter is `chainGrowthRefusalCount`, the getter `GetChainGrowthRefusalCount`, the reference
+page `getchaingrowthrefusalcount.html`, and the test titles, log strings and both design documents name the thing that fails to
+grow - the block chain. A second constructor takes the public tag constant `UnlimitedBlocks` in place of `inMaxBlocks` and
+delegates with the largest `size_t`, so the limit can never refuse a push and memory is the only bound; the allocator's failure
+to supply a block now counts one in the same counter, which in unlimited mode is the allocator's tally read beside
+`GetGrowCount`. The constant cannot sit where the block table wants public statics - `LineSpacing` and `BlockCapacity` must
+precede the private types they size, so block 5 is set before any public static can appear - and its line carries
+`hb-standards:ignore` with the reason in the design document. A testlet proves the unlimited queue never refuses where a limited
+one does. EngineTest 68/68 in all three configurations, build gate PASS 12/12, lint and doc gates green on the staged scope;
+the tree-wide `--all` sweep still reports the Core module's pre-existing backlog, which stays an owner decision.
+
+## 2026-12-12 22:25 — the regrouped history replaces the PR's, and the housekeeping closes
+
+The three-commit branch force-pushed over the twenty-one-commit one (`5009867` → `3fbbee1`, `--force-with-lease`
+against a fresh fetch that had nothing to refuse), so PR #28 now carries the address round and reads as the
+container's growth-limit liveness, the OSAL's verified cycle rate, and the standards-and-tooling findings. The stale
+local master - two superseded Nov-20 drafts of the OSAL fix - reset to origin/master behind
+`backup/master-drafts-2026-11-20`; the stray `vc140.pdb` left the tree; the checklist records the regroup it
+had not yet named. This entry rides one bookkeeping commit above the three; it pushes with the next approval.
+
 ## 2026-12-11 02:10 — the PR regroups into three commits
 
 The branch's thirty-one commits fold into three, one per subsystem, so the PR reads as the work it is: the
-container's fuse liveness, the OSAL's verified cycle rate, and the standards-and-tooling findings the gate
+container's growth-limit liveness, the OSAL's verified cycle rate, and the standards-and-tooling findings the gate
 surfaced along the way. The tree is byte-identical to the reviewed tip - the regroup is history, not code -
 and the intermediate commits build, so a bisect lands on working trees. The reviewed rounds above were run
 against the same content the three commits now carry.
@@ -167,7 +203,7 @@ naming them, a fresh probe re-proved the rate three ways: `CPUID 0x15` states 2,
 38.4 MHz core crystal times a 152/2 tick ratio), a direct `RDTSC` against the performance counter
 measured 2,918,404,223 Hz, and the per-core calibration sat within one percent below both.
 
-**The flake the constants exposed.** The tight-fuse stress test then failed two of three runs - on a
+**The flake the constants exposed.** The tight-limit stress test then failed two of three runs - on a
 semantically neutral edit. The numbers told the story: four producers delivered ~270 pushes per
 second, which is one push per timer quantum, not per sleep. `sleep_for(2us)` on Windows is a 15.4 ms
 sleep unless the process holds the raised timer resolution, and the engine's `timeBeginPeriod(1)`
@@ -251,7 +287,7 @@ so the PR reads as one pass.
 reviewers find nothing.
 
 **PR #28** (fix/windows-verification → master) carries eleven commits: the regrouped verification
-round, the RingBuffer fuse liveness fixes, the include/portability/build follow-ups, the exemplar
+round, the RingBuffer growth-limit liveness fixes, the include/portability/build follow-ups, the exemplar
 pragma guard, and the Windows fixes for the standards harness.
 
 **Review pass 1 — the gate.** `check.sh --staged --test`: grep rule failures 0, build gate 12/12
@@ -261,7 +297,7 @@ quoted code blocks 0 stale. Findings fixed en route are on the list below.
 
 **Review pass 2 — the diff read as a reviewer.** The reference pages still described the deleted
 deferred-list mechanism in five places: the index page's lock and allocator rows, its coverage note,
-the getfuserefusalcount and isblockshadowed examples, and the fixed-ring design document's
+the getgrowthlimithitcount and isblockshadowed examples, and the fixed-ring design document's
 comparison table. All rewritten; retireblock.html now records the chainRoot clear that rides with
 the free; every Signature section re-proven verbatim against the header (16/16); docs_pass.py opens
 with an explicit encoding for non-UTF-8 locales. Tree-wide sweep confirms no caller of the removed
@@ -275,23 +311,23 @@ after the doc commits.
 member-layout pass skips them honestly. The Windows scratch wrapper `Scripts/_run_check.bat` (this
 machine's vcvars + shims PATH) stays untracked.
 
-## 2026-11-20 07:40 — EngineTest green in all three configurations; the fuse liveness fixes opened as a PR
+## 2026-11-20 07:40 — EngineTest green in all three configurations; the growth-limit liveness fixes opened as a PR
 
 **Cause.** The owner's directive: execute EngineTest, fix every error and failure, open a PR, and
 run the review loop until the reviewers find nothing.
 
-**The failure.** One collection red: RingBufferTest TC8.A (a sparse chain under a six-block fuse)
-stalled at 1992/8000 with the fuse jammed at six live blocks and the producers refused out at their
+**The failure.** One collection red: RingBufferTest TC8.A (a sparse chain under a six-block limit)
+stalled at 1992/8000 with the limit jammed at six live blocks and the producers refused out at their
 32004-refusal budget. An AddressSanitizer repro of the testlet (build/repro, kept out of the commit)
 traced three defects, none of them the deferred-free mechanism the previous session had already
-removed: the fuse-refused growth path took the management mutex, so four spinning producers
+removed: the limit-refused growth path took the management mutex, so four spinning producers
 contended the one lock the consumer's retirement needs; the hazard declaration cleared with a
 release store, which never joins the sequential-consistency total order the retirement scan reads,
 so a finished producer's declaration stayed the last word on its slot and stranded drained blocks;
 and chainRoot kept naming the retired-and-freed root for the queue's whole life. The refusal budget
 itself counted retries, not progress, and died under scheduler pressure while the drain was healthy.
 
-**The fixes.** AcquireBlock tests the fuse before the mutex; the hazard clear is sequentially
+**The fixes.** AcquireBlock tests the limit before the mutex; the hazard clear is sequentially
 consistent; retiring the root clears chainRoot; and TC8's producers follow the consumer's stall
 flag home instead of a refusal count. The queue reference pages and the design document carry the
 new contract (the memory-order table's hazard-clear row now argues the liveness half).
@@ -1802,8 +1838,8 @@ process-wide counter (`nextInstanceId`, starting at one so that zero stays a val
 for two reasons the bug itself taught: validating a cached thread id means dereferencing the queue it came from, which
 may be long destroyed; and thread ids may be recycled, so ownership-by-id hands a dead producer's slot to a new thread.
 The first fix written *was* ownership-by-id, and the new control failed against it, which is how the recycling hazard
-was found before it could ship. `GetFuseRefusalCount` and `GetDeferredBlockCount` came in as the diagnostics that
-distinguish "the fuse is holding the chain" from "the handover is parked", documented on new pages with rows on the
+was found before it could ship. `GetGrowthLimitHitCount` and `GetDeferredBlockCount` came in as the diagnostics that
+distinguish "the limit is holding the chain" from "the handover is parked", documented on new pages with rows on the
 class page. The `Assert` on an exhausted slot pool is gone: `EPushResult::TooManyProducers` is a documented answer the
 caller acts on, and asserting on it turned a refusal into a Dev-build crash while Release reported it cleanly.
 
@@ -1821,12 +1857,12 @@ on one `writeIndex`. At P1 it is 13.2/18.3 against 19.3/20.0.
 
 **Verification, corrected after the fact.** What this entry originally claimed — `EngineTest` 66 collections / 413 testlets,
 0 failures in Debug, Dev and Release, including the new control *A Producer Thread Is Tracked In Every Queue It Pushes* and the
-tight-fuse diagnostic *A Sparse Chain Under A Tight Fuse Never Jams* — did not survive re-verification one hour later: the same
+tight-limit diagnostic *A Sparse Chain Under A Tight Block Growth Limit Never Jams* — did not survive re-verification one hour later: the same
 suite re-run on the same tree crashed 5/5 in Debug and Dev at testlet teardown, the assert wandering over the pool allocator's
 bookkeeping. The cause was not the token fix but the ground it stood on: the new testlets allocate bank-new size classes from
 several threads on one shared `MultiPoolAllocator`, which is single-threaded by the engine's own design — the next entry owns that
 story and the isolation that followed, ring testlets constructing with `SystemAllocator`. Both new testlets did still behave as
-claimed in every run that reached them: the control failed without the fix and passed with it, and the fuse diagnostic passed.
+claimed in every run that reached them: the control failed without the fix and passed with it, and the limit diagnostic passed.
 ThreadSanitizer: all nine ring testlets PASS and
 **no SUMMARY line names a ring or the chain**; what that run does report is engine infrastructure the containers merely
 allocate through &mdash; `PoolAllocator` move-construction and `GetAvailableBlocks`, `Logger::DriverLoop` against the
@@ -1838,7 +1874,7 @@ pages are verbatim against the header.
 the engine-side races above; a TSan run that survives to the end of the suite.
 
 
-## 2026-10-18 — a block of the chain became a pluggable ring, and the fuse it inherited bit back
+## 2026-10-18 — a block of the chain became a pluggable ring, and the limit it inherited bit back
 
 **Why.** Four fixed-size rings had just landed and been renamed to the `FixedRing` family, which left the block-chain
 queue owning a *second* implementation of the same idea: its own `tags[]`, its own payload array, its own
@@ -1860,26 +1896,26 @@ concept. New testlets: *Each Block Is Handed Over Exactly One Lap* (twelve value
 exactly three blocks and deliver 1..12 once) and *A Sparse Producer Never Leaves The Consumer Blocked* (bounded, reports
 rather than hangs). `Engine/Test/RingBufferPerf.cpp` gained a `Chain` cell kind measuring the chain against a bare ring.
 
-**A defect found in code that predates this change.** `blockCount` — the fuse counter — was a plain `size_t`
+**A defect found in code that predates this change.** `blockCount` — the limit counter — was a plain `size_t`
 incremented by producers in `AcquireBlock` and decremented by the consumer in retirement, with no atomic and no lock.
-That is a data race by the standard, and its lost update leaves the fuse permanently maxed, after which `Push` answers
-`Full` forever. Now `std::atomic<size_t>` with `relaxed` on every access: the fuse is a safety valve whose old semantics
+That is a data race by the standard, and its lost update leaves the limit permanently maxed, after which `Push` answers
+`Full` forever. Now `std::atomic<size_t>` with `relaxed` on every access: the limit is a safety valve whose old semantics
 were already approximate, and the RMWs sit on growth and retirement only, never on a hot path.
 
 **A symptom that is open, and three explanations I killed first.** The `Chain Over A Bare Ring` cell in the sparse
-shape (4 producers, 10 000 items each, 2 µs arrival gap, the default 64-block fuse) stalls in roughly one round in a
+shape (4 producers, 10 000 items each, 2 µs arrival gap, the default 64-block limit) stalls in roughly one round in a
 few: the cell takes 60 s, its slowest round costs 750 000 ns/item — exactly the 30 s cell deadline divided by the item
 count — while its median is 700 ns/item, and the *same cell registered twice by accident* ran the same shape in 0.40 s
 with zero violations one testlet later. Three hypotheses died: deferred-free starvation died because
-`AcquireBlock` takes the management lock and calls `RetryDeferredBlocks` *before* testing the fuse, so a
+`AcquireBlock` takes the management lock and calls `RetryDeferredBlocks` *before* testing the limit, so a
 shadow-cleared block is always offered back; producer-slot exhaustion died because each round builds a fresh queue and
 therefore sees only its own four producer threads, and it died embarrassingly — the slot pool really is a lifetime limit
 (`claimed` is cleared only by the destructor) and a testlet proved a third thread is refused, but the documented
 contract in `acquireproducertoken.html` says exactly that ("A slot is never released"), so the queue was right and the
 testlet was wrong and is gone; and memory-ordering died under the tools, because ThreadSanitizer ran all eight
 `RingBufferTest` testlets to PASS with no warning naming a ring or the chain, as did AddressSanitizer at the same
-shape, with duplicates and range both checked. What is left is an algorithmic jam in the fuse-and-retirement
-handover, not a race: producers can only be refused by a full fuse, a fuse unwinds only by retirement, and retirement
+shape, with duplicates and range both checked. What is left is an algorithmic jam in the limit-and-retirement
+handover, not a race: producers can only be refused by a full limit, a limit unwinds only by retirement, and retirement
 needs the consumer to leave a block. Instrumenting that is the next job, and the shape above is the reproducer.
 
 The tools also weighed in on the engine around the containers: the TSan run reported ~130 data races, every one of
@@ -2041,7 +2077,7 @@ before measuring was that false sharing was the hot term; it was a real property
 
 **Five harness defects, each of which had produced confident nonsense.** No inner loop, so a "push" happened once and
 reported 0.01 ns. A consumer thread that also pushed. A timed region covering only the producers, which let a starved
-consumer report 19.6 ns. A `static` cursor reused across cells. A queue shared across cells so the fuse carried over.
+consumer report 19.6 ns. A `static` cursor reused across cells. A queue shared across cells so the limit carried over.
 Before counterbalancing, an *unchanged* control differed by 42% between the two run positions, which is how an earlier
 "27% improvement" was manufactured. Fix any one of these and the conclusion changes: a benchmark is code.
 
@@ -2078,7 +2114,7 @@ be moved off a block before that block can be retired, and a producer must decla
 again and restart if it moved. The shipped protocol states the ordering argument with each premise named.
 
 **A guard that blocks everything blocks the queue.** Replacing per-block identities with one "producer is inside
-the queue" flag is provable and unusable: a producer hitting the fuse retries with the flag nearly always set,
+the queue" flag is provable and unusable: a producer hitting the limit retries with the flag nearly always set,
 and freeing a deferred block is the only thing that lowers the live-block count, so the count never drops. The
 testlet hung, which is the livelock, not a bug in the test. Identity-scoped declaration plus a deferred list run
 from the growth path is what unsticks it.

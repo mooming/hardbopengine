@@ -209,7 +209,7 @@ def label_expectations(text):
         if ch == '\n':
             line += 1
             line_start = index + 1
-            # A newline is a token boundary, not nothing. Accumulating nothing fused the last word of
+            # A newline is a token boundary, not nothing. Accumulating nothing joined the last word of
             # one line onto the first of the next, so `#ifdef TEST_ENABLED` above `namespace hbe` put
             # `TEST_ENABLEDnamespace` in front of the keyword, `\bnamespace` refused to match, and the
             # namespace was never pushed — which cost its closing `} // namespace hbe` the structural-label

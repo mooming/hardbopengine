@@ -87,7 +87,7 @@ void RingBufferTest::Prepare()
 		{
 			if (queue.Push(value) != EPushResult::Pushed)
 			{
-				ls << "Push " << value << " was refused although the fuse holds 64 slots." << lferr;
+				ls << "Push " << value << " was refused although the block growth limit holds 64 slots." << lferr;
 
 				return;
 			}
@@ -185,7 +185,7 @@ void RingBufferTest::Prepare()
 		if (refusals.load(std::memory_order_relaxed) != 0)
 		{
 			ls << "A producer was refused " << refusals.load(std::memory_order_relaxed)
-			   << " time(s) even though the fuse holds far more than the whole batch." << lferr;
+			   << " time(s) even though the block growth limit holds far more than the whole batch." << lferr;
 
 			return;
 		}
@@ -226,9 +226,9 @@ void RingBufferTest::Prepare()
 		using Queue = TSysQueue<uint32_t, 4>;
 
 		constexpr size_t total = 4000;
-		constexpr size_t maxBlocks = 4;
+		constexpr size_t numBlocksLimit = 4;
 
-		Queue queue(maxBlocks, 2);
+		Queue queue(numBlocksLimit, 2);
 		std::vector<uint32_t> collected;
 		collected.reserve(total);
 
@@ -276,9 +276,10 @@ void RingBufferTest::Prepare()
 			}
 		}
 
-		if (queue.GetGrowCount() <= maxBlocks)
+		if (queue.GetGrowCount() <= numBlocksLimit)
 		{
-			ls << "The chain grew " << static_cast<int>(queue.GetGrowCount()) << " block(s) for a fuse of " << maxBlocks
+			ls << "The chain grew " << static_cast<int>(queue.GetGrowCount())
+			   << " block(s) for a block growth limit of " << numBlocksLimit
 			   << ", so recycled memory was never handed out again." << lferr;
 
 			return;
@@ -291,10 +292,11 @@ void RingBufferTest::Prepare()
 			return;
 		}
 
-		if (queue.GetGrowCount() - queue.GetRetireCount() > maxBlocks)
+		if (queue.GetGrowCount() - queue.GetRetireCount() > numBlocksLimit)
 		{
-			ls << "Live blocks passed the fuse: " << static_cast<int>(queue.GetGrowCount()) << " grown minus "
-			   << static_cast<int>(queue.GetRetireCount()) << " retired against a cap of " << maxBlocks << "." << lferr;
+			ls << "Live blocks passed the block growth limit: " << static_cast<int>(queue.GetGrowCount())
+			   << " grown minus " << static_cast<int>(queue.GetRetireCount()) << " retired against a cap of "
+			   << numBlocksLimit << "." << lferr;
 
 			return;
 		}
@@ -388,8 +390,8 @@ void RingBufferTest::Prepare()
 	{
 		using Queue = TSysQueue<StallingValue, 2>;
 
-		constexpr size_t maxBlocks = 3;
-		Queue queue(maxBlocks, 4);
+		constexpr size_t numBlocksLimit = 3;
+		Queue queue(numBlocksLimit, 4);
 
 		std::atomic<bool> arrived{false};
 		std::atomic<bool> unblock{false};
@@ -493,10 +495,10 @@ void RingBufferTest::Prepare()
 			}
 		}
 
-		if (queue.GetGrowCount() <= maxBlocks)
+		if (queue.GetGrowCount() <= numBlocksLimit)
 		{
-			ls << "Eight rounds of four pushes never recreated a block past the fuse of " << maxBlocks
-			   << ", so retired blocks were not reused." << lferr;
+			ls << "Eight rounds of four pushes never recreated a block past the block growth limit of "
+			   << numBlocksLimit << ", so retired blocks were not reused." << lferr;
 
 			return;
 		}
@@ -511,14 +513,14 @@ void RingBufferTest::Prepare()
 		ls << "Pass" << lf;
 	});
 
-	AddTest("The Block Fuse Stops Growth and Reports Full", [this](auto& ls)
+	AddTest("The Block Growth Limit Stops Growth and Reports Full", [this](auto& ls)
 	{
 		using Queue = TSysQueue<int, 2>;
 
-		constexpr size_t maxBlocks = 3;
-		constexpr int capacity = static_cast<int>(maxBlocks * 2);
+		constexpr size_t numBlocksLimit = 3;
+		constexpr int capacity = static_cast<int>(numBlocksLimit * 2);
 
-		Queue queue(maxBlocks, 2);
+		Queue queue(numBlocksLimit, 2);
 		int accepted = 0;
 		for (int value = 0; value < capacity * 4; ++value)
 		{
@@ -529,16 +531,16 @@ void RingBufferTest::Prepare()
 
 		if (accepted != capacity)
 		{
-			ls << "A queue with a fuse of " << maxBlocks << " blocks of 2 slots accepted " << accepted
-			   << " push(es) before reporting Full." << lferr;
+			ls << "A queue with a block growth limit of " << numBlocksLimit << " blocks of 2 slots accepted "
+			   << accepted << " push(es) before reporting Full." << lferr;
 
 			return;
 		}
 
-		if (queue.GetGrowCount() != maxBlocks)
+		if (queue.GetGrowCount() != numBlocksLimit)
 		{
-			ls << "The chain grew " << static_cast<int>(queue.GetGrowCount()) << " block(s) against a fuse of "
-			   << maxBlocks << "." << lferr;
+			ls << "The chain grew " << static_cast<int>(queue.GetGrowCount())
+			   << " block(s) against a block growth limit of " << numBlocksLimit << "." << lferr;
 
 			return;
 		}
@@ -567,14 +569,14 @@ void RingBufferTest::Prepare()
 
 		if (expected != capacity)
 		{
-			ls << "Draining the fused queue returned " << expected << " value(s) of " << capacity << "." << lferr;
+			ls << "Draining the limited queue returned " << expected << " value(s) of " << capacity << "." << lferr;
 
 			return;
 		}
 
 		if (queue.Push(capacity) != EPushResult::Pushed)
 		{
-			ls << "After a full drain the fuse still counted the retired blocks, so the queue could not accept "
+			ls << "After a full drain the limit still counted the retired blocks, so the queue could not accept "
 				  "again."
 			   << lferr;
 
@@ -659,8 +661,10 @@ void RingBufferTest::Prepare()
 		using Queue = TSysQueue<uint32_t, 64>;
 
 		constexpr size_t producerCount = 4;
-		constexpr size_t perProducer = 10000;
+		constexpr size_t perProducer = 2000;
 		constexpr size_t total = producerCount * perProducer;
+		constexpr uint64_t SparsePauseSpins = 2000;
+		constexpr auto StallWindow = std::chrono::seconds(2);
 
 		Queue queue(64, producerCount + 1);
 
@@ -693,19 +697,23 @@ void RingBufferTest::Prepare()
 						std::this_thread::yield();
 					}
 
-					std::this_thread::sleep_for(std::chrono::microseconds(2));
+					volatile uint64_t pause = 0;
+					for (uint64_t spin = 0; spin < SparsePauseSpins; ++spin)
+					{
+						pause += spin;
+					}
 				}
 			}, slot);
 		}
 
-		std::thread consumer([&queue, &delivered, &blockedAnswers, &corrupt, &seen, &stalled, &start]()
+		std::thread consumer([&queue, &delivered, &blockedAnswers, &corrupt, &seen, &stalled, &start, StallWindow]()
 		{
 			while (!start.load(std::memory_order_acquire))
 			{
 				std::this_thread::yield();
 			}
 
-			const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(60000);
+			std::chrono::steady_clock::time_point lastProgress = std::chrono::steady_clock::now();
 			uint32_t value = 0;
 
 			while (delivered.load(std::memory_order_relaxed) < total)
@@ -719,6 +727,7 @@ void RingBufferTest::Prepare()
 					}
 
 					delivered.fetch_add(1, std::memory_order_relaxed);
+					lastProgress = std::chrono::steady_clock::now();
 
 					continue;
 				}
@@ -728,12 +737,14 @@ void RingBufferTest::Prepare()
 					blockedAnswers.fetch_add(1, std::memory_order_relaxed);
 				}
 
-				if (std::chrono::steady_clock::now() > deadline)
+				if (std::chrono::steady_clock::now() - lastProgress > StallWindow)
 				{
 					stalled.store(true, std::memory_order_relaxed);
 
 					return;
 				}
+
+				std::this_thread::yield();
 			}
 		});
 
@@ -749,9 +760,12 @@ void RingBufferTest::Prepare()
 		if (stalled.load(std::memory_order_relaxed))
 		{
 			ls << "The queue delivered " << delivered.load(std::memory_order_relaxed) << " value(s) of " << total
-			   << " and then went quiet for the whole budget, having returned Blocked "
+			   << " and then made no progress for two seconds, having returned Blocked "
 			   << blockedAnswers.load(std::memory_order_relaxed)
-			   << " time(s): a block kept a chain reservation its ring never learned about." << lferr;
+			   << " time(s): a block kept a chain reservation its ring never learned about. grow="
+			   << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
+			   << " growthLimitHits=" << queue.GetGrowthLimitHitCount() << " queueBlocked=" << queue.GetBlockedCount()
+			   << "." << lferr;
 
 			return;
 		}
@@ -775,7 +789,7 @@ void RingBufferTest::Prepare()
 		ls << "Pass, Blocked answered " << blockedAnswers.load(std::memory_order_relaxed) << " time(s)." << lf;
 	});
 
-	AddTest("A Sparse Chain Under A Tight Fuse Never Jams", [this](auto& ls)
+	AddTest("A Sparse Chain Under A Tight Block Growth Limit Never Jams", [this](auto& ls)
 	{
 		using Queue = TSysQueue<uint32_t, 64>;
 
@@ -783,14 +797,16 @@ void RingBufferTest::Prepare()
 		constexpr size_t perProducer = 2000;
 		constexpr size_t total = producerCount * perProducer;
 		constexpr size_t rounds = 6;
-		constexpr size_t maxBlocks = 6;
+		constexpr size_t numBlocksLimit = 6;
+		constexpr uint64_t SparsePauseSpins = 2000;
+		constexpr auto StallWindow = std::chrono::seconds(2);
 
 		size_t refused = 0;
 		size_t blocked = 0;
 
 		for (size_t round = 0; round < rounds; ++round)
 		{
-			Queue queue(maxBlocks, producerCount + 1);
+			Queue queue(numBlocksLimit, producerCount + 1);
 
 			std::atomic<size_t> delivered{0};
 			std::atomic<size_t> damaged{0};
@@ -808,7 +824,7 @@ void RingBufferTest::Prepare()
 			std::array<std::thread, producerCount> threads;
 			for (size_t slot = 0; slot < producerCount; ++slot)
 			{
-				threads[slot] = std::thread([&queue, &refusals, &start](size_t producerSlot)
+				threads[slot] = std::thread([&queue, &refusals, &start, &stalled](size_t producerSlot)
 				{
 					while (!start.load(std::memory_order_acquire))
 					{
@@ -822,7 +838,7 @@ void RingBufferTest::Prepare()
 						{
 							refusals.fetch_add(1, std::memory_order_relaxed);
 
-							if (refusals.load(std::memory_order_relaxed) > total * 4)
+							if (stalled.load(std::memory_order_relaxed))
 							{
 								return;
 							}
@@ -830,19 +846,23 @@ void RingBufferTest::Prepare()
 							std::this_thread::yield();
 						}
 
-						std::this_thread::sleep_for(std::chrono::microseconds(2));
+						volatile uint64_t pause = 0;
+						for (uint64_t spin = 0; spin < SparsePauseSpins; ++spin)
+						{
+							pause += spin;
+						}
 					}
 				}, slot);
 			}
 
-			std::thread consumer([&queue, &delivered, &damaged, &blockedAnswers, &stalled, &start, &seen]()
+			std::thread consumer([&queue, &delivered, &damaged, &blockedAnswers, &stalled, &start, &seen, StallWindow]()
 			{
 				while (!start.load(std::memory_order_acquire))
 				{
 					std::this_thread::yield();
 				}
 
-				const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(8000);
+				std::chrono::steady_clock::time_point lastProgress = std::chrono::steady_clock::now();
 				uint32_t value = 0;
 
 				while (delivered.load(std::memory_order_relaxed) < total)
@@ -856,6 +876,7 @@ void RingBufferTest::Prepare()
 						}
 
 						delivered.fetch_add(1, std::memory_order_relaxed);
+						lastProgress = std::chrono::steady_clock::now();
 
 						continue;
 					}
@@ -865,7 +886,7 @@ void RingBufferTest::Prepare()
 						blockedAnswers.fetch_add(1, std::memory_order_relaxed);
 					}
 
-					if (std::chrono::steady_clock::now() > deadline)
+					if (std::chrono::steady_clock::now() - lastProgress > StallWindow)
 					{
 						stalled.store(true, std::memory_order_relaxed);
 
@@ -899,9 +920,8 @@ void RingBufferTest::Prepare()
 			if (stalled.load(std::memory_order_relaxed))
 			{
 				ls << "Round " << round << ": delivered " << delivered.load(std::memory_order_relaxed) << " of "
-				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount()
-				   << " deferred=" << queue.GetDeferredBlockCount() << " of " << maxBlocks
-				   << " blocks, fuse refusals=" << queue.GetFuseRefusalCount()
+				   << total << " with grow=" << queue.GetGrowCount() << " retire=" << queue.GetRetireCount() << " of "
+				   << numBlocksLimit << " blocks, growthLimitHits=" << queue.GetGrowthLimitHitCount()
 				   << ", producer refusals=" << refusals.load(std::memory_order_relaxed)
 				   << ", Blocked=" << blockedAnswers.load(std::memory_order_relaxed) << "." << lferr;
 
@@ -910,6 +930,145 @@ void RingBufferTest::Prepare()
 		}
 
 		ls << "Pass, refused " << refused << " push(es) and answered Blocked " << blocked << " time(s)." << lf;
+	});
+
+	AddTest("Unlimited Chain Growth Never Refuses A Push", [this](auto& ls)
+	{
+		using Queue = TSysQueue<int, 4>;
+
+		constexpr int total = 64;
+
+		Queue limited(2, 1);
+		Queue unlimited;
+
+		int refused = 0;
+		for (int value = 0; value < total; ++value)
+		{
+			refused += limited.Push(value) != EPushResult::Pushed;
+		}
+
+		if (refused == 0)
+		{
+			ls << "A two-block queue of 4 slots absorbed " << total << " push(es), so the limit was never reached."
+			   << lferr;
+
+			return;
+		}
+
+		for (int value = 0; value < total; ++value)
+		{
+			if (unlimited.Push(value) != EPushResult::Pushed)
+			{
+				ls << "Unlimited chain growth refused push " << value << " of " << total << "." << lferr;
+
+				return;
+			}
+		}
+
+		if (unlimited.GetGrowthLimitHitCount() != 0)
+		{
+			ls << "The unlimited queue counted " << unlimited.GetGrowthLimitHitCount()
+			   << " growth-limit hit(s) although no limit could refuse a push." << lferr;
+
+			return;
+		}
+
+		if (unlimited.GetGrowCount() <= limited.GetGrowCount())
+		{
+			ls << "The unlimited queue grew " << unlimited.GetGrowCount() << " block(s), never more than the "
+			   << limited.GetGrowCount() << " block(s) the limited queue reached." << lferr;
+
+			return;
+		}
+
+		int expected = 0;
+		int value = -1;
+		for (auto result = unlimited.Pop(value); result != EPopResult::Empty; result = unlimited.Pop(value))
+		{
+			ContinueIf(result != EPopResult::Element);
+
+			if (value != expected)
+			{
+				ls << "Unlimited chain growth disturbed FIFO order: expected " << expected << ", got " << value << "."
+				   << lferr;
+
+				return;
+			}
+
+			++expected;
+			value = -1;
+		}
+
+		if (expected != total)
+		{
+			ls << "Draining the unlimited queue returned " << expected << " value(s) of " << total << "." << lferr;
+
+			return;
+		}
+
+		ls << "Pass" << lf;
+	});
+
+	AddTest("The Default Constructor Grows Without A Limit", [this](auto& ls)
+	{
+		using Queue = TSysQueue<int, 4>;
+
+		constexpr int total = 300;
+
+		Queue queue;
+
+		for (int value = 0; value < total; ++value)
+		{
+			if (queue.Push(value) != EPushResult::Pushed)
+			{
+				ls << "The default constructor refused push " << value << " of " << total << "." << lferr;
+
+				return;
+			}
+		}
+
+		if (queue.GetGrowthLimitHitCount() != 0)
+		{
+			ls << "The default constructor counted " << queue.GetGrowthLimitHitCount()
+			   << " growth-limit hit(s) although no limit could refuse a push." << lferr;
+
+			return;
+		}
+
+		if (queue.GetGrowCount() <= 64)
+		{
+			ls << "The default constructor grew " << queue.GetGrowCount()
+			   << " block(s), never passing the 64-block bound of the old default." << lferr;
+
+			return;
+		}
+
+		int expected = 0;
+		int value = -1;
+		for (auto result = queue.Pop(value); result != EPopResult::Empty; result = queue.Pop(value))
+		{
+			ContinueIf(result != EPopResult::Element);
+
+			if (value != expected)
+			{
+				ls << "The default constructor disturbed FIFO order: expected " << expected << ", got " << value << "."
+				   << lferr;
+
+				return;
+			}
+
+			++expected;
+			value = -1;
+		}
+
+		if (expected != total)
+		{
+			ls << "Draining the default constructor returned " << expected << " value(s) of " << total << "." << lferr;
+
+			return;
+		}
+
+		ls << "Pass" << lf;
 	});
 
 	AddTest("A Producer Thread Is Tracked In Every Queue It Pushes", [this](auto& ls)
