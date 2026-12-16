@@ -78,6 +78,23 @@
   benchmark run under one build is not comparable to a run under the other.
 </div>
 
+<div class="note">
+  <strong>Every define here is overridable from outside the header.</strong> Each one is written as
+  <code>#if !defined(NAME)</code> / <code>#define NAME &lt;default&gt;</code> / <code>#endif</code>, so a command
+  line or the generated <code>CMakeLists.txt</code> flag lines can supply the value and the header only fills in
+  the default. The three platform macros are the exception — they are derived from the compiler's own predefined
+  macros, and defining one by hand on the wrong platform gets you exactly the wrong code.
+</div>
+
+<div class="note">
+  <strong>The two log switches are not the same switch.</strong> <code>ENGINE_LOG_ENABLED</code> gates
+  <code>hbe::Engine::Log</code> — the engine's own formatted, timestamped log. <code>LOG_ENABLED</code> gates the
+  asynchronous logger the rest of the engine logs through. Both on is the normal build; turning one off silences
+  one channel, not both. The tuning values that shape what those channels emit —
+  <code>EngineLogLevel</code>, <code>MemLogLevel</code>, the line and buffer sizes — live in
+  <a href="../EngineConfig/index.html">EngineConfig</a>, not here; this header owns on/off, that one owns how much.
+</div>
+
 <h2 id="template">Template parameters</h2>
 
 <p>Not applicable — <code>BuildConfig.h</code> declares macros, not templates.</p>
@@ -86,8 +103,8 @@
 
 <p>
   One row per define the header declares, plus <code>!RELEASE_BUILD</code>, which it documents without defining. The
-  "Declaration" column is the line as the header spells it; defaults below are the literals in that file, which
-  is where you edit them.
+  "Declaration" column is the line as the header spells it; the value in the header is only the default — see the
+  overridability note above for how a build supplies its own.
 </p>
 
 <table>
@@ -96,30 +113,11 @@
     <td><code>PLATFORM_LINUX</code><br><code>PLATFORM_OSX</code><br><code>PLATFORM_WINDOWS</code></td>
     <td><code>#define PLATFORM_OSX 1</code></td>
     <td>
-      <span class="badge">auto-detected</span> Exactly one is defined, from the compiler's own predefined
-      macros: <code>__linux__</code> first, then <code>__APPLE__</code>, then <code>_WIN32</code>, in an
-      <code>#elif</code> chain — so a compiler that predefines more than one takes the first match, not the last.
-      If none matches, the header stops the build with <code>static_assert(false, …)</code> rather than letting a
-      platform-agnostic guess through. Platform code belongs to <a href="../../OSAL/index.html#platforms">OSAL</a>
-    </td>
-  </tr>
-  <tr>
-    <td><code>MAX_NUM_TASK_STREAMS</code></td>
-    <td><code>#define MAX_NUM_TASK_STREAMS 64</code></td>
-    <td>
-      <span class="badge">define</span> Header comment: "Maximum number of task streams in TaskSystem". Nothing
-      in <code>Engine/</code> or <code>Applications/</code> reads it today, so treat the number as intent rather
-      than as an enforced ceiling — see <a href="#coverage">Coverage</a>
-    </td>
-  </tr>
-  <tr>
-    <td><code>ENGINE_MIN_HARDWARE_THREADS</code></td>
-    <td><code>#define ENGINE_MIN_HARDWARE_THREADS 4</code></td>
-    <td>
-      <span class="badge">define</span> Minimum recommended CPU cores, and the number
-      <code>TaskSystem::BuildStreams</code> tests against with <code>FatalAssert</code> — a machine below it aborts at
-      startup rather than running degraded. See
-      <a href="../../Core/index.html#tasksystem">Core: TaskSystem</a>
+      <span class="badge">auto-detected</span> Exactly one is defined, each from its own compiler predefined
+      macro in its own <code>#if</code>/<code>#else</code> block: <code>__linux__</code>, then
+      <code>__APPLE__</code>, then <code>_WIN32</code>. If none matches — an unsupported compiler or platform —
+      the header stops the build with <code>#error</code>, naming the three macros it looked for. Platform code
+      belongs to <a href="../../OSAL/index.html#platforms">OSAL</a>
     </td>
   </tr>
   <tr>
@@ -184,15 +182,6 @@
     </td>
   </tr>
   <tr>
-    <td><code>MULTIPOOL_ALLOC_LOG</code></td>
-    <td><code>#define MULTIPOOL_ALLOC_LOG ".multiPoolConfig.dat"</code></td>
-    <td>
-      <span class="badge">define</span> A <code>const char*</code> literal, not a number: the cache file name the
-      multi-pool writes its observed block sizes to. <code>MemoryManager</code> interns it into a
-      <code>StaticString</code>, so it is resolved against the process working directory
-    </td>
-  </tr>
-  <tr>
     <td><code>LOG_ENABLED</code></td>
     <td><code>#define LOG_ENABLED 1</code></td>
     <td><span class="badge">define</span> Master switch for the asynchronous logger itself, read by <code>Logger</code></td>
@@ -237,11 +226,11 @@
   </tr>
   <tr>
     <td><code>RIGHT_HANDED_COORDINATE</code></td>
-    <td><code>#define RIGHT_HANDED_COORDINATE</code></td>
+    <td><code>#define RIGHT_HANDED_COORDINATE 1</code></td>
     <td>
-      <span class="badge">define, no value</span> Coordinate handedness. It expands to nothing, so the only test
-      that works on it is <code>#ifdef</code> / <code>#ifndef</code> — <code>#if RIGHT_HANDED_COORDINATE</code>
-      is a preprocessor error. <a href="../../Math/index.html#functions">Engine/Math/CoordinateOrientation.h</a>
+      <span class="badge">define</span> Coordinate handedness, tested as <code>#if RIGHT_HANDED_COORDINATE</code> —
+      the value form, so <code>-DRIGHT_HANDED_COORDINATE=0</code> genuinely selects the left-handed branch.
+      <a href="../../Math/index.html#functions">Engine/Math/CoordinateOrientation.h</a>
       and <code>Vector3</code> flip their cross and look-at trig with it
     </td>
   </tr>
@@ -268,11 +257,13 @@
     <td><code>VULKAN_SDK</code></td>
     <td><code>#define VULKAN_SDK 1</code> or <code>0</code></td>
     <td>
-      <span class="badge">auto-detected</span> <code>1</code> when <code>vulkan/vulkan.h</code> is reachable
+      <span class="badge">auto-detected, overridable</span> <code>1</code> when <code>vulkan/vulkan.h</code> is reachable
       through one of four <code>__has_include</code> probes — the bare header, <code>/opt/homebrew/include</code>,
       <code>/usr/local/include</code>, <code>External/VulkanSDK/include</code>. Otherwise <code>0</code> plus a
-      <code>#pragma message</code> naming the install script for the platform; the code still compiles, and
-      <code>RHICapabilities::IsVulkanSupported</code> answers <code>false</code> as a compile-time constant. See
+      <code>#pragma message</code> naming the install scripts; the code still compiles, and
+      <code>RHICapabilities::IsVulkanSupported</code> answers <code>false</code> as a compile-time constant. A build
+      system that locates the SDK itself can define <code>VULKAN_SDK</code> first and the probes are skipped. The
+      proper home for that detection is the build system, not this header — a known follow-up. See
       <a href="../../Renderer/index.html#rendercapabilities">Renderer</a>
     </td>
   </tr>
@@ -324,8 +315,7 @@
     <td>The table names the subsystems that branch on a define; what each branch actually does is that
         subsystem's subject and is documented on its own module page — <a href="../../Memory/index.html">Memory</a>
         for the six memory macros, <a href="../../Log/index.html">Log</a> for the four logging macros,
-        <a href="../../Core/index.html">Core</a> for <code>PROFILE_ENABLED</code> and
-        <code>ENGINE_MIN_HARDWARE_THREADS</code></td>
+        <a href="../../Core/index.html">Core</a> for <code>PROFILE_ENABLED</code></td>
   </tr>
   <tr>
     <td>How to set any of it per build</td>
@@ -353,20 +343,6 @@
         <code>./build.sh Applications/EngineTest -dev</code> then
         <code>./build/Applications/EngineTest/Dev/EngineTest</code>. Defining a build macro in this header is not an
         option — every configuration would carry it, which is the opposite of what is wanted</td>
-  </tr>
-  <tr>
-    <td><code>MAX_NUM_TASK_STREAMS</code> has no reader</td>
-    <td>No file under <code>Engine/</code> or <code>Applications/</code> uses it, so nothing states what enforces
-        64 and this page cannot invent an answer. The live stream count limit, if any, lives in
-        <a href="../../Core/index.html#tasksystem">TaskSystem</a></td>
-  </tr>
-  <tr>
-    <td>Related defect, outside this page</td>
-    <td>The configuration table in <a href="../../../README.md">README.md</a> still prints
-        <code>__MEMORY_VERIFICATION__</code>, <code>__MEMORY_LOGGING__</code>,
-        <code>__FORCE_USE_SYSTEM_MALLOC__</code>, <code>__MEMORY_DANGLING_POINTER_CHECK__</code> and
-        <code>__RIGHT_HANDED__</code>. No such define exists; the live names are in the table
-        <a href="#properties">above</a></td>
   </tr>
 </table>
 

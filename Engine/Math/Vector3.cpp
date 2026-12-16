@@ -35,7 +35,7 @@ void hbe::Vector3Test::Prepare() noexcept
 			   << lferr;
 		}
 
-#ifndef RIGHT_HANDED_COORDINATE
+#if !RIGHT_HANDED_COORDINATE
 		AddTest("Left-Handed Coordinate Test", [this](auto& ls)
 		{
 			TFloat3 right = TFloat3::Right;
@@ -47,7 +47,7 @@ void hbe::Vector3Test::Prepare() noexcept
 		});
 #endif
 
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 		AddTest("Right-Handed Coordinate Test", [this](auto& ls)
 		{
 			TFloat3 right = TFloat3::Right;

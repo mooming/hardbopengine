@@ -46,6 +46,8 @@ add_library (OSAL STATIC
  LinuxInputOutput.cpp
  LinuxMapSyncMode.cpp
  LinuxMemory.cpp
+ LinuxProcess.cpp
+ LinuxProcessHandle.cpp
  LinuxProtectionMode.cpp
  LinuxThread.cpp
  LinuxWindow.cpp
@@ -53,6 +55,7 @@ add_library (OSAL STATIC
  OSDebug.cpp
  OSInputOutput.cpp
  OSMemory.cpp
+ OSProcess.cpp
  OSThread.cpp
  OSXAbstractLayer.cpp
  OSXDebug.cpp
@@ -61,6 +64,8 @@ add_library (OSAL STATIC
  OSXInputOutput.cpp
  OSXMapSyncMode.cpp
  OSXMemory.cpp
+ OSXProcess.cpp
+ OSXProcessHandle.cpp
  OSXProtectionMode.cpp
  OSXThread.cpp
  Win32Application.cpp
@@ -73,6 +78,8 @@ add_library (OSAL STATIC
  WindowsInputOutput.cpp
  WindowsMapSyncMode.cpp
  WindowsMemory.cpp
+ WindowsProcess.cpp
+ WindowsProcessHandle.cpp
  WindowsProtectionMode.cpp
  WindowsThread.cpp
  Application.h
@@ -87,6 +94,10 @@ add_library (OSAL STATIC
  OSInputOutput.h
  OSMapSyncMode.h
  OSMemory.h
+ OSProcess.h
+ OSProcessHandle.h
+ OSProcessSpawnDesc.h
+ OSProcessWaitResult.h
  OSProtectionMode.h
  OSThread.h
  OSXIntrinsic.h
