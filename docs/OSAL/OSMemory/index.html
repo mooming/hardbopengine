@@ -52,7 +52,7 @@
   <span class="tag">Engine/OSAL/OSMemory.h</span>
   <span class="tag">namespace OS</span>
   <span class="tag">utility header</span>
-  allocation validation, alignment math, page size, and the reserve/free/protect triple of the virtual-memory boundary
+  allocation validation, alignment math, page and physical memory sizes, and the reserve/free/protect triple of the virtual-memory boundary
 </p>
 
 <h2 id="description">Class description</h2>
@@ -70,7 +70,7 @@
 </p>
 
 <p>
-  One function is a template and one is <code>constexpr</code>, both defined in the header; the other six are
+  One function is a template and one is <code>constexpr</code>, both defined in the header; the other seven are
   declared in <code>Engine/OSAL/OSMemory.h</code> and defined per platform in
   <code>Engine/OSAL/LinuxMemory.cpp</code>, <code>Engine/OSAL/OSXMemory.cpp</code> and
   <code>Engine/OSAL/WindowsMemory.cpp</code>. The generic unit <code>Engine/OSAL/OSMemory.cpp</code> defines
@@ -123,6 +123,9 @@
   <tr><td><a href="get-page-size.html"><code>GetPageSize</code></a></td>
       <td class="sig">[[nodiscard]] size_t GetPageSize() noexcept</td>
       <td>The OS page size — queried per call on Linux, cached on macOS and Windows</td></tr>
+  <tr><td><a href="get-physical-memory-size.html"><code>GetPhysicalMemorySize</code></a></td>
+      <td class="sig">[[nodiscard]] size_t GetPhysicalMemorySize() noexcept</td>
+      <td>The machine's physical memory in bytes — <code>0</code> when the platform query fails, and <code>0</code> means unknown, not empty</td></tr>
   <tr><td><a href="virtual-alloc.html"><code>VirtualAlloc</code></a></td>
       <td class="sig">void* VirtualAlloc(size_t size)</td>
       <td>Reserve and commit address space; the name matches the Windows call, and failure is signalled by the platform's sentinel, not an exception</td></tr>

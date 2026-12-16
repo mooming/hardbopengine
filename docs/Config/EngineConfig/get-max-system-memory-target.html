@@ -48,12 +48,9 @@
 
 <h1><span class="fn">GetMaxSystemMemoryTarget</span></h1>
 <p class="subtitle">
-  <span class="tag">member of hbe::EngineConfig</span>
-  <span class="tag">Engine/Config/EngineConfig.h</span>
   <span class="tag">member of hbe::Config</span>
   <span class="tag">[[nodiscard]] noexcept</span>
-  <span class="tag">declared, not defined</span>
-  a declared intent to ask the machine how much memory the engine may target — with no body to answer yet
+  the per-machine half of the memory pair: the physical memory of the box the process runs on
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -63,35 +60,32 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  The declaration is the whole of the public surface. <code>Engine/Config/EngineConfig.cpp</code> includes the
-  header and defines nothing, so there is no body: no algorithm, no query to the operating system, no policy for
-  what "target" means. Nothing under <code>Engine/</code> or <code>Applications/</code> calls it either, which is
-  why the missing definition has never surfaced — an unresolved symbol only bites whoever first takes its address.
+  Defined in <code>Engine/Config/EngineConfig.cpp</code> as <code>Config::GetMaxSystemMemoryTarget()</code>, and
+  it is a one-line delegation: the function returns
+  <a href="../../OSAL/OSMemory/get-physical-memory-size.html"><code>OS::GetPhysicalMemorySize()</code></a>, the
+  operating-system query OSAL owns for each platform. Config does not know how to ask a machine how much memory
+  it has — that is OSAL's subject — so the Config module's only out-of-module dependency is this one call.
 </p>
 
 <p>
-  Its intended place is readable from the neighbours it sits next to.
-  <a href="index.html#properties"><code>Config::MemCapacity</code></a> is the fixed 5 GiB ceiling compiled into the
-  binary; a function of this shape, returning <code>size_t</code> and taking nothing, is the per-machine figure a
-  build cannot know — physical memory on the machine actually running the engine. The two questions are different
-  and the pair is the reason both exist: one is "what did we decide to allow", the other is "what could this box
-  support".
+  Its meaning is readable from the neighbour it sits next to.
+  <a href="index.html#properties"><code>Config::MemCapacity</code></a> is the fixed 5 GiB ceiling compiled into
+  the binary; this function is the per-machine figure a build cannot know — physical memory on the machine
+  actually running the engine. The two questions are different and the pair is the reason both exist: one is
+  "what did we decide to allow", the other is "what could this box support".
 </p>
 
-<div class="gap">
-  <strong>Calling it does not compile-fail — it link-fails.</strong> A declaration is enough for overload
-  resolution and for <code>&amp;Config::GetMaxSystemMemoryTarget</code> to type-check, so the error appears at
-  link time as an undefined symbol, in whichever configuration happens to be built last. Until a definition
-  exists, size your buffers from <a href="index.html#properties"><code>Config::MemCapacity</code></a>, and if you
-  do write the definition, put it in <code>Engine/Config/EngineConfig.cpp</code>, where the declaration already
-  expects it.
+<div class="note">
+  <code>[[nodiscard]]</code> and <code>noexcept</code> are both load-bearing: the first means a caller cannot
+  discard the target it asked for, and the second promises the query never throws — the implementation answers
+  from system calls (<code>sysconf</code>, <code>sysctlbyname</code>, <code>GlobalMemoryStatusEx</code>) that do
+  not allocate and do not throw, so the promise is kept by construction.
 </div>
 
 <div class="note">
-  <code>[[nodiscard]]</code> and <code>noexcept</code> are both load-bearing on a function with no body: the
-  first means a future caller cannot discard the target it asked for, and the second promises the query never
-  throws — so a real implementation has to answer from a <code>noexcept</code> context, which rules out anything
-  that allocates while asking.
+  <code>[[nodiscard]]</code> and <code>noexcept</code> are both load-bearing: the first means a caller cannot
+  discard the target it asked for, and the second promises the query never throws — the implementation answers
+  from system calls that do not allocate and do not throw, so the promise is kept by construction.
 </div>
 
 <h2 id="parameters">Parameters</h2>
@@ -105,20 +99,20 @@
   <tr>
     <td><code>size_t</code></td>
     <td>
-      Nothing at present — there is no definition to return a value. The declared type is a byte count, in the
-      same unit as <a href="index.html#properties"><code>Config::MemCapacity</code></a>, which is the only
-      comparison a caller could sensibly make against it
+      The machine's physical memory in bytes, in the same unit as
+      <a href="index.html#properties"><code>Config::MemCapacity</code></a>, which is the only comparison a caller
+      could sensibly make against it. <code>0</code> when the operating-system query fails — a caller that
+      distinguishes "unknown machine" from "empty machine" must treat <code>0</code> as the former
     </td>
   </tr>
 </table>
 
 <h2 id="example">Examples</h2>
 
-<p class="note">Illustrative — no call site for this exists in the repository, and none can link until a definition is added.</p>
+<p class="note">Illustrative — no call site for this exists in the repository yet.</p>
 
-<pre><code><span class="cm">// The shape the declaration implies, written against what does exist.</span>
-<span class="kw">const auto</span> target = hbe::Config::<span class="fn">GetMaxSystemMemoryTarget</span>();   <span class="cm">// undefined symbol at link time</span>
-<span class="kw">const auto</span> ceiling = hbe::Config::MemCapacity;                <span class="cm">// 5 GiB, compiled in: this one works</span>
+<pre><code><span class="kw">const auto</span> target = hbe::Config::<span class="fn">GetMaxSystemMemoryTarget</span>();   <span class="cm">// what this box has</span>
+<span class="kw">const auto</span> ceiling = hbe::Config::MemCapacity;                <span class="cm">// 5 GiB, compiled in</span>
 
 <span class="kw">if</span> (target != <span class="nu">0</span> &amp;&amp; target &lt; ceiling)
 {

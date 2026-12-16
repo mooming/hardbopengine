@@ -1,5 +1,49 @@
 # Journal
 
+## 2026-12-13 21:55 — config headers: review findings fixed
+
+**Cause.** Owner asked for a review of BuildConfig.h and EngineConfig.h and then to fix all findings; two
+scope questions answered: implement GetMaxSystemMemoryTarget now, keep the Vulkan detection move with
+MakeBuild as a follow-up.
+
+**Done.** Every BuildConfig.h feature macro is now `#if !defined`-guarded, so the command line and the
+CMake flag lines can override the default (the three build-type macros already were). The `#error` message
+now names the real cause — no compiler-predefined platform macro. RIGHT_HANDED_COORDINATE became `1`/`0`
+tested with `#if`, and its seven Math consumers moved off `#ifdef` so an override to `0` actually selects
+the left-handed branch. DefaultAlign keys to `__STDCPP_DEFAULT_NEW_ALIGNMENT__` instead of a literal 16.
+The dead `static_assert(EngineLogLevel <= EngineLogLevelPrint)` is gone (both ternary branches satisfy it)
+and the level-shift intent is documented on the EngineConfig page. `<cstdio>` swapped for `<cstddef>`;
+byte constants typed `size_t`; `static constexpr` became `inline constexpr` (one entity per name). Four
+declared-but-unread constants deleted (StaticStringBufferSize, LogMemoryBlockSize, LogNumMemoryBlocks,
+MaxConcurrentTasks). GetMaxSystemMemoryTarget is defined in EngineConfig.cpp as a one-line delegation to a
+new `OS::GetPhysicalMemorySize` declared in OSMemory.h and implemented in LinuxMemory.cpp
+(`sysconf(_SC_PHYS_PAGES)`), OSXMemory.cpp (`sysctlbyname hw.memsize`) and WindowsMemory.cpp
+(`GlobalMemoryStatusEx`); failure returns 0. Docs updated: Config module page, EngineConfig and
+BuildConfig class pages, the memory-target method page rewritten as defined, and a new
+OSMemory/get-physical-memory-size.html page generated through docs_page.py. Two findings withdrawn on
+evidence: the `__has_include` continuation alignment is clang-format's own canonical output, and the A1
+finding at the `#pragma message` boundary is pre-existing debt in HEAD (fixed here with the one blank A1
+asks for).
+
+**Verification.** comments.py, blank_lines.py, includes.py, layout.py: 0 findings on the 14 touched files.
+docs_coverage Config: 0 missing; docs_methods Config and OSAL: 0; htmlcheck: 0 new problems;
+quoted_blocks Config: 0 stale. Dev build of EngineTest and the full suite pass (68 collections, 440
+testlets). Three-configuration gate run logged below.
+
+## 2026-12-13 20:10 — mp-testlet rebased onto origin/master
+
+**Cause.** Owner asked to rebase the branch onto origin/master, which had moved three
+commits ahead (the unlimited queue, the OSAL cycle counter, the Windows standards gate).
+
+**Done.** The working tree's 23-file MakeBuild regeneration was committed first so the
+rebase could run. Two conflicts resolved: the CMake flag lines keep origin/master's
+MSVC-aware block (`-D_ITERATOR_DEBUG_LEVEL=0`), and JOURNAL.md keeps origin/master's
+entries with the branch's 2026-12-05 regroup entry slotted below 2026-11-19. The old
+`33318875` commit was skipped entirely — it was a CMake revert patch mislabeled as a
+regeneration, and origin/master already carries the newer regeneration it tried to
+undo. No push; the branch now diverges from origin/mp-testlet and needs a force-push
+with lease on approval.
+
 ## 2026-12-13 06:40 — the default queue is the unlimited one
 
 `inMaxBlocks` now defaults to `UnlimitedBlockCount`, the private name for the largest `size_t`, and the tag constructor delegates to
@@ -448,6 +492,21 @@ suite run is the next step after that.
 
 **Verification.** Dev configure + build 103/103, `EngineTest.exe` linked, exit 0. Run pending
 SAC.
+## 2026-12-05 19:08 — mp-testlet history regrouped: 21 commits → 11
+
+**Cause.** Owner asked for a review of the branch's 20 commits plus a temp
+snapshot; the review found the branch carrying its own churn — files created
+then deleted (POSIXProcess.cpp, OSProcessHandle.cpp), headers renamed one
+commit after creation, stubs moved twice, EngineConfig constants regrouped
+once.
+
+**Done.** Temp snapshot split into build-regen / OSAL spawn-desc / plan-docs
+commits, then an interactive rebase squashed 11 intermediate states into their
+targets (OSProcess API, OSProcessHandle stubs, OS::Process redesign,
+EngineConfig split) with amended messages. `git diff` against the backup ref
+`backup/mp-testlet-77c64707` is empty — tree identical; EngineTest builds in
+Dev and all 68 collections (436 testlets) pass. Force-pushed
+77c64707 → 0dbfd3bd with lease.
 
 ## 2026-11-13 00:10 — makebuild PRs merged; submodule pointer bumped to master
 
