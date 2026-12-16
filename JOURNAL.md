@@ -1,5 +1,17 @@
 # Journal
 
+## 2026-12-13 22:20 — PR #29 commits restructured; commit-split guideline recorded
+
+**Cause.** Owner asked for the pull request's commits to separate documentation from code completely,
+and asked the rule itself be recorded so future work follows it without being told.
+
+**Done.** The branch was regrouped `git reset --soft origin/master` into three commits —
+`feat(osal)` code, `feat(examples)` code, and one `docs:` commit carrying `docs/`, `.Plans/`,
+`README.md` and `JOURNAL.md` — and force-pushed with lease `42cabc58 → 445b03ac`. The tree is
+byte-identical to the pre-restructure state (`git diff` against `backup/mp-testlet-42cabc58` is empty).
+AGENTS.md Work Policy gains rule 14, mirrored in docs/WorkPolicy.md: about three commits per pull
+request, and documentation never in a commit that also changes code.
+
 ## 2026-12-13 21:55 — config headers: review findings fixed
 
 **Cause.** Owner asked for a review of BuildConfig.h and EngineConfig.h and then to fix all findings; two
