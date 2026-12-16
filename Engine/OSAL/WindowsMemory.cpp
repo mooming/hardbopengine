@@ -38,6 +38,19 @@ size_t OS::GetPageSize() noexcept
 	return pageSize;
 }
 
+size_t OS::GetPhysicalMemorySize() noexcept
+{
+	MEMORYSTATUSEX status = {};
+	status.dwLength = sizeof(status);
+
+	if (unlikely(!GlobalMemoryStatusEx(&status)))
+	{
+		return 0;
+	}
+
+	return static_cast<size_t>(status.ullTotalPhys);
+}
+
 void* OS::VirtualAlloc(size_t size)
 {
 	return ::VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
