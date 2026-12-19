@@ -1,5 +1,35 @@
 # Journal
 
+## 2026-12-19 21:30 — the stylesheet link carries a version stamp, and the reset is survived
+
+Between sessions the branch was reset to origin/master and the search and theme commits fell off it;
+this entry's predecessors below are re-applied from the reflog. New work: `docs_page.py restamp <N>`
+stamps every stylesheet link `hbe-docs.css?v=<N>` (1,589 pages, idempotent — a second run changes 0),
+and `htmlcheck.py` strips the query before resolving a link target, or every stylesheet link on the
+site would read as dead. `docs_page.py check` keeps riding the search-index staleness gate. Gates:
+htmlcheck 1,577/1,577, Core check 0 + index fresh, restamp idempotent, queries resolve. One unrelated
+in-flight change left untouched: the noexcept guideline rewrite in docs/CodingStandards.md and its
+.Plan plan belong to another stream and are not in this commit.
+
+## 2026-12-13 08:15 — the reference grows a search box
+
+The sidebar search is live on all 1,577 pages: a box under the home link, one 527 KB JSON index under
+docs/assets/ fetched on the first keystroke, and a dependency-free search.js. The box is chrome —
+`docs_page.py` emits it canonically in `module_nav_head`, `docs_search.py inject` installed it on the
+existing tree, and `docs_page.py check` now fails when `docs/assets/search-index.json` is stale, so a
+page edit without a rebuild cannot slip through. Verified: htmlcheck 1,577/1,577 clean, gate exit 1 on
+a corrupted index and 0 after rebuild, sample queries (GetNumHardwareThreads, TaskStream Update,
+operator>>) rank correctly. One pre-existing defect repaired on the way: docs/OSAL/index.html linked
+docs/TaskSystemRedesign.md as `../../TaskSystemRedesign.md`, one `../` past the file.
+
+## 2026-12-13 09:05 — the reference goes monochrome
+
+The palette was four hues (cyan, purple, amber, green) on a blue-navy base; the owner asked for
+monochromatic and picked Graphite from a three-candidate prototype (neutral gray, slate, ink),
+applied to docs/assets/hbe-docs.css only: the :root variables, six syntax-token colors, and every
+hardcoded cyan/amber rgba() — sidebar hover, .note, .gap, .tag, .search-hit. Layout, chrome and
+htmlcheck untouched: 1,577/1,577 pages still clean. Design documents that carry their own <style>
+block (RendererDesign.html) keep their own palettes — a separate decision.
 ## 2026-12-13 06:40 — the default queue is the unlimited one
 
 `inMaxBlocks` now defaults to `UnlimitedBlockCount`, the private name for the largest `size_t`, and the tag constructor delegates to

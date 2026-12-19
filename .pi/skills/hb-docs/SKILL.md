@@ -21,6 +21,7 @@ reference is not decoration: it is where the information goes when a comment is 
 | ------- | ----- |
 | What a page must contain, its grammar, its citations | this skill, plus `.Plans/AUTHORING_method_and_class_pages.md` (the full contract) |
 | Chrome: sidebar, breadcrumb, title, footer, `<main>` | `scripts/docs_page.py` |
+| Sidebar search: index build, staleness gate, box injection | `scripts/docs_search.py` |
 | Signature text, page reskin, prose-preservation proofs | `scripts/docs_pass.py` |
 | Whether pages exist, whether links and CSS classes resolve | `../hb-standards/scripts/docs_coverage.py`, `docs_methods.py`, `htmlcheck.py` |
 | Deleting the comment once its page owns it | `hb-standards`, which gates the strip per file |
@@ -53,7 +54,14 @@ python3 .pi/skills/hb-docs/scripts/docs_page.py method Core TaskStream update \
 python3 .pi/skills/hb-docs/scripts/docs_pass.py signatures docs/Core/TaskStream Engine/Core/TaskStream.h TaskStream
 python3 .pi/skills/hb-docs/scripts/docs_pass.py reskin     docs/Core/TaskStream
 python3 .pi/skills/hb-docs/scripts/docs_page.py check Core        # htmlcheck over the module
+python3 .pi/skills/hb-docs/scripts/docs_search.py build           # rebuild docs/assets/search-index.json
+python3 .pi/skills/hb-docs/scripts/docs_page.py restamp 2         # stamp stylesheet links ?v=2 after a theme change
+python3 .pi/skills/hb-docs/scripts/docs_search.py build           # rebuild docs/assets/search-index.json
 ```
+
+`docs_page.py check` runs `docs_search.py check` after htmlcheck, so a page changed without an index
+rebuild fails the same gate. The search box is chrome: `docs_page.py` emits it on every page it writes
+and `docs_search.py inject` installs it on the existing tree, idempotently — never hand-edit either.
 
 `--body FILE` is one HTML fragment carrying every `<h2 id="…">` section in page order; the sidebar's
 page-local list is read back out of those headings, so an authored file cannot disagree with the chrome
@@ -127,7 +135,8 @@ scheduled for deletion.
 | Signatures equal the header | `docs_pass.py signatures docs/<M>/<C> Engine/<M>/<C>.h <C>` | `0 problem(s)` — it refuses to write unless the page's text then matches the header byte for byte and nothing outside the Signature section moved |
 | No method page missing | `../hb-standards/scripts/docs_methods.py <Module>` | no line for that class |
 | Entry documented and addressed | `../hb-standards/scripts/docs_coverage.py check-file Engine/<M>/<C>.h` | "documented, addressed from the header, method pages complete" |
-| HTML, links, CSS | `docs_page.py check <Module>` | `0 with problems` |
+| HTML, links, CSS | `docs_page.py check <Module>` | `0 with problems`, and `search index: … fresh` behind it |
+| Search index matches the pages | automatic — part of `docs_page.py check` | `fresh`; a stale or missing `docs/assets/search-index.json` fails the gate |
 | Quoted code equals the source | `quoted_blocks.py docs/<M>` | exit 0 — every block captioned with a file and a symbol is a contiguous run of that symbol's lines; each `STALE` line names page, symbol and diff |
 
 Only then add the header's one pointer line — `/// API reference: docs/<Module>/<Class>/index.html`

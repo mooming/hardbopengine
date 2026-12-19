@@ -74,6 +74,9 @@ def check_page(path, css_classes):
         if href.startswith(('http', 'mailto:', 'data:')):
             continue
         file_part, _, fragment = href.partition('#')
+        # A cache-busting query (`hbe-docs.css?v=2`) names the same file; the query is not part of
+        # the path and a resolver that keeps it reports every stylesheet link on the site as dead.
+        file_part = file_part.split('?', 1)[0]
         if file_part:
             target = os.path.normpath(os.path.join(os.path.dirname(path), file_part))
             if not os.path.isfile(target):

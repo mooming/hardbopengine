@@ -28,6 +28,7 @@ Commands
   docs_page.py method  <Module> <Class> <page-stem> --source <path> --summary TEXT
                        (--sections SPEC | --body FILE) [--label DISPLAY] [--tag TAG]...
   docs_page.py renav   <Module> <Class>       # re-sync any method list a page still carries
+  docs_page.py restamp <N>                     # stamp every stylesheet link hbe-docs.css?v=<N>
   docs_page.py check   <Module>|<path> ...    # htmlcheck over what was written
 
 `--body FILE` takes a page's prose as one HTML file — every `<h2>` section in page order, starting at the
@@ -55,6 +56,8 @@ import re
 import subprocess
 import sys
 import tempfile
+
+from docs_search import searchbox
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # The validator stays with the standards that made it a gate, so page writes are checked by the same
@@ -98,6 +101,15 @@ def module_nav_head(module, title):
     if not modules_block:
         die('%s/index.html has no <h3>Modules</h3> list' % module)
     head = head[:head.index('<h3>')] + modules_block.group(0)
+
+    # The search box is chrome like any other: emitted here rather than lifted, so a module index
+    # page that lost or kept an older copy cannot make the class pages disagree with it. It is written
+    # with `../assets/` paths on purpose — the depth rewrite below turns them into the `../../assets/`
+    # every class and method page needs.
+    head = re.sub(r'<div class="searchbox">.*?</script>\n?', '', head, flags=re.S)
+    home = re.search(r'(  <a class="home"[^>]*>[^<]*</a>\n)', head)
+    if home:
+        head = head[:home.end()] + '\n' + searchbox('../') + head[home.end():]
 
     # The index page sits one level above its class pages, so every relative path it uses is one
     # directory too shallow for a page lifted into docs/<Module>/<Class>/. Rewriting `../` to `../../`
@@ -394,6 +406,32 @@ def command_renav(argv):
     print('renav: %d page(s) in docs/%s/%s re-synced' % (changed, module, cls))
 
 
+def command_restamp(argv):
+    """Stamp every stylesheet link with a version query, so a theme change cannot hide behind browser cache.
+
+    A stylesheet is the one asset every page shares and the one browsers cache hardest; without the stamp,
+    a palette change looks like it failed and the fix is a hard refresh nobody remembers. The module index
+    pages carry the stamped link, so chrome lifted from them inherits it.
+    """
+    version = _require(argv, 1, 'restamp <version>')
+    if not version.isdigit():
+        die('restamp: the version must be a number, got %r' % version)
+    changed = 0
+    for root, _dirs, files in os.walk(DOCS):
+        for name in files:
+            if not name.endswith('.html'):
+                continue
+            path = os.path.join(root, name)
+            source = open(path, encoding='utf-8').read()
+            updated = re.sub(r'hbe-docs\.css(\?v=\d+)?', 'hbe-docs.css?v=%s' % version, source)
+            if updated == source:
+                continue
+            with open(path, 'w', encoding='utf-8') as handle:
+                handle.write(updated)
+            changed += 1
+    print('restamp: %d page(s) now link hbe-docs.css?v=%s' % (changed, version))
+
+
 def command_check(argv):
     if not argv:
         die('check <Module>|<path> ...')
@@ -409,7 +447,12 @@ def command_check(argv):
     result = subprocess.run([sys.executable, VALIDATOR] + targets,
                             capture_output=True, text=True)
     print(result.stdout, end='')
-    return result.returncode
+    search = subprocess.run([sys.executable, os.path.join(SCRIPT_DIR, 'docs_search.py'), 'check'],
+                            capture_output=True, text=True)
+    print(search.stdout, end='')
+    if search.stderr:
+        print(search.stderr, end='', file=sys.stderr)
+    return result.returncode or search.returncode
 
 
 def _require(argv, count, usage):
@@ -454,9 +497,10 @@ def main(argv):
         print(__doc__)
         return 2
     command, rest = argv[0], argv[1:]
-    handlers = {'class': command_class, 'method': command_method, 'renav': command_renav, 'check': command_check}
+    handlers = {'class': command_class, 'method': command_method, 'renav': command_renav,
+                'restamp': command_restamp, 'check': command_check}
     if command not in handlers:
-        die('unknown command %s; expected class, method, renav or check' % command)
+        die('unknown command %s; expected class, method, renav, restamp or check' % command)
     handlers[command](rest)
     return 0
 
