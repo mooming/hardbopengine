@@ -56,13 +56,13 @@
 <p class="subtitle">
   <span class="tag">member of hbe::ConfigFile</span>
   <span class="tag">Engine/Config/ConfigFile.h</span>
-  <span class="tag">const noexcept</span>
+  <span class="tag">const</span>
   visit every parsed pair, in hash order, with no way to stop early
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code><span class="kw">void</span> <span class="fn">ForEach</span>(std::function&lt;<span class="kw">void</span>(<span class="kw">const</span> <span class="ty">TMap::value_type</span>&amp;)&gt; func) <span class="kw">const</span> <span class="kw">noexcept</span>;</code></pre>
+<pre><code><span class="kw">void</span> <span class="fn">ForEach</span>(std::function&lt;<span class="kw">void</span>(<span class="kw">const</span> <span class="ty">TMap::value_type</span>&amp;)&gt; func) <span class="kw">const</span>;</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -80,9 +80,9 @@
 </p>
 
 <p>
-  The function object is taken <em>by value</em>, so a capturing lambda is copied into the parameter; and the method is
-  <code>const noexcept</code>, so the callback sees a const map and must not throw — an exception escaping it reaches
-  <code>std::terminate</code> rather than the caller.
+  The function object is taken <em>by value</em>, so a capturing lambda is copied into the parameter; and the method is <code>const</code>, so the
+  callback sees a const map. It is deliberately not <code>noexcept</code>: the callback is caller code, and a throw unwinds to the caller instead of
+  ending the process.
 </p>
 
 <div class="gap">

@@ -61,9 +61,14 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>void Start(TaskSystem&amp; taskSys) noexcept</code></pre>
+<pre><code>void Start(TaskSystem&amp; taskSys)</code></pre>
 
 <h2 id="description">Function description</h2>
+
+<p>
+  Deliberately not <code>noexcept</code>: <code>std::thread</code> construction throws <code>std::system_error</code> when the OS refuses a
+  thread, and a start failure unwinds to the caller instead of ending the process here.
+</p>
 
 <p>
   Defined in <code>Engine/Core/TaskStream.cpp</code> as <code>TaskStream::Start()</code>. Records the task system this stream will work for, then

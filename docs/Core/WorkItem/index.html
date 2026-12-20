@@ -123,7 +123,7 @@
   <tr><td><code>operator=</code><span class="muted"> — no page</span></td><td class="sig">WorkItem&amp; operator=(const WorkItem&amp; other) = default</td><td>Copy assignment is how the queue moves items; there is deliberately no move special member to suggest the copies are avoidable.</td></tr>
   <tr><td><a href="operator-less.html"><code>operator&lt;</code></a></td><td class="sig">bool operator&lt;(const WorkItem&amp; other) const noexcept</td><td>The priority queue's ordering key: <code>priority &lt; other.priority</code>, so a higher number is the more urgent item.</td></tr>
   <tr><td><a href="has-finished.html"><code>HasFinished</code></a></td><td class="sig">[[nodiscard]] bool HasFinished() const noexcept</td><td>Whether this item consumed its whole range — it says nothing about the task it came from.</td></tr>
-  <tr><td><a href="run.html"><code>Run</code></a></td><td class="sig">bool Run(Task&amp; task) noexcept</td><td>Runs the item's slice and reports whether this call closed the task's join; the thread that gets <code>true</code> owes the successor a dispatch.</td></tr>
+  <tr><td><a href="run.html"><code>Run</code></a></td><td class="sig">bool Run(Task&amp; task)</td><td>Runs the item's slice and reports whether this call closed the task's join; the thread that gets <code>true</code> owes the successor a dispatch.</td></tr>
   <tr><td><a href="constructors.html"><code>WorkItem</code></a></td><td class="sig">WorkItem(Task&amp; task, TIndex start, TIndex end, uint8_t priority) noexcept</td><td>Private. Stamps the identity, the notice pair and the age clock from the task, and excludes the Base and IO streams from the item's affinity.</td></tr>
 </table>
 

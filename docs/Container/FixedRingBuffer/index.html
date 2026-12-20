@@ -139,6 +139,13 @@
   </tr>
 </table>
 
+<p>
+  The <code>noexcept</code> operations of this container rest on an element contract: the operations that move, move-assign, or destroy
+  elements assert nothrow at each instantiation (<code>static_assert</code>); copy construction, emplace construction, and any hash,
+  equality, comparison or predicate functor must not throw but are documented rather than checked. The reasoning, the codegen evidence,
+  and the limits of the checked set are in the <a href="../../design/ContainerNoexceptElements_Design.html">noexcept scope design document</a>.
+</p>
+
 <h2 id="properties">Class properties</h2>
 
 <table>
