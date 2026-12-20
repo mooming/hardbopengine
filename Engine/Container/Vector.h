@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <type_traits>
 #include <utility>
 
 #include "Core/CommonMacros.h"
@@ -178,6 +179,8 @@ public:
 
 	void PushBack(TElement&& value) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TElement>, "Element move construction must not throw");
+
 		if (count == capacity)
 		{
 			Grow();
@@ -203,6 +206,8 @@ public:
 
 	void PopBack() noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<TElement>, "Element destruction must not throw");
+
 		FatalAssert(!IsEmpty());
 		--count;
 		data[count].~TElement();
@@ -210,6 +215,9 @@ public:
 
 	void Resize(TIndex newSize) noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<TElement>, "Element destruction must not throw");
+		static_assert(std::is_nothrow_default_constructible_v<TElement>, "Element default construction must not throw");
+
 		if (newSize < count)
 		{
 			for (TIndex i = newSize; i < count; ++i)
@@ -231,6 +239,9 @@ public:
 
 	void Reserve(TIndex newCapacity) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TElement>, "Element move construction must not throw");
+		static_assert(std::is_nothrow_destructible_v<TElement>, "Element destruction must not throw");
+
 		ReturnIf(newCapacity <= capacity);
 
 		auto* newData = allocator.allocate(newCapacity);

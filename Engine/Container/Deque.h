@@ -208,6 +208,8 @@ public:
 
 	void PushFront(TElement&& value) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TElement>, "Element move construction must not throw");
+
 		if (count == Capacity())
 		{
 			Grow();
@@ -247,6 +249,8 @@ public:
 
 	void PushBack(TElement&& value) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TElement>, "Element move construction must not throw");
+
 		if (count == Capacity())
 		{
 			Grow();
@@ -274,6 +278,8 @@ public:
 
 	void PopFront() noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<TElement>, "Element destruction must not throw");
+
 		FatalAssert(!IsEmpty());
 		data[head].~TElement();
 		head = WrapIndex(head + 1);

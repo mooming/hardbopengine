@@ -149,10 +149,10 @@ private:
 
 public:
 	TextBuffer() noexcept;
-	explicit TextBuffer(const char* text); // Deliberately noexcept-free: uses new (can throw std::bad_alloc)
-	TextBuffer(const TextBuffer& other); // Deliberately noexcept-free: copy allocates
+	explicit TextBuffer(const char* text) noexcept; // Allocates, but the funnel aborts instead of throwing
+	TextBuffer(const TextBuffer& other) noexcept; // Allocates, but the funnel aborts instead of throwing
 	TextBuffer(TextBuffer&& other) noexcept;
-	TextBuffer& operator=(const TextBuffer& other);
+	TextBuffer& operator=(const TextBuffer& other) noexcept;
 	TextBuffer& operator=(TextBuffer&& other) noexcept;
 	~TextBuffer();
 
@@ -305,21 +305,24 @@ public:
 	}
 
 	/*
-	 * noexcept for non-throwing functions: Mark functions that
-	 * cannot throw with noexcept to enable compiler optimizations
-	 * and document intent.
+	 * noexcept: the mark pays nothing to the function carrying it —
+	 * unwind tables are emitted either way, and destructible locals
+	 * keep their landing pad. The saving lands at call sites (a
+	 * caller holding destructible locals skips the cleanup landing
+	 * pad) and in containers, which move on reallocation only when
+	 * the move constructor is noexcept.
 	 *
-	 * WARNING: Do NOT add noexcept to complex functions whose
-	 * implementation cannot be guaranteed exception-free. A
-	 * noexcept contract broken at runtime terminates the process,
-	 * making it worse than no annotation at all. When in doubt
-	 * about a non-trivial function, leave noexcept off.
+	 * Required: move construction, move assignment, swap, and the
+	 * operators containers rely on. Omit on anything that may throw
+	 * transitively — user-supplied callables, std::thread
+	 * construction, anything throwing for non-allocation reasons —
+	 * where a broken contract is std::terminate instead of a
+	 * catchable exception.
 	 *
-	 * In this exception-free engine, use of `new`, dynamic
-	 * allocation, or external calls are signals to omit noexcept.
-	 * See TextBuffer for examples: copy construction (uses `new`)
-	 * intentionally omits noexcept, while move construction (no
-	 * allocation) correctly marks noexcept.
+	 * Allocation is not a throw source in this engine: the global
+	 * funnel aborts on exhaustion instead of throwing bad_alloc, so
+	 * TextBuffer's allocating constructors are noexcept too, and
+	 * move construction is noexcept for the container reason above.
 	 *
 	 * Assert() and FatalAssert() live in Core/Debug.h and are ordinary
 	 * functions, not macros — the engine prefers a function call wherever one

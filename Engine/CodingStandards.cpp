@@ -340,9 +340,10 @@ void CodingStandards::ProcessWithStackBuffer() noexcept
 }
 
 /*
- * TextBuffer demonstrates the allocation-sensitive special members.
- * Bodies below are deliberately NOT marked noexcept where they call `new`,
- * per the noexcept guidance in CodingStandardsBase::ProcessNoExcept.
+ * TextBuffer demonstrates the noexcept guidance in
+ * CodingStandardsBase::ProcessNoExcept: allocating bodies are noexcept because
+ * the allocation funnel aborts instead of throwing, and the move members are
+ * noexcept for container reallocation.
  */
 TextBuffer::TextBuffer() noexcept
 	: data(nullptr)
@@ -350,7 +351,7 @@ TextBuffer::TextBuffer() noexcept
 {
 }
 
-TextBuffer::TextBuffer(const char* text)
+TextBuffer::TextBuffer(const char* text) noexcept
 	: data(nullptr)
 	, length(0)
 {
@@ -362,7 +363,7 @@ TextBuffer::TextBuffer(const char* text)
 	}
 }
 
-TextBuffer::TextBuffer(const TextBuffer& other)
+TextBuffer::TextBuffer(const TextBuffer& other) noexcept
 	: data(nullptr)
 	, length(other.length)
 {
@@ -381,7 +382,7 @@ TextBuffer::TextBuffer(TextBuffer&& other) noexcept
 	other.length = 0;
 }
 
-TextBuffer& TextBuffer::operator=(const TextBuffer& other)
+TextBuffer& TextBuffer::operator=(const TextBuffer& other) noexcept
 {
 	if (this != &other)
 	{

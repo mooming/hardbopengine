@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
 #include "Core/CommonMacros.h"
@@ -273,6 +274,9 @@ public:
 
 	void Clear() noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<TKey>, "Key destruction must not throw");
+		static_assert(std::is_nothrow_destructible_v<TValue>, "Value destruction must not throw");
+
 		for (TIndex i = 0; i < count; ++i)
 		{
 			entries[i].~Pair();
@@ -355,6 +359,8 @@ public:
 
 	TIndex InsertSorted(TKey&& key) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TKey>, "Key move construction must not throw");
+
 		if (count == cap)
 		{
 			Grow();

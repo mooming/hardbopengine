@@ -6,6 +6,7 @@
 #include <mutex>
 #include <new>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 #include "Config/BuildConfig.h"
@@ -97,6 +98,9 @@ public:
 
 	[[nodiscard]] EPopResult Pop(T& outItem)
 	{
+		static_assert(std::is_nothrow_move_assignable_v<T>, "Element move assignment must not throw");
+		static_assert(std::is_nothrow_destructible_v<T>, "Element destruction must not throw");
+
 		const std::lock_guard lockGuard(guard);
 		ReturnValueIf(EPopResult::Empty, count == 0);
 
@@ -112,6 +116,9 @@ public:
 
 	[[nodiscard]] std::optional<T> Pop()
 	{
+		static_assert(std::is_nothrow_move_constructible_v<T>, "Element move construction must not throw");
+		static_assert(std::is_nothrow_destructible_v<T>, "Element destruction must not throw");
+
 		const std::lock_guard lockGuard(guard);
 		ReturnValueIf(std::nullopt, count == 0);
 

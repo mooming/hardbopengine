@@ -176,7 +176,7 @@ bool TaskSystem::IsMainThread() const noexcept
 	return std::this_thread::get_id() == mainThreadID;
 }
 
-void TaskSystem::Update() noexcept
+void TaskSystem::Update()
 {
 	auto& baseStream = GetStream(GetBaseTaskStreamIndex());
 	const auto deadline = std::chrono::steady_clock::now() +
@@ -1831,7 +1831,8 @@ void TaskSystemTest::Prepare()
 			++firstIndex;
 		}
 
-		const unsigned secondIndex = firstIndex > static_cast<unsigned>(TaskSystem::GetIOTaskStreamIndex() + 1) ? firstIndex - 1 : 0;
+		const unsigned secondIndex =
+				firstIndex > static_cast<unsigned>(TaskSystem::GetIOTaskStreamIndex() + 1) ? firstIndex - 1 : 0;
 
 		if (secondIndex <= static_cast<unsigned>(TaskSystem::GetIOTaskStreamIndex()))
 		{

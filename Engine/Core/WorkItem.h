@@ -52,7 +52,7 @@ public:
 		return current >= end;
 	}
 
-	bool Run(Task& task) noexcept;
+	bool Run(Task& task);
 
 private:
 	WorkItem(Task& task, TIndex start, TIndex end, uint8_t priority) noexcept;

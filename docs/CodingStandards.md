@@ -112,7 +112,11 @@ To maintain high code quality and consistency, please adhere to the following gu
 - **Single-argument Constructors**: Mark single-argument constructors with `explicit` to prevent implicit conversions.
 - **Defaulted Members**: Use `= default` instead of empty `{}` for trivial special member function implementations.
 - **Member Initializer Lists**: Prefer member initializer lists over assignment in constructors.
-- **noexcept**: Mark functions that do not throw with `noexcept`. **Warning**: Do not add `noexcept` to complex functions whose implementation cannot be guaranteed exception-free — a `noexcept` violation at runtime terminates the process.
+- **noexcept**: The mark pays nothing to the function carrying it — unwind tables are emitted either way, and a function with destructible locals keeps its landing pad (the cleanup path merely turns into `std::terminate`). The saving lands at the mark's **call sites** — a caller holding destructible locals skips the cleanup landing pad when the callee is `noexcept` — and in containers, which reallocate by moving only when the move constructor is `noexcept`. Scope it accordingly:
+    - Required: move constructors, move assignment, `swap`, and the operators containers and ordered structures rely on.
+    - Keep: functions that cannot throw, including trivial accessors — cheap letters, and every `noexcept` caller collects the edge.
+    - Omit: functions that may throw transitively — user-supplied callables, `std::thread` construction, `std::filesystem`, anything throwing for non-allocation reasons. There the landing pad is emitted either way, so the letters are noise, and a violation converts a catchable exception into `std::terminate`.
+    - Allocation is not a throw source: the global allocation funnel aborts on exhaustion instead of throwing `bad_alloc` (`Engine/Memory/GlobalAllocation.cpp`), so `new` alone never argues against `noexcept`.
 - **constexpr/consteval**: Use `constexpr` for compile-time constants and `consteval` for functions that must always evaluate at compile time.
 - **static_assert**: Use `static_assert` for any condition that can be validated at compile time (struct sizes, constant ranges, template constraints, etc.). This catches violations at build time instead of at runtime. Prefer `static_assert` over a runtime `Assert()` when the expression is evaluable at compile time.
 - **Virtual Functions**: Use `override` solely when you override a virtual function. Do not explicitly use the `virtual` keyword alongside `override`.

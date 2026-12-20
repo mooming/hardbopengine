@@ -34,7 +34,7 @@ public:
 		return isValid;
 	}
 
-	void ForEach(std::function<void(const TMap::value_type&)> func) const noexcept;
+	void ForEach(std::function<void(const TMap::value_type&)> func) const;
 
 private:
 	void Parse(const char* fileName);

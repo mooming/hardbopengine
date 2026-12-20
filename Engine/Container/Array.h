@@ -3,6 +3,7 @@
 #pragma once
 
 #include <initializer_list>
+#include <type_traits>
 #include <utility>
 
 #include "Core/Debug.h"
@@ -125,6 +126,8 @@ public:
 	template <typename... Types>
 	Element& Emplace(TIndex index, Types&&... args) noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<Element>, "Element destruction must not throw");
+
 		FatalAssert(IsValidIndex(index));
 
 		auto& item = data[index];

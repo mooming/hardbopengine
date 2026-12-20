@@ -142,7 +142,7 @@ void TaskStream::Join() noexcept
 	thread.join();
 }
 
-void TaskStream::Start(TaskSystem& taskSys) noexcept
+void TaskStream::Start(TaskSystem& taskSys)
 {
 	taskSystem = &taskSys;
 
@@ -359,7 +359,7 @@ bool TaskStream::IsProviderAttached(const TaskProvider& provider, StreamDrainPol
 	return false;
 }
 
-bool TaskStream::Update() noexcept
+bool TaskStream::Update()
 {
 	if (threadID == TThreadID{})
 	{
@@ -734,7 +734,7 @@ unsigned TaskStream::GetGeneralQueueRefusalCount() const noexcept
 	return generalQueueRefusals.load(std::memory_order_relaxed);
 }
 
-void TaskStream::FireAbandonedNotice(const WorkItem& item) const noexcept
+void TaskStream::FireAbandonedNotice(const WorkItem& item) const
 {
 	if (item.abandonedNotice != nullptr)
 	{
