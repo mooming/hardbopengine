@@ -74,7 +74,7 @@ public:
 	[[nodiscard]] bool IsMainThread() const noexcept;
 	void JoinAndClear() noexcept;
 
-	void Update() noexcept;
+	void Update();
 	void RunBudgetWindowPass() noexcept;
 	[[nodiscard]] std::size_t GetNumBudgetWindowsAdvanced() const noexcept;
 

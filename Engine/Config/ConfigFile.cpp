@@ -111,7 +111,7 @@ void ConfigFile::Parse(const char* filePath)
 	isValid = true;
 }
 
-void ConfigFile::ForEach(std::function<void(const TMap::value_type&)> func) const noexcept
+void ConfigFile::ForEach(std::function<void(const TMap::value_type&)> func) const
 {
 	if (func == nullptr)
 	{

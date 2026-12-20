@@ -3,6 +3,7 @@
 #pragma once
 
 #include <functional>
+#include <type_traits>
 
 #include "Core/Debug.h"
 #include "Memory/DefaultAllocator.h"
@@ -175,6 +176,8 @@ public:
 
 	void Clear() noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<TType>, "Element destruction must not throw");
+
 		while (head != nullptr)
 		{
 			RemoveNode(head);
@@ -276,6 +279,8 @@ public:
 
 	TType& AddFirst(TType&& value) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TType>, "Element move construction must not throw");
+
 		return AddPrevious(head, New<Node>(allocator, std::forward<TType&&>(value)))->value;
 	}
 
@@ -286,6 +291,8 @@ public:
 
 	TType& AddLast(TType&& value) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TType>, "Element move construction must not throw");
+
 		return AddNext(tail, New<Node>(allocator, std::forward<TType&&>(value)))->value;
 	}
 

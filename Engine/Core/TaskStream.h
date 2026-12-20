@@ -118,7 +118,7 @@ public:
 	void RequestWindowAdvance() noexcept;
 
 	void Join() noexcept;
-	void Start(TaskSystem& taskSys) noexcept;
+	void Start(TaskSystem& taskSys);
 	void RequestClose() noexcept;
 	void SetNestedPumpAllowed(bool allowed) noexcept;
 	void DispatchPostedTasks(MainThreadTaskQueue::TTaskFunc taskFunc, void* userData, uint8_t priority = 128) noexcept;
@@ -136,7 +136,7 @@ public:
 	[[nodiscard]] bool AttachProvider(TaskProvider& provider, StreamDrainPolicy::ELane lane) noexcept;
 	[[nodiscard]] bool DetachProvider(TaskProvider& provider, StreamDrainPolicy::ELane lane) noexcept;
 	[[nodiscard]] bool IsProviderAttached(const TaskProvider& provider, StreamDrainPolicy::ELane lane) noexcept;
-	[[nodiscard]] bool Update() noexcept;
+	[[nodiscard]] bool Update();
 	[[nodiscard]] bool IsCloseRequested() const noexcept;
 	[[nodiscard]] bool IsClosed() const noexcept;
 	[[nodiscard]] std::uint64_t DrainForShutdown() noexcept;
@@ -157,7 +157,7 @@ public:
 	[[nodiscard]] unsigned GetGeneralQueueRefusalCount() const noexcept;
 
 private:
-	void FireAbandonedNotice(const WorkItem& item) const noexcept;
+	void FireAbandonedNotice(const WorkItem& item) const;
 
 	[[nodiscard]] std::optional<WorkItem> DrainProvidersLocked(StreamDrainPolicy::ELane lane) noexcept;
 

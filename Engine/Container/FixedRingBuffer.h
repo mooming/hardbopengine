@@ -4,6 +4,7 @@
 
 #include <bit>
 #include <cstddef>
+#include <type_traits>
 #include <utility>
 
 #include "Core/CommonMacros.h"
@@ -99,6 +100,8 @@ public:
 
 	void Push(TElement&& value) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TElement>, "Element move construction must not throw");
+
 		FatalAssert(!IsFull(), "FixedRingBuffer is full");
 		new (&data[tail]) TElement(std::move(value));
 		tail = WrapIndex(tail + 1);
@@ -118,6 +121,9 @@ public:
 
 	TElement Pop() noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TElement>, "Element move construction must not throw");
+		static_assert(std::is_nothrow_destructible_v<TElement>, "Element destruction must not throw");
+
 		FatalAssert(!IsEmpty(), "FixedRingBuffer is empty");
 		auto item = std::move(data[head]);
 		data[head].~TElement();

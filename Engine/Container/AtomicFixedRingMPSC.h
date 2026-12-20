@@ -7,6 +7,7 @@
 #include <new>
 #include <optional>
 #include <thread>
+#include <type_traits>
 #include <utility>
 
 #include "Config/BuildConfig.h"
@@ -84,6 +85,8 @@ public:
 
 	[[nodiscard]] EPushResult Push(T&& inItem) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<T>, "Element move construction must not throw");
+
 		size_t claim = 0;
 		ReturnValueIf(EPushResult::Full, !TryReserveSlot(claim));
 
@@ -95,6 +98,9 @@ public:
 
 	[[nodiscard]] EPopResult Pop(T& outItem) noexcept
 	{
+		static_assert(std::is_nothrow_move_assignable_v<T>, "Element move assignment must not throw");
+		static_assert(std::is_nothrow_destructible_v<T>, "Element destruction must not throw");
+
 		ReturnValueIf(EPopResult::Empty, !IsDataReady(readIndex));
 
 		T* element = PayloadAt(readIndex);
@@ -109,6 +115,9 @@ public:
 
 	[[nodiscard]] std::optional<T> Pop() noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<T>, "Element move construction must not throw");
+		static_assert(std::is_nothrow_destructible_v<T>, "Element destruction must not throw");
+
 		ReturnValueIf(std::nullopt, !IsDataReady(readIndex));
 
 		T* element = PayloadAt(readIndex);

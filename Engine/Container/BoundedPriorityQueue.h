@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 #include "Container/Deque.h"
@@ -61,6 +62,8 @@ public:
 
 	void Push(T&& item) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<T>, "Element move construction must not throw");
+
 		const auto priority = static_cast<std::size_t>(item.priority);
 		AcquireBucket(priority).PushBack(std::move(item));
 		++totalSize;
@@ -71,6 +74,9 @@ public:
 
 	[[nodiscard]] std::optional<T> Pop() noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<T>, "Element move construction must not throw");
+		static_assert(std::is_nothrow_destructible_v<T>, "Element destruction must not throw");
+
 		if (totalSize == 0)
 			return std::nullopt;
 
@@ -150,6 +156,8 @@ public:
 
 	void Clear() noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<T>, "Element destruction must not throw");
+
 		for (auto& bucket : buckets)
 		{
 			bucket.reset();

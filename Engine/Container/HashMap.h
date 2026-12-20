@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
 #include "Core/CommonMacros.h"
@@ -403,6 +404,9 @@ public:
 
 	void Clear() noexcept
 	{
+		static_assert(std::is_nothrow_destructible_v<TValue>, "Value destruction must not throw");
+		static_assert(std::is_nothrow_destructible_v<TKey>, "Key destruction must not throw");
+
 		for (TIndex i = 0; i < cap; ++i)
 		{
 			if (states[i] == EHashEntryState::Occupied)
@@ -498,6 +502,8 @@ public:
 
 	std::pair<bool, TIndex> InsertInternal(TKey&& key) noexcept
 	{
+		static_assert(std::is_nothrow_move_constructible_v<TKey>, "Key move construction must not throw");
+
 		if (ShouldGrow())
 		{
 			Grow();

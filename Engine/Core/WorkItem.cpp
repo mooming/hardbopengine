@@ -8,7 +8,7 @@
 
 namespace hbe
 {
-bool WorkItem::Run(Task& task) noexcept
+bool WorkItem::Run(Task& task)
 {
 	auto runnable = task.GetRunnable();
 	if (runnable == nullptr)
