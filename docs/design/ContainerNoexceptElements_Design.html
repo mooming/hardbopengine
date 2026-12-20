@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>noexcept scope: where the mark pays, and the element contracts it rests on</title>
+<link rel="stylesheet" href="../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../Config/index.html">Config</a></li>
+    <li><a class="current" href="../Container/index.html">Container</a></li>
+    <li><a href="../Core/index.html">Core</a></li>
+    <li><a href="../Engine/index.html">Engine</a></li>
+    <li><a href="../HSTL/index.html">HSTL</a></li>
+    <li><a href="../Log/index.html">Log</a></li>
+    <li><a href="../Math/index.html">Math</a></li>
+    <li><a href="../Memory/index.html">Memory</a></li>
+    <li><a href="../OSAL/index.html">OSAL</a></li>
+    <li><a href="../Renderer/index.html">Renderer</a></li>
+    <li><a href="../Resource/index.html">Resource</a></li>
+    <li><a href="../String/index.html">String</a></li>
+    <li><a href="../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This document</h3>
+  <ul>
+    <li><a href="#question">The owner question, and what the experiment showed</a></li>
+    <li><a href="#rule">The rule as now written</a></li>
+    <li><a href="#fixed">What was fixed in the sources</a></li>
+    <li><a href="#element">The element contracts the containers rest on</a></li>
+    <li><a href="#checked">Which requirements are machine-checked, and which are not</a></li>
+    <li><a href="#model">Why allocation is not a throw source here</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../index.html">Module Index</a> /
+  <a href="../Container/index.html">Container</a> /
+  noexcept scope and element contracts
+</p>
+
+<h1>noexcept scope: where the mark pays, and the element contracts it rests on</h1>
+
+<h2 id="question">The owner question, and what the experiment showed</h2>
+
+<p>
+  The owner asked whether the standards enforce <code>noexcept</code> everywhere redundantly — whether the
+  mark is, in their words, nothing but noise. The question was answered by compiling test pairs with
+  clang at <code>-O2</code> (ARM64) and reading the assembly, not by quoting doctrine. Three results:
+</p>
+
+<table>
+  <tr><th>Scenario</th><th>May-throw</th><th><code>noexcept</code></th><th>Verdict</th></tr>
+  <tr>
+    <td>Unwind tables (<code>.eh_frame</code> / LSDA)</td>
+    <td>emitted</td>
+    <td>emitted</td>
+    <td>The mark never removes tables</td>
+  </tr>
+  <tr>
+    <td>Function with destructible locals, may throw transitively</td>
+    <td>landing pad: run destructors, resume unwind</td>
+    <td>landing pad: run destructors, then terminate</td>
+    <td>The pad survives either way — near-zero saving in the marked function</td>
+  </tr>
+  <tr>
+    <td>Caller with destructible locals calling <code>F</code></td>
+    <td>33 instructions, cleanup pad, destructors duplicated on the unwind path</td>
+    <td>18 instructions, no pad, one destructor path</td>
+    <td>The real saving — and it lands at the call site, not in <code>F</code></td>
+  </tr>
+</table>
+
+<p>
+  The conclusion the rule is built on: <strong>the mark pays nothing to the function carrying
+  it</strong>. Its value is collected by callers (EH-edge elimination) and by containers (move
+  selection on reallocation). A <code>noexcept</code> on a function that may throw transitively is
+  pure cost: the pad is emitted anyway, and a violation converts a catchable exception into
+  <code>std::terminate</code>.
+</p>
+
+<h2 id="rule">The rule as now written</h2>
+
+<p>
+  <code>docs/CodingStandards.md</code> states it in three categories. <strong>Required:</strong> move
+  constructors, move assignment, <code>swap</code>, and the operators containers rely on — the mark is
+  semantic there, because <code>std::vector</code> reallocation moves only when the move constructor is
+  <code>noexcept</code>. <strong>Keep:</strong> functions that cannot throw, including trivial
+  accessors — cheap letters, and every <code>noexcept</code> caller collects the edge.
+  <strong>Omit:</strong> functions that may throw transitively — user-supplied callables,
+  <code>std::thread</code> construction, anything throwing for non-allocation reasons.
+</p>
+
+<h2 id="fixed">What was fixed in the sources</h2>
+
+<p>
+  The audit swept every <code>noexcept</code> site in the engine for the throw sources that remain
+  under the exception-free model (see <a href="#model">the allocation model</a>): user-supplied
+  callables, <code>std::thread</code> construction, and standard APIs that throw for non-allocation
+  reasons. Six sites carried the mark where it buys nothing and adds terminate risk; all six lost it:
+</p>
+
+<table>
+  <tr><th>Site</th><th>Throw source</th></tr>
+  <tr><td><code>WorkItem::Run</code></td><td>invokes the user's <code>TRunnable</code></td></tr>
+  <tr><td><code>TaskStream::Start</code></td><td><code>std::thread</code> construction throws <code>std::system_error</code></td></tr>
+  <tr><td><code>TaskStream::FireAbandonedNotice</code></td><td>invokes the user's <code>FAbandonedNotice</code> pointer</td></tr>
+  <tr><td><code>ConfigFile::ForEach</code></td><td>invokes the caller's <code>std::function</code></td></tr>
+  <tr><td><code>TaskStream::Update</code></td><td>transitively reaches both user-code sites above</td></tr>
+  <tr><td><code>TaskSystem::Update</code></td><td>reaches <code>TaskStream::Update</code>; without the drop, a throw would terminate at this frame and stay uncatchable by the application</td></tr>
+</table>
+
+<p>
+  Two frames deliberately kept the mark. <code>TaskStream::RunLoop</code> is a thread-top frame: no
+  catcher can exist above it, so removing <code>noexcept</code> changes nothing observable. The
+  <code>Logger::Out</code> family invokes caller-supplied lambdas, but every in-tree caller is
+  engine-internal and writes to engine-owned buffers; its requirement is documented on the
+  <a href="../Log/Logger/index.html">Logger</a> class page instead.
+</p>
+
+<h2 id="element">The element contracts the containers rest on</h2>
+
+<p>
+  Every generic container in this module marks its element-touching operations
+  <code>noexcept</code>: <code>Push</code>, <code>PushBack</code>, <code>Emplace</code>,
+  <code>Pop</code>, <code>Clear</code>, <code>InsertSorted</code>. Those bodies construct, copy,
+  move, destroy, and compare elements of the template parameter — so the mark is a promise about
+  <code>T</code>, not about the container. The promise held because every element type the engine
+  stores happens to be nothrow in its operations; nothing checked it.
+</p>
+
+<p>
+  The promise is now written twice. Where a <code>static_assert</code> can carry it, the containers
+  assert it at each instantiation: <code>is_nothrow_move_constructible_v</code> on every move-based
+  push and on the growth and <code>Reserve</code> paths, <code>is_nothrow_move_assignable_v</code> on
+  the <code>Pop(T&amp;)</code> overloads, <code>is_nothrow_destructible_v</code> on every destroy site,
+  and <code>is_nothrow_default_constructible_v</code> on <code>Vector::Resize</code>'s grow path. A
+  future element type with a throwing move or destructor fails the build instead of terminating at
+  runtime.
+</p>
+
+<h2 id="checked">Which requirements are machine-checked, and which are not</h2>
+
+<table>
+  <tr><th>Element requirement</th><th>Checked how</th><th>Why</th></tr>
+  <tr>
+    <td>nothrow move-constructible, move-assignable</td>
+    <td><code>static_assert</code> per instantiation</td>
+    <td>Feasible and load-bearing: growth paths and <code>Pop</code> move elements</td>
+  </tr>
+  <tr>
+    <td>nothrow destructible</td>
+    <td><code>static_assert</code> per instantiation</td>
+    <td>Catches a <code>noexcept(false)</code> destructor, the one shape that silently terminates inside <code>Clear</code></td>
+  </tr>
+  <tr>
+    <td>nothrow default-constructible</td>
+    <td><code>static_assert</code> on <code>Vector::Resize</code>'s grow path</td>
+    <td>The one op that default-constructs in place</td>
+  </tr>
+  <tr>
+    <td>nothrow copy-constructible</td>
+    <td>documented only</td>
+    <td><code>HString</code> (a <code>std::basic_string</code>) is not formally nothrow-copy, yet its copy cannot throw under this engine's allocation model — an assert would reject sound usage</td>
+  </tr>
+  <tr>
+    <td>nothrow construction from emplace arguments</td>
+    <td>documented only</td>
+    <td>Same reason: <code>Vector&lt;HString&gt;::EmplaceBack("literal")</code> is sound here and formally non-nothrow</td>
+  </tr>
+  <tr>
+    <td>hash, equality, comparison, predicate functors must not throw</td>
+    <td>documented only</td>
+    <td><code>std::less</code> and <code>std::equal_to</code> are not formally nothrow-invocable, so the assert would fail on in-tree <code>int</code> keys</td>
+  </tr>
+</table>
+
+<p>
+  The documented-only rows are exactly the rows where the engine's allocation model makes the formal
+  nothrow-ness test stricter than reality. A caller that supplies a <em>user-defined</em> type whose
+  copy constructor or comparator throws by design is outside the contract and will terminate inside a
+  container operation; the class pages state this per container.
+</p>
+
+<h2 id="model">Why allocation is not a throw source here</h2>
+
+<p>
+  The engine is exception-free by design. The global allocation funnel aborts on exhaustion instead
+  of throwing <code>bad_alloc</code> (<code>Engine/Memory/GlobalAllocation.cpp</code>), so allocation
+  never unwinds. The old guidance — "allocation is a signal to omit <code>noexcept</code>" — was
+  wrong for this engine and was corrected in <code>docs/CodingStandards.md</code> and in the
+  <code>TextBuffer</code> exemplar of <code>Engine/CodingStandards.{h,cpp}</code>, whose allocating
+  constructors are now marked. What remains as a throw source is narrow: user-supplied callables,
+  thread creation, and the standard APIs listed above — which is precisely the <strong>omit</strong>
+  category of the rule.
+</p>
+
+<footer class="prevnext">
+  <span><a href="../Container/index.html">&larr; Container</a></span>
+  <span><a href="../Container/Array/index.html">Array &rarr;</a></span>
+</footer>
+
+</main>
+
+</body>
+</html>

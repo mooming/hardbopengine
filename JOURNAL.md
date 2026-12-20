@@ -9453,3 +9453,18 @@ initializer wrap), fixed in passing. `cmake-build-debug` configured with
 `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, which closed the gate's last unmeasured layer — member
 layout 23/23 clean, docs coverage 0 missing, sweep backlog 0. Build gate PASS 12/12, EngineTest
 green in all three configurations.
+
+## 2026-12-19 22:40 — noexcept scoped to where the mark pays
+
+The owner asked whether blanket `noexcept` is noise. Compiled test pairs at -O2 and read the assembly: the mark never removes
+unwind tables, a function with destructible locals keeps its landing pad either way, and the real saving lands at call sites
+(33 -> 18 instructions on a caller with destructible locals) plus the semantic container move-selection effect. The rule in
+`docs/CodingStandards.md` now says where the mark pays: required on move/swap members, kept on non-throwing functions, omitted
+on anything that may throw transitively - and allocation is not a throw source, because the funnel aborts, which also corrected
+the TextBuffer exemplar. Six sites lost the mark (WorkItem::Run, TaskStream::Start/Update/FireAbandonedNotice, TaskSystem::Update,
+ConfigFile::ForEach) - all of them execute caller-supplied code or construct a std::thread; TaskStream::RunLoop kept it (thread-top
+frame, no catcher can exist above). Eleven containers now `static_assert` the element contract their `noexcept` rests on (move-construct,
+move-assign, destroy, default-construct); copy, emplace and functor requirements stay documented-only because `std::basic_string`
+copy and `std::less` are formally non-nothrow yet cannot throw here. 23 pages updated or written, including
+`docs/design/ContainerNoexceptElements_Design.html`. Gate: build PASS 12/12, EngineTest 68/68 x3; the 21 touched files clean on
+format, blank-lines, includes and layout; the gate's residual exit=1 is the tree's pre-existing backlog, none of it in touched files.

@@ -61,7 +61,7 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>void FireAbandonedNotice(const WorkItem&amp; item) const noexcept</code></pre>
+<pre><code>void FireAbandonedNotice(const WorkItem&amp; item) const</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -95,8 +95,9 @@
 <div class="gap">
   <strong>It runs a caller's function pointer on the stream's thread, inside the stream, with no guard.</strong>
   The notice is invoked synchronously where the drop happened: inside <a href="update.html">Update</a> under nothing but the pass's own scope, or inside the
-  drain after the loop. A notice that blocks delays the stream — and a notice that throws propagates out of a <code>noexcept</code> function into
-  <code>std::terminate</code> (<code>Engine/Core/TaskStream.cpp</code>). The item's <code>abandonedUserData</code> is passed through untouched, so its lifetime
+  drain after the loop. A notice that blocks delays the stream — and a notice that throws unwinds out of this frame (deliberately not
+  <code>noexcept</code>, it runs caller code) into the worker's <a href="runloop.html">RunLoop</a>, whose <code>noexcept</code> thread-top frame ends the process
+  (<code>Engine/Core/TaskStream.cpp</code>). The item's <code>abandonedUserData</code> is passed through untouched, so its lifetime
   is the poster's obligation at post time, not this call's.
 </div>
 
