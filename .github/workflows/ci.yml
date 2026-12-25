@@ -39,9 +39,12 @@ jobs:
             while ($true) {
               Get-ChildItem "$env:TEMP" -Filter "hbe-console-*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
                 $log = Join-Path $_.FullName "log"
+                $marker = Join-Path $_.FullName "redirect-failed"
+                if (Test-Path $marker) { Write-Host "[tail] redirect failed: $(Get-Content $marker)" }
                 if (Test-Path $log) {
+                  Write-Host "[tail] log size: $((Get-Item $log).Length)"
                   Get-Content $log -Tail 2 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "[tail] $_" }
-                }
+                } else { Write-Host "[tail] no log file in $($_.Name)" }
               }
               Start-Sleep -Seconds 30
             }

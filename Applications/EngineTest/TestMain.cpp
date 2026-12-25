@@ -404,6 +404,13 @@ int main(int argc, const char* argv[]) noexcept
 
 		if (!redirected)
 		{
+#if PLATFORM_WINDOWS
+			const int errnoCode = errno;
+			const DWORD lastError = ::GetLastError();
+			std::ofstream marker(sessionDir + "/redirect-failed");
+			marker << "errno=" << errnoCode << " GetLastError=" << lastError << '\n';
+#endif // PLATFORM_WINDOWS
+
 			RestoreStdout(savedOutFd, savedErrFd);
 #if PLATFORM_WINDOWS
 			(void) RedirectTo("NUL");
