@@ -111,7 +111,7 @@ void ShowBanner(bool& quit)
 
 			for (std::size_t row = 0; row < 5; ++row)
 			{
-				window.WriteAt(column, static_cast<uint16_t>(1 + row), letter.rows[row]);
+				window.WriteAt(static_cast<uint16_t>(column), static_cast<uint16_t>(1 + row), letter.rows[row]);
 			}
 
 			column += letter.width + 1;
@@ -142,11 +142,12 @@ void ShowPalette(bool& quit)
 		const auto row = 6 + (index / 8) * 2;
 
 		OS::Console::SetTextColor(color);
-		OS::Console::WriteAt(column, row, "\xE2\x96\x93\xE2\x96\x93\xE2\x96\x93\xE2\x96\x93");
+		OS::Console::WriteAt(static_cast<uint16_t>(column), static_cast<uint16_t>(row),
+			"\xE2\x96\x93\xE2\x96\x93\xE2\x96\x93\xE2\x96\x93");
 
 		OS::Console::SetBackgroundColor(color);
 		OS::Console::SetTextColor(EConsoleColor::Black);
-		OS::Console::WriteAt(column, row + 1, " text ");
+		OS::Console::WriteAt(static_cast<uint16_t>(column), static_cast<uint16_t>(row + 1), " text ");
 
 		OS::Console::ResetColors();
 	}
@@ -234,7 +235,7 @@ void RenderMonitor(OS::Console::Table& table, const std::vector<MonitorRow>& row
 		}
 
 		std::snprintf(elapsed, sizeof(elapsed), "%.1f s ", milliseconds / 1000.0);
-		table.SetCell(index, 3, elapsed, EConsoleColor::BrightWhite);
+		table.SetCell(static_cast<uint16_t>(index), 3, elapsed, EConsoleColor::BrightWhite);
 	}
 
 	OS::Console::SetTextColor(EConsoleColor::BrightYellow);
