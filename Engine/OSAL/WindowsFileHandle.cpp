@@ -3,6 +3,7 @@
 #include "Config/BuildConfig.h"
 #include "Core/CommonMacros.h"
 #include "Intrinsic.h"
+#include "Log/Logger.h"
 #include "OSFileHandle.h"
 #include "OSInputOutput.h"
 
@@ -32,7 +33,15 @@ FileHandle::~FileHandle()
 size_t FileHandle::GetFileSize() const noexcept
 {
 	if (unlikely(data == nullptr))
+	{
+		static auto log = hbe::Logger::Get("OS::FileHandle");
+		log.OutWarning([](auto& ls)
+		{
+			ls << "GetFileSize called on an invalid file handle.";
+		});
+
 		return 0;
+	}
 
 	LARGE_INTEGER fileSize{};
 	if (unlikely(GetFileSizeEx(static_cast<HANDLE>(data), &fileSize) == FALSE))

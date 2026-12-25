@@ -56,6 +56,41 @@ bool Open(FileHandle& outHandle, hbe::StaticString filePath, FileOpenMode openMo
 	return true;
 }
 
+bool CreatePipe(FileHandle& readEnd, FileHandle& writeEnd) noexcept
+{
+	if (readEnd.IsValid())
+	{
+		Close(std::move(readEnd));
+	}
+
+	if (writeEnd.IsValid())
+	{
+		Close(std::move(writeEnd));
+	}
+
+	int fds[2] = {-1, -1};
+
+	if (pipe(fds) != 0)
+	{
+		const int error = errno;
+		static auto log = hbe::Logger::Get("OS::InputOutput");
+		log.OutWarning([error](auto& ls)
+		{
+			ls << "CreatePipe failed. reason(" << std::strerror(error) << ").";
+		});
+
+		return false;
+	}
+
+	::fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+	::fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+
+	readEnd.fd = fds[0];
+	writeEnd.fd = fds[1];
+
+	return true;
+}
+
 bool Close(FileHandle&& inHandle) noexcept
 {
 	using namespace hbe;
@@ -134,19 +169,20 @@ size_t Read(const FileHandle& handle, void* buffer, size_t size) noexcept
 		return 0;
 	}
 
-	auto result = read(fd, buffer, size);
-	if (unlikely(result != size))
+	auto bytesRead = read(fd, buffer, size);
+
+	if (unlikely(bytesRead < 0))
 	{
-		log.OutWarning([size, result](auto& ls)
+		log.OutWarning([size](auto& ls)
 		{
-			ls << "Read failed. Read done " << result << ", but " << size << " is expected. Reason("
+			ls << "Read failed. Read done 0, but " << size << " is expected. Reason("
 			   << std::strerror(errno) << ')';
 		});
 
-		return result;
+		return 0;
 	}
 
-	return result;
+	return bytesRead;
 }
 
 size_t Write(const FileHandle& handle, void* buffer, size_t size) noexcept

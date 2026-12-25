@@ -40,7 +40,11 @@ bool Open(FileHandle& outHandle, hbe::StaticString filePath, FileOpenMode openMo
 	else if ((mode & O_TRUNC) != 0)
 		disposition = TRUNCATE_EXISTING;
 
-	HANDLE handle = CreateFileA(filePath.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, disposition,
+	SECURITY_ATTRIBUTES inheritable {};
+	inheritable.nLength = sizeof(inheritable);
+	inheritable.bInheritHandle = TRUE;
+
+	HANDLE handle = CreateFileA(filePath.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, &inheritable, disposition,
 		FILE_ATTRIBUTE_NORMAL, nullptr);
 
 	if (unlikely(handle == INVALID_HANDLE_VALUE))
@@ -52,6 +56,43 @@ bool Open(FileHandle& outHandle, hbe::StaticString filePath, FileOpenMode openMo
 	}
 
 	outHandle.data = handle;
+
+	return true;
+}
+
+bool CreatePipe(FileHandle& readEnd, FileHandle& writeEnd) noexcept
+{
+	if (readEnd.IsValid())
+	{
+		Close(std::move(readEnd));
+	}
+
+	if (writeEnd.IsValid())
+	{
+		Close(std::move(writeEnd));
+	}
+
+	SECURITY_ATTRIBUTES inheritable {};
+	inheritable.nLength = sizeof(inheritable);
+	inheritable.bInheritHandle = TRUE;
+
+	HANDLE readHandle = nullptr;
+	HANDLE writeHandle = nullptr;
+
+	if (::CreatePipe(&readHandle, &writeHandle, &inheritable, 0) == FALSE)
+	{
+		const DWORD error = GetLastError();
+		static auto log = hbe::Logger::Get("OS::InputOutput");
+		log.OutWarning([error](auto& ls)
+		{
+			ls << "CreatePipe failed. reason(" << error << ").";
+		});
+
+		return false;
+	}
+
+	readEnd.data = readHandle;
+	writeEnd.data = writeHandle;
 
 	return true;
 }
