@@ -219,18 +219,18 @@ void RenderMonitor(OS::Console::Table& table, const std::vector<MonitorRow>& row
 		const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(
 			std::chrono::steady_clock::now() - data.startedAt).count();
 
-		table.SetCell(index, 0, data.label.c_str(), EConsoleColor::BrightWhite);
+		table.SetCell(static_cast<uint16_t>(index), 0, data.label.c_str(), EConsoleColor::BrightWhite);
 
 		if (data.finished)
 		{
-			table.SetCell(index, 1, data.killed ? "KILLED" : "DONE",
+			table.SetCell(static_cast<uint16_t>(index), 1, data.killed ? "KILLED" : "DONE",
 				data.killed ? EConsoleColor::BrightRed : EConsoleColor::BrightCyan);
-			table.SetCell(index, 2, std::to_string(data.exitCode).c_str(), EConsoleColor::BrightWhite);
+			table.SetCell(static_cast<uint16_t>(index), 2, std::to_string(data.exitCode).c_str(), EConsoleColor::BrightWhite);
 		}
 		else
 		{
-			table.SetCell(index, 1, "RUNNING", EConsoleColor::BrightGreen);
-			table.SetCell(index, 2, "-", EConsoleColor::BrightWhite);
+			table.SetCell(static_cast<uint16_t>(index), 1, "RUNNING", EConsoleColor::BrightGreen);
+			table.SetCell(static_cast<uint16_t>(index), 2, "-", EConsoleColor::BrightWhite);
 		}
 
 		std::snprintf(elapsed, sizeof(elapsed), "%.1f s ", milliseconds / 1000.0);

@@ -58,10 +58,19 @@ namespace
 
 	bool RedirectTo(const std::string& path)
 	{
+#if PLATFORM_WINDOWS
+		FILE* out = nullptr;
+		FILE* err = nullptr;
+		const bool outOk = ::freopen_s(&out, path.c_str(), "w", stdout) == 0;
+		const bool errOk = ::freopen_s(&err, path.c_str(), "w", stderr) == 0;
+
+		return outOk && errOk;
+#else
 		const bool out = std::freopen(path.c_str(), "w", stdout) != nullptr;
 		const bool err = std::freopen(path.c_str(), "w", stderr) != nullptr;
 
 		return out && err;
+#endif // PLATFORM_WINDOWS
 	}
 
 	void RestoreStdout(int savedOutFd, int savedErrFd)
