@@ -405,7 +405,11 @@ int main(int argc, const char* argv[]) noexcept
 		if (!redirected)
 		{
 			RestoreStdout(savedOutFd, savedErrFd);
+#if PLATFORM_WINDOWS
+			(void) RedirectTo("NUL");
+#else
 			(void) RedirectTo("/dev/tty");
+#endif // PLATFORM_WINDOWS
 		}
 	}
 

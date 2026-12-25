@@ -59,10 +59,15 @@ jobs:
           Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps" -Name DumpType -Value 2 -Type DWord
           build\Applications\EngineTest\Dev\EngineTest.exe --all
           Write-Host "suite exit: $LASTEXITCODE"
-          $dump = Get-ChildItem "C:\dumps" -Filter *.dmp -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-          if ($dump) {
-            & "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -z $dump.FullName -c "k 60; q" 2>&1 | Select-Object -Last 70
-          } else { Write-Host "no crash dump was written" }
+          Get-ChildItem "$env:TEMP" -Filter "hbe-console-*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "== files in $($_.Name)"
+            Get-ChildItem $_.FullName -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "   $($_.Name) $($_.Length) bytes" }
+            Get-Content (Join-Path $_.FullName "log") -ErrorAction SilentlyContinue | Select-Object -First 40
+          }
+          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+          @('.sympath+ D:\a\hardbopengine\hardbopengine\build', '.reload', 'sxe 0xc0000409', 'g', 'k 60', 'q') | Set-Content -Path diag.txt
+          & $cdb -cf diag.txt -logo diag.log build\Applications\EngineTest\Dev\EngineTest.exe --all
+          Get-Content diag.log -ErrorAction SilentlyContinue | Select-Object -Last 90
 
   linux:
     runs-on: ubuntu-latest
