@@ -384,6 +384,11 @@ int main(int argc, const char* argv[]) noexcept
 			}
 		}
 
+		{
+			std::ofstream consolePid(sessionDir + "/console.pid");
+			consolePid << self.GetId() << '\n';
+		}
+
 		hbe::Engine consoleEngine;
 		consoleEngine.Initialize(argc, argv);
 
@@ -629,6 +634,11 @@ int main(int argc, const char* argv[]) noexcept
 	}
 
 	WriteDone(sessionDir, exitCode);
+
+	if (consoleUp)
+	{
+		std::ofstream stop(sessionDir + "/stop");
+	}
 
 	if (redirected && savedOutFd >= 0)
 	{

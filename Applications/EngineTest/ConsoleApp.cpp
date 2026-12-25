@@ -265,6 +265,17 @@ void ConsoleApp::Run()
 				}
 			}
 		}
+
+		if (watchedPid != 0 && sessionState != ESessionState::None)
+		{
+			std::ifstream stop(sessionDir + "/stop");
+
+			if (stop)
+			{
+				AppendLineQuiet(ELineType::Console, "the session asked this console to close");
+				quitRequested = true;
+			}
+		}
 	}
 
 	std::fputs("\033[r", stdout);
