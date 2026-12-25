@@ -47,15 +47,22 @@ jobs:
             exit $code
           }
 
-      - name: Crash diagnosis with cdb
+      - name: Crash diagnosis
         if: failure()
         shell: pwsh
         run: |
-          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
-          if (-not (Test-Path $cdb)) { Write-Host "cdb not found on this image"; exit 0 }
-          Set-Content -Path diag.txt -Value 'sxe -c "k 60; q" 0xc0000409','g'
-          & $cdb -cf diag.txt -logo diag.log build\Applications\EngineTest\Dev\EngineTest.exe --all
-          Get-Content diag.log | Select-Object -Last 80
+          Write-Host "== probe: --info runs before any engine init"
+          build\Applications\EngineTest\Dev\EngineTest.exe --info
+          Write-Host "info exit: $LASTEXITCODE"
+          New-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps" -Force | Out-Null
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps" -Name DumpFolder -Value "C:\dumps" -Type ExpandString
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps" -Name DumpType -Value 2 -Type DWord
+          build\Applications\EngineTest\Dev\EngineTest.exe --all
+          Write-Host "suite exit: $LASTEXITCODE"
+          $dump = Get-ChildItem "C:\dumps" -Filter *.dmp -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($dump) {
+            & "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -z $dump.FullName -c "k 60; q" 2>&1 | Select-Object -Last 70
+          } else { Write-Host "no crash dump was written" }
 
   linux:
     runs-on: ubuntu-latest
