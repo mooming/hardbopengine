@@ -1,5 +1,14 @@
 # Journal
 
+## 2026-12-26 05:10 - Windows reaches the compile warnings behind the errors
+
+**Cause.** Each CI pass peels one layer: the stray brace fell, and MSVC moved on to its own
+warning set, which GCC and Clang never report.
+
+**Done.** ConsoleDemo's process table passed size_t loop indices into uint16_t SetCell parameters
+(C4267, five sites); the redirection helper now uses freopen_s on Windows (C4996 deprecation) and
+keeps freopen elsewhere. Suite 70/447, mingw syntax clean, gates clean.
+
 ## 2026-12-26 04:30 - the CI log dump paid for itself immediately
 
 **Cause.** The macOS suite failure was invisible until the workflow started printing the session
