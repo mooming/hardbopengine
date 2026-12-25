@@ -63,10 +63,6 @@ void TestCollection::PrepareTests()
 	warningMessages.clear();
 	errorMessages.clear();
 
-	auto log = Logger::Get(GetName());
-
-	log.Out("= START ========================================");
-
 	Prepare();
 }
 

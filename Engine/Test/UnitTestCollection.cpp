@@ -2,7 +2,6 @@
 
 #ifdef TEST_ENABLED
 
-#include <numeric>
 #include <vector>
 
 #include "UnitTestCollection.h"
@@ -61,8 +60,10 @@
 #include "Memory/StackAllocator.h"
 #include "Memory/SystemAllocator.h"
 #include "Memory/ThreadSafeMultiPoolAllocator.h"
+#include "OSAL/OSConsole.h"
 #include "OSAL/OSDebug.h"
 #include "OSAL/OSInputOutput.h"
+#include "OSAL/OSProcess.h"
 #include "OSAL/OSThread.h"
 #include "OSAL/Window.h"
 #include "Renderer/RHICapabilities.h"
@@ -86,15 +87,16 @@ std::vector<std::size_t> testletIndices;
 std::size_t RunTestletTask(void* userData, std::size_t, std::size_t);
 std::size_t ReportAndShutDownTask(void*, std::size_t, std::size_t);
 
-void PostSuiteTask(const std::size_t testletIndex)
+void PostSuiteTask(const std::size_t position)
 {
 	auto& testEnv = TestEnv::GetEnv();
 	auto& taskSystem = Engine::Get().GetTaskSystem();
 
-	const bool isLast = testletIndex >= testEnv.GetTestletCount();
+	const bool isLast = position >= testletIndices.size();
+	const auto testletIndex = isLast ? 0 : testletIndices[position];
 	const char* label = isLast ? "Suite Report" : testEnv.GetTestletLabel(testletIndex);
 	auto* taskFunc = isLast ? &ReportAndShutDownTask : &RunTestletTask;
-	void* userData = isLast ? nullptr : static_cast<void*>(&testletIndices[testletIndex]);
+	void* userData = isLast ? nullptr : static_cast<void*>(&testletIndices[position]);
 
 	const auto taskID = taskSystem.CreateTask(label, taskFunc, userData);
 
@@ -118,7 +120,9 @@ std::size_t RunTestletTask(void* userData, std::size_t, std::size_t)
 		testEnv.NoteSuiteDrivenByShutdownPump();
 	}
 
-	const auto testletIndex = *static_cast<std::size_t*>(userData);
+	const auto* slot = static_cast<const std::size_t*>(userData);
+	const auto position = static_cast<std::size_t>(slot - testletIndices.data());
+	const auto testletIndex = *slot;
 	{
 		MultiPoolAllocator allocator("Testlet");
 		AllocatorScope scope(allocator);
@@ -126,7 +130,7 @@ std::size_t RunTestletTask(void* userData, std::size_t, std::size_t)
 		testEnv.RunTestlet(testletIndex);
 	}
 
-	PostSuiteTask(testletIndex + 1);
+	PostSuiteTask(position + 1);
 
 	return 1;
 }
@@ -145,77 +149,79 @@ void RegisterSuite()
 {
 	auto& testEnv = TestEnv::GetEnv();
 
-	testEnv.AddTestCollection<SystemAllocatorTest>();
-	testEnv.AddTestCollection<BaseAllocatorTest>();
-	testEnv.AddTestCollection<InlinePoolAllocatorTest>();
-	testEnv.AddTestCollection<InlineMonotonicAllocatorTest>();
-	testEnv.AddTestCollection<StackAllocatorTest>();
-	testEnv.AddTestCollection<PoolAllocatorTest>();
-	testEnv.AddTestCollection<MonotonicAllocatorTest>();
-	testEnv.AddTestCollection<MultiPoolAllocatorTest>();
-	testEnv.AddTestCollection<ThreadSafeMultiPoolAllocatorTest>();
-	testEnv.AddTestCollection<GlobalAllocationTest>();
-	testEnv.AddTestCollection<OSDebugTest>();
-	testEnv.AddTestCollection<OSInputOutputTest>();
-	testEnv.AddTestCollection<OSThreadTest>();
-	testEnv.AddTestCollection<TimeTest>();
-	testEnv.AddTestCollection<pipeline::BatchTest>();
-	testEnv.AddTestCollection<CPUBudgetTest>();
-	testEnv.AddTestCollection<TaskProviderTest>();
-	testEnv.AddTestCollection<TaskRegistryTest>();
-	testEnv.AddTestCollection<ResultPacketTest>();
-	testEnv.AddTestCollection<StreamDrainPolicyTest>();
-	testEnv.AddTestCollection<WindowTest>();
-	testEnv.AddTestCollection<OSMemoryTest>();
-	testEnv.AddTestCollection<RendererTest>();
-	testEnv.AddTestCollection<BufferTest>();
-	testEnv.AddTestCollection<BufferInputStreamTest>();
-	testEnv.AddTestCollection<BufferOutputStreamTest>();
-	testEnv.AddTestCollection<HUnorderedMapTest>();
-	testEnv.AddTestCollection<ArrayTest>();
-	testEnv.AddTestCollection<BoundedPriorityQueueTest>();
-	testEnv.AddTestCollection<AtomicStackViewTest>();
-	testEnv.AddTestCollection<AtomicFixedRingMPMCTest>();
-	testEnv.AddTestCollection<AtomicFixedRingMPSCTest>();
-	testEnv.AddTestCollection<RingBufferTest>();
-	testEnv.AddTestCollection<FixedRingMPMCTest>();
-	testEnv.AddTestCollection<FixedRingMPSCTest>();
-	testEnv.AddTestCollection<RingBufferPerfTest>();
-	testEnv.AddTestCollection<LinkedListTest>();
-	testEnv.AddTestCollection<VectorTest>();
-	testEnv.AddTestCollection<MapTest>();
-	testEnv.AddTestCollection<HashMapTest>();
-	testEnv.AddTestCollection<HInlineFunctionTest>();
-	testEnv.AddTestCollection<DequeTest>();
-	testEnv.AddTestCollection<QueueTest>();
-	testEnv.AddTestCollection<FixedRingBufferTest>();
-	testEnv.AddTestCollection<OptionalTest>();
-	testEnv.AddTestCollection<StaticStringTest>();
-	testEnv.AddTestCollection<StringTest>();
-	testEnv.AddTestCollection<InlineStringBuilderTest>();
-	testEnv.AddTestCollection<StringBuilderTest>();
-	testEnv.AddTestCollection<StringUtilTest>();
+	testEnv.AddTestCollection<SystemAllocatorTest>("System allocator round trips and alignment");
+	testEnv.AddTestCollection<BaseAllocatorTest>("The allocator funnel's base path");
+	testEnv.AddTestCollection<InlinePoolAllocatorTest>("Inline pool allocator blocks and fallback to the memory manager");
+	testEnv.AddTestCollection<InlineMonotonicAllocatorTest>("Inline monotonic allocator bump allocation");
+	testEnv.AddTestCollection<StackAllocatorTest>("Stack allocator LIFO discipline");
+	testEnv.AddTestCollection<PoolAllocatorTest>("Fixed-size pool allocate and free cycles");
+	testEnv.AddTestCollection<MonotonicAllocatorTest>("Monotonic allocator bump-only allocation");
+	testEnv.AddTestCollection<MultiPoolAllocatorTest>("Multi-pool size-class routing");
+	testEnv.AddTestCollection<ThreadSafeMultiPoolAllocatorTest>("Thread-safe multi-pool concurrent allocation");
+	testEnv.AddTestCollection<GlobalAllocationTest>("Global allocation counting and tracking");
+	testEnv.AddTestCollection<OSDebugTest>("OS debug helpers and diagnostics output");
+	testEnv.AddTestCollection<OSInputOutputTest>("File open, read, write and mapping round trips");
+	testEnv.AddTestCollection<OSProcessTest>("Process spawn, wait, kill and self-spawn probe");
+	testEnv.AddTestCollection<OSConsoleTest>("Terminal control and the windowed console demo");
+	testEnv.AddTestCollection<OSThreadTest>("Thread lifecycle, sleep and timing helpers");
+	testEnv.AddTestCollection<TimeTest>("Time source and duration utilities");
+	testEnv.AddTestCollection<pipeline::BatchTest>("Pipeline batch construction and execution");
+	testEnv.AddTestCollection<CPUBudgetTest>("CPU budget configuration and enforcement");
+	testEnv.AddTestCollection<TaskProviderTest>("Task provider interface and dispatch");
+	testEnv.AddTestCollection<TaskRegistryTest>("Task registry record lifecycle");
+	testEnv.AddTestCollection<ResultPacketTest>("Result packet plumbing between tasks");
+	testEnv.AddTestCollection<StreamDrainPolicyTest>("Stream drain policy decisions");
+	testEnv.AddTestCollection<WindowTest>("Window creation and event polling");
+	testEnv.AddTestCollection<OSMemoryTest>("Virtual memory allocation and page queries");
+	testEnv.AddTestCollection<RendererTest>("Renderer creation and capability smoke checks");
+	testEnv.AddTestCollection<BufferTest>("Byte buffer storage and access");
+	testEnv.AddTestCollection<BufferInputStreamTest>("Buffer input stream reads");
+	testEnv.AddTestCollection<BufferOutputStreamTest>("Buffer output stream writes");
+	testEnv.AddTestCollection<HUnorderedMapTest>("Hash map wrapper over the standard container");
+	testEnv.AddTestCollection<ArrayTest>("Fixed-size array container");
+	testEnv.AddTestCollection<BoundedPriorityQueueTest>("Bounded priority queue ordering and capacity");
+	testEnv.AddTestCollection<AtomicStackViewTest>("Atomic stack view push and pop");
+	testEnv.AddTestCollection<AtomicFixedRingMPMCTest>("Lock-free MPMC atomic fixed ring");
+	testEnv.AddTestCollection<AtomicFixedRingMPSCTest>("Lock-free MPSC atomic fixed ring");
+	testEnv.AddTestCollection<RingBufferTest>("Ring buffer index arithmetic and wraparound");
+	testEnv.AddTestCollection<FixedRingMPMCTest>("MPMC fixed ring buffer");
+	testEnv.AddTestCollection<FixedRingMPSCTest>("MPSC fixed ring buffer");
+	testEnv.AddTestCollection<RingBufferPerfTest>("Ring buffer performance smoke run");
+	testEnv.AddTestCollection<LinkedListTest>("Intrusive linked list operations");
+	testEnv.AddTestCollection<VectorTest>("Dynamic vector container");
+	testEnv.AddTestCollection<MapTest>("Ordered map container");
+	testEnv.AddTestCollection<HashMapTest>("Hash map container");
+	testEnv.AddTestCollection<HInlineFunctionTest>("Inline-storage callable wrapper");
+	testEnv.AddTestCollection<DequeTest>("Deque container");
+	testEnv.AddTestCollection<QueueTest>("Queue container");
+	testEnv.AddTestCollection<FixedRingBufferTest>("Fixed-capacity ring buffer");
+	testEnv.AddTestCollection<OptionalTest>("Optional value wrapper");
+	testEnv.AddTestCollection<StaticStringTest>("Interned static strings");
+	testEnv.AddTestCollection<StringTest>("Engine string type");
+	testEnv.AddTestCollection<InlineStringBuilderTest>("Inline string builder formatting");
+	testEnv.AddTestCollection<StringBuilderTest>("String builder formatting");
+	testEnv.AddTestCollection<StringUtilTest>("String utility functions");
 
-	testEnv.AddTestCollection<MathUtilTest>();
-	testEnv.AddTestCollection<Vector2Test>();
-	testEnv.AddTestCollection<Vector3Test>();
-	testEnv.AddTestCollection<Vector4Test>();
-	testEnv.AddTestCollection<MonteCarloIntegrationTest>();
-	testEnv.AddTestCollection<StratifiedSamplingTest>();
-	testEnv.AddTestCollection<ImportanceResamplingTest>();
+	testEnv.AddTestCollection<MathUtilTest>("Math utility functions");
+	testEnv.AddTestCollection<Vector2Test>("2D vector arithmetic");
+	testEnv.AddTestCollection<Vector3Test>("3D vector arithmetic");
+	testEnv.AddTestCollection<Vector4Test>("4D vector arithmetic");
+	testEnv.AddTestCollection<MonteCarloIntegrationTest>("Monte Carlo integration estimators");
+	testEnv.AddTestCollection<StratifiedSamplingTest>("Stratified sampling patterns");
+	testEnv.AddTestCollection<ImportanceResamplingTest>("Importance resampling");
 
-	testEnv.AddTestCollection<Matrix3x3Test>();
-	testEnv.AddTestCollection<QuaternionTest>();
-	testEnv.AddTestCollection<UniformTransformTest>();
-	testEnv.AddTestCollection<RigidTransformTest>();
-	testEnv.AddTestCollection<AABBTest>();
-	testEnv.AddTestCollection<TransformTest>();
-	testEnv.AddTestCollection<PerlinNoiseTest>();
+	testEnv.AddTestCollection<Matrix3x3Test>("3x3 matrix arithmetic");
+	testEnv.AddTestCollection<QuaternionTest>("Quaternion arithmetic and rotation");
+	testEnv.AddTestCollection<UniformTransformTest>("Uniform transform composition");
+	testEnv.AddTestCollection<RigidTransformTest>("Rigid transform composition");
+	testEnv.AddTestCollection<AABBTest>("Axis-aligned bounding box tests");
+	testEnv.AddTestCollection<TransformTest>("Transform composition and application");
+	testEnv.AddTestCollection<PerlinNoiseTest>("Perlin noise generation");
 
-	testEnv.AddTestCollection<ComponentSystemTest>();
-	testEnv.AddTestCollection<TaskStreamAffinityTest>();
-	testEnv.AddTestCollection<TaskSystemTest>();
-	testEnv.AddTestCollection<RHICapabilitiesTest>();
+	testEnv.AddTestCollection<ComponentSystemTest>("Component system registry and lifecycle");
+	testEnv.AddTestCollection<TaskStreamAffinityTest>("Task stream affinity routing");
+	testEnv.AddTestCollection<TaskSystemTest>("Task system streams and scheduling");
+	testEnv.AddTestCollection<RHICapabilitiesTest>("RHI capability queries");
 
 	testEnv.PrepareTestlets();
 }
@@ -224,7 +230,7 @@ void RegisterPerfBenchmarkSuite()
 {
 	auto& testEnv = TestEnv::GetEnv();
 
-	testEnv.AddTestCollection<RingBufferPerfBenchmarkTest>();
+	testEnv.AddTestCollection<RingBufferPerfBenchmarkTest>("Ring buffer throughput benchmark");
 
 	testEnv.PrepareTestlets();
 }
@@ -233,8 +239,7 @@ void ScheduleSuiteOnBaseStream()
 {
 	auto& testEnv = TestEnv::GetEnv();
 
-	testletIndices.resize(testEnv.GetTestletCount());
-	std::iota(testletIndices.begin(), testletIndices.end(), 0);
+	testletIndices = testEnv.GetSelectedTestletIndices();
 
 	PostSuiteTask(0);
 }

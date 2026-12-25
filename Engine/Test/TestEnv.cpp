@@ -21,6 +21,58 @@ TestEnv& TestEnv::GetEnv()
 	return instance;
 }
 
+bool TestEnv::SelectTestlets(std::vector<std::size_t> indices)
+{
+	for (const auto index : indices)
+	{
+		if (index >= testletLabels.size())
+		{
+			std::cerr << "TestEnv: testlet index " << index << " is past the " << testletLabels.size()
+					  << " testlets the suite registered, so the selection is refused" << std::endl;
+
+			return false;
+		}
+	}
+
+	selectedTestlets = std::move(indices);
+
+	return true;
+}
+
+void TestEnv::SelectCollections(const std::vector<std::size_t>& collectionIndices)
+{
+	std::vector<std::size_t> indices;
+
+	for (const auto collectionIndex : collectionIndices)
+	{
+		const std::size_t begin = collectionIndex == 0 ? 0 : collectionOffsets[collectionIndex - 1];
+		const std::size_t end = collectionOffsets[collectionIndex];
+
+		for (std::size_t index = begin; index < end; ++index)
+		{
+			indices.push_back(index);
+		}
+	}
+
+	(void) SelectTestlets(std::move(indices));
+}
+
+std::vector<std::size_t> TestEnv::GetSelectedTestletIndices() const
+{
+	if (!selectedTestlets.empty())
+	{
+		return selectedTestlets;
+	}
+
+	std::vector<std::size_t> all(testletLabels.size());
+	for (std::size_t index = 0; index < all.size(); ++index)
+	{
+		all[index] = index;
+	}
+
+	return all;
+}
+
 void TestEnv::PrepareTestlets()
 {
 	collectionOffsets.clear();

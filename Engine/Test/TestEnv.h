@@ -20,8 +20,10 @@ private:
 	using TCPtr = std::unique_ptr<TestCollection>;
 
 	std::vector<TCPtr> tests;
+	std::vector<std::string> collectionDescriptions;
 	std::vector<std::size_t> collectionOffsets;
 	std::vector<std::string> testletLabels;
+	std::vector<std::size_t> selectedTestlets;
 	std::vector<std::string> invalidTests;
 	std::vector<std::string> failedTests;
 	std::vector<std::string> warningMessages;
@@ -45,17 +47,28 @@ public:
 	}
 
 	template <typename T, typename... Types>
-	void AddTestCollection(Types&&... args)
+	void AddTestCollection(std::string_view description, Types&&... args)
 	{
-		tests.push_back(std::make_unique<T>(std::forward(args)...));
+		tests.push_back(std::make_unique<T>(std::forward<Types>(args)...));
+		collectionDescriptions.emplace_back(description);
 	}
 
 	void PrepareTestlets();
+
+	bool SelectTestlets(std::vector<std::size_t> indices);
+	void SelectCollections(const std::vector<std::size_t>& collectionIndices);
 
 	[[nodiscard]] std::size_t GetTestletCount() const noexcept
 	{
 		return testletLabels.size();
 	}
+
+	[[nodiscard]] std::size_t GetSelectedTestletCount() const noexcept
+	{
+		return selectedTestlets.empty() ? testletLabels.size() : selectedTestlets.size();
+	}
+
+	[[nodiscard]] std::vector<std::size_t> GetSelectedTestletIndices() const;
 
 	[[nodiscard]] std::size_t GetExecutedTestletCount() const noexcept
 	{
@@ -80,6 +93,16 @@ public:
 	[[nodiscard]] unsigned int GetCollectionCount() const noexcept
 	{
 		return static_cast<unsigned int>(tests.size());
+	}
+
+	[[nodiscard]] const TestCollection& GetCollection(std::size_t index) const noexcept
+	{
+		return *tests[index];
+	}
+
+	[[nodiscard]] std::string_view GetCollectionDescription(std::size_t index) const noexcept
+	{
+		return collectionDescriptions[index];
 	}
 
 	[[nodiscard]] unsigned int GetFailureCount() const noexcept
