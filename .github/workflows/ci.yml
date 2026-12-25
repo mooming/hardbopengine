@@ -32,9 +32,15 @@ jobs:
           VULKAN_SDK: C:\VulkanSDK\1.3.290.0
         run: |
           build\Applications\EngineTest\Dev\EngineTest.exe --all
-          if ($LASTEXITCODE -ne 0) {
-            Get-ChildItem "$env:TEMP\hbe-console-*\log" -ErrorAction SilentlyContinue | Get-Content
-            exit 1
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Write-Host "EngineTest exited with code $code"
+            Get-ChildItem "$env:TEMP" -Filter "hbe-console-*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Host "== session $($_.Name)"
+              Get-Content (Join-Path $_.FullName "log") -ErrorAction SilentlyContinue
+            }
+            & vulkaninfo --summary 2>&1 | Select-Object -First 40
+            exit $code
           }
 
   linux:
