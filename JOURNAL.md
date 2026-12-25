@@ -1,5 +1,22 @@
 # Journal
 
+## 2026-12-26 03:50 - reading the test results: one real defect, three build breaks
+
+**Cause.** The owner asked to fix all EngineTest errors by reading the results. The suite log
+holds twenty error-level lines: nineteen are the intended outputs of refusal tests (negative
+ParallelFor counts, registry overflow, double release, abandoned successors), one is a real
+defect, and the fresh CI run exposed three build breaks the squashed branch had never met.
+
+**Done.** The real defect: Spawn with an empty path resolved canonical("") to the working
+directory and tried to execute it, reporting "Permission denied" for a directory. Spawn now
+refuses an empty descriptor path with a clear message on all three platforms. The build breaks:
+glibc's warn_unused_result on freopen (the redirection now goes through a helper that consumes
+the results and restores the terminal if it fails), the FileHandle move constructor missing
+noexcept on Windows (C2382 redefinition), and WindowsThread missing the CommonMacros include
+(C3861 ReturnValueIf). The CI workflow now dumps the session log when the suite fails - the last
+macOS run failed one collection and swallowed the evidence into a session log nobody printed;
+the next run will name it. Suite: 70/447, and mingw, Linux and gates are clean.
+
 ## 2026-12-26 03:30 - the picker waits, the console follows its parent, Process owns its children
 
 **Cause.** The owner removed the picker time limit (submit or nothing runs), asked for the
