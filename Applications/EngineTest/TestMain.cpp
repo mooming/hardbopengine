@@ -54,6 +54,14 @@ namespace
 		done << exitCode << '\n';
 	}
 
+	bool RedirectTo(const std::string& path)
+	{
+		const bool out = std::freopen(path.c_str(), "w", stdout) != nullptr;
+		const bool err = std::freopen(path.c_str(), "w", stderr) != nullptr;
+
+		return out && err;
+	}
+
 	void RestoreStdout(int savedOutFd, int savedErrFd)
 	{
 		std::fflush(stdout);
@@ -381,9 +389,13 @@ int main(int argc, const char* argv[]) noexcept
 
 		savedOutFd = DuplicateStdout(1);
 		savedErrFd = DuplicateStdout(2);
-		std::freopen(logPath.c_str(), "w", stdout);
-		std::freopen(logPath.c_str(), "w", stderr);
-		redirected = true;
+		redirected = RedirectTo(logPath);
+
+		if (!redirected)
+		{
+			RestoreStdout(savedOutFd, savedErrFd);
+			(void) RedirectTo("/dev/tty");
+		}
 	}
 
 	constexpr auto BaseStreamPassBudget = std::chrono::duration<double>(0.001);

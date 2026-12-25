@@ -126,6 +126,16 @@ bool Process::Spawn(const ProcessSpawnDesc& desc)
 	pid_t spawnedPid = 0;
 	static_assert(sizeof(spawnedPid) == sizeof(pid));
 
+	if (desc.path.IsEmpty())
+	{
+		log.OutError([](auto& ls)
+		{
+			ls << "Process spawn refused: the descriptor names no executable path.";
+		});
+
+		return false;
+	}
+
 	std::error_code ec;
 	const auto canonicalPath = std::filesystem::canonical(desc.path.c_str(), ec);
 	if (ec)
