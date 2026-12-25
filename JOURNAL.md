@@ -1,5 +1,21 @@
 # Journal
 
+## 2026-12-26 04:30 - the CI log dump paid for itself immediately
+
+**Cause.** The macOS suite failure was invisible until the workflow started printing the session
+log; the dump named TaskSystemTest and five of its testlets. The owner asked for every EngineTest
+error to be fixed by reading the results.
+
+**Done.** Five task-system testlets (Bagel Problem, stream isolation, and the three delivery
+chains) demand a second worker stream beyond IO, so they fail loudly on a three-thread runner -
+and the engine's own minimum is four hardware threads, so the CI override is out-of-spec by
+design. Their under-spec guards now skip with an informational note instead of lferr; on a
+spec-compliant machine nothing changes. Windows gained two more build fixes that the squashed
+branch had never met: the platform include in TestMain sat before BuildConfig defined the macros
+(C1083 unistd.h), and ConsoleDemo passed a size_t row expression into a uint16_t parameter
+(C4267). Suite 70/447, gates clean, and the next CI run should carry Windows past Configure for
+the first time.
+
 ## 2026-12-26 03:50 - reading the test results: one real defect, three build breaks
 
 **Cause.** The owner asked to fix all EngineTest errors by reading the results. The suite log
