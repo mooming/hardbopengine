@@ -167,7 +167,7 @@ public:
 		const float cosAngle = forward.Dot(up);
 		Assert((cosAngle * cosAngle) < 1.0f, "Matrix3x3::LookAt - forward and up are parallel");
 
-#ifndef RIGHT_HANDED_COORDINATE
+#if !RIGHT_HANDED_COORDINATE
 		TVec right = up.Cross(forward);
 		if (!IsZero(cosAngle))
 		{
@@ -179,7 +179,7 @@ public:
 		raws[2] = forward;
 #endif
 
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 		TFloat3 right = forward.Cross(up);
 		if (!IsZero(cosAngle))
 		{
