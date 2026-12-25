@@ -35,7 +35,20 @@ jobs:
         env:
           VULKAN_SDK: C:\VulkanSDK\1.3.290.0
         run: |
+          $tail = Start-Job -ScriptBlock {
+            while ($true) {
+              Get-ChildItem "$env:TEMP" -Filter "hbe-console-*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+                $log = Join-Path $_.FullName "log"
+                if (Test-Path $log) {
+                  Get-Content $log -Tail 2 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "[tail] $_" }
+                }
+              }
+              Start-Sleep -Seconds 30
+            }
+          }
           build\Applications\EngineTest\Dev\EngineTest.exe --all
+          $code = $LASTEXITCODE
+          Stop-Job $tail -ErrorAction SilentlyContinue; Remove-Job $tail -Force -ErrorAction SilentlyContinue
           $code = $LASTEXITCODE
           if ($code -ne 0) {
             Write-Host "EngineTest exited with code $code"
