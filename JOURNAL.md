@@ -1,5 +1,18 @@
 # Journal
 
+## 2026-12-26 06:30 - no orphaned console windows
+
+**Cause.** The owner found a pile of child console processes outliving their parents and asked
+that a terminating parent take its console child down with it.
+
+**Done.** The console child writes its pid into the session directory when it starts; the parent
+drops a stop request into the same directory on its way out, and the console closes itself - with
+the screen restored - when it sees the request. The request is honored only by a console that a
+session parent spawned (it watches that parent's pid); a console that adopted its session through
+run ignores the request and stays open as the hub, and its own ownership of the session process
+means an unfinished run dies with the window. Verified: a full run leaves zero console children
+alive, and the adopted console outlives its session. Suite 70/447.
+
 ## 2026-12-26 05:10 - Windows reaches the compile warnings behind the errors
 
 **Cause.** Each CI pass peels one layer: the stray brace fell, and MSVC moved on to its own
