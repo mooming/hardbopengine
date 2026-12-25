@@ -127,6 +127,5 @@ std::chrono::nanoseconds OS::GetThreadCPUTimeHint(uint64_t cycles) noexcept
 
 	return std::chrono::duration_cast<std::chrono::nanoseconds>(seconds);
 }
-}
 
 #endif // PLATFORM_WINDOWS
