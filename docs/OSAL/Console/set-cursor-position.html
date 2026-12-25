@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console::SetCursorPosition — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Console</a> / SetCursorPosition
+</p>
+
+<h1><span class="fn">SetCursorPosition</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Console</span>
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">noexcept</span>
+  moves the terminal cursor — coordinates are 1-based
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void SetCursorPosition(uint16_t column, uint16_t row) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Moves the terminal cursor to the given position, <strong>1-based</strong>: column 1, row 1 is the
+  top-left cell. On POSIX the ANSI sequence <code>ESC[row;columnH</code> carries the position — note the
+  row comes first in the sequence, the reverse of the parameter order. On Windows it is a
+  <code>COORD</code> of <code>column - 1</code>, <code>row - 1</code> handed to
+  <code>SetConsoleCursorPosition</code>.
+</p>
+
+<p>
+  <a href="write-at.html"><code>WriteAt</code></a> is this call plus the write, and is what drawing code
+  usually wants; the bare move is for cases like parking the cursor at the end of an input line.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>column</code></td><td><code>uint16_t</code></td>
+      <td>1-based column; 0 addresses the cell left of the first one</td></tr>
+  <tr><td><code>row</code></td><td><code>uint16_t</code></td>
+      <td>1-based row</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>		OS::Console::SetCursorPosition(1, logBottom);</code></pre>
+<p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::RenderAppends()</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Console</a></span>
+  <span><a href="index.html#methods">All Console methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

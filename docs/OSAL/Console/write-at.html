@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console::WriteAt — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Console</a> / WriteAt
+</p>
+
+<h1><span class="fn">WriteAt</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Console</span>
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">noexcept</span>
+  moves the cursor and writes there, and records the write in the capture buffer
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void WriteAt(uint16_t column, uint16_t row, const char* text) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  The one drawing primitive everything else is built on — the widgets, the demo, the test app:
+  <a href="set-cursor-position.html"><code>SetCursorPosition</code></a> to the 1-based
+  <code>column</code>, <code>row</code>, then the text, flushed. Before the terminal is touched, the
+  write is recorded by
+  <a href="../OSConsoleBuffer/record-write-at.html"><code>Console::Buffer::RecordWriteAt</code></a>, so
+  the same call that draws on screen builds the picture
+  <a href="capture-screen-text.html"><code>CaptureScreenText</code></a> later reads back.
+</p>
+
+<div class="note">
+  <strong>The text is written as-is, not clipped.</strong> Text that runs past the right edge of the
+  terminal wraps or scrolls, whichever the terminal does. Clipping to a region is the caller's job —
+  which is exactly what <code>TextWindow::WriteAt</code> and
+  the table cells do.
+</div>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>column</code></td><td><code>uint16_t</code></td>
+      <td>1-based column of the first character</td></tr>
+  <tr><td><code>row</code></td><td><code>uint16_t</code></td>
+      <td>1-based row of the text line</td></tr>
+  <tr><td><code>text</code></td><td><code>const char*</code></td>
+      <td>UTF-8, null-terminated; written verbatim</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>		OS::Console::SetTextColor(index == activeTab ? OS::EConsoleColor::BrightWhite
+			: OS::EConsoleColor::BrightBlack);
+		OS::Console::WriteAt(column, 2, label.c_str());
+		column = static_cast&lt;uint16_t&gt;(column + label.size());</code></pre>
+<p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::RenderTabBar()</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Console</a></span>
+  <span><a href="index.html#methods">All Console methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

@@ -121,7 +121,7 @@
     <td><a href="EngineConfig/index.html">EngineConfig</a></td>
     <td>Namespace of constants</td>
     <td>EngineConfig.h</td>
-    <td><code>hbe::Config</code>: 15 <code>static constexpr</code> sizes and caps other modules allocate against, plus one function that is declared and never defined</td>
+    <td><code>hbe::Config</code>: 14 <code>inline constexpr</code> sizes and caps other modules allocate against, plus one function that answers the machine's physical memory at run time</td>
   </tr>
   <tr id="configsystem">
     <td><a href="ConfigSystem/index.html">ConfigSystem</a></td>
@@ -146,10 +146,11 @@
 <h2 id="variables">Module variables</h2>
 
 <p>
-  Every value in <code>Engine/Config/EngineConfig.h</code> is a <code>static constexpr</code> member of
-  <code>namespace hbe::Config</code>. A module that sizes a buffer uses these rather than a literal of its own, so the
-  number exists in exactly one place. The consumer column below is the code that actually reads each one, because four of
-  them are read by nothing — <a href="EngineConfig/index.html#properties">EngineConfig: Class properties</a> gives the full
+  Every value in <code>Engine/Config/EngineConfig.h</code> is an <code>inline constexpr</code> member of
+  <code>namespace hbe::Config</code> — one entity per name for the whole program, not one per translation unit. A
+  module that sizes a buffer uses these rather than a literal of its own, so the
+  number exists in exactly one place. The consumer column below is the code that actually reads each one; the
+  constants that used to be read by nothing have been deleted — <a href="EngineConfig/index.html#properties">EngineConfig: Class properties</a> gives the full
   evidence per constant.
 </p>
 
@@ -159,16 +160,12 @@
   <tr><td><code>EngineLogLevelPrint</code></td><td><code>uint8_t</code></td><td>1 when memory logging is on, else 2</td><td>Level a line must reach to be printed to standard output; default of <code>Log.Engine.Print</code></td></tr>
   <tr><td><code>MemCapacity</code></td><td><code>size_t</code></td><td>5 GB</td><td>Memory ceiling the engine reports against — <code>SystemStatistics</code> warns above it, <code>MemoryManager</code> reports it as total and max capacity</td></tr>
   <tr><td><code>MemLogLevel</code></td><td><code>uint8_t</code></td><td>1</td><td>Default of the <code>Log.Memory</code> parameter, itself compiled under <code>MEMORY_LOGGING_ENABLED</code></td></tr>
-  <tr><td><code>DefaultAlign</code></td><td><code>size_t</code></td><td>16</td><td>Allocation alignment the allocators round to</td></tr>
-  <tr><td><code>MaxPathLength</code></td><td><code>int</code></td><td>512</td><td>Longest path <em>measured</em>: the pool size of <code>HInlinePathString</code>, and the cap on the length <code>Logger</code> computes when reserving its log path — it does not truncate a path</td></tr>
-  <tr><td><code>StaticStringBufferSize</code></td><td><code>int</code></td><td>8 MB</td><td>Declared among the string-interning constants in <code>EngineConfig.h</code>; <strong>no consumer in the tree</strong>, so its purpose beyond that grouping is unverified</td></tr>
-  <tr><td><code>StaticStringNumHashBuckets</code></td><td><code>int</code></td><td>256</td><td><code>StaticStringTable::NumTables</code> — the buckets every parameter key is interned into</td></tr>
-  <tr><td><code>LogLineLength</code></td><td><code>int</code></td><td>1024</td><td>Characters of text in one stored log line, and the "is long" threshold</td></tr>
-  <tr><td><code>LogOutputBuffer</code></td><td><code>int</code></td><td>LogLineLength * 128</td><td>Capacity of the inline builder each statement formats into (<code>Logger::TLogStream</code>) — not a queue size</td></tr>
-  <tr><td><code>LogMemoryBlockSize</code></td><td><code>int</code></td><td>LogLineLength * 256</td><td>Declared among the logging constants in <code>EngineConfig.h</code>; <strong>no consumer in the tree</strong></td></tr>
-  <tr><td><code>LogNumMemoryBlocks</code></td><td><code>int</code></td><td>1024 * 12</td><td>Declared among the logging constants in <code>EngineConfig.h</code>; <strong>no consumer in the tree</strong></td></tr>
-  <tr><td><code>LogForceFlushThreshold</code></td><td><code>int</code></td><td>1024 * 8</td><td>Pending bytes that force the logger to flush</td></tr>
-  <tr><td><code>MaxConcurrentTasks</code></td><td><code>int</code></td><td>32</td><td>Declared among the TaskSystem constants; <strong>no consumer in the tree</strong>, so nothing enforces 32</td></tr>
+  <tr><td><code>DefaultAlign</code></td><td><code>size_t</code></td><td><code>__STDCPP_DEFAULT_NEW_ALIGNMENT__</code></td><td>Allocation alignment the allocators round to — keyed to the standard macro because the platform default differs</td></tr>
+  <tr><td><code>MaxPathLength</code></td><td><code>size_t</code></td><td>512</td><td>Longest path <em>measured</em>: the pool size of <code>HInlinePathString</code>, and the cap on the length <code>Logger</code> computes when reserving its log path — it does not truncate a path</td></tr>
+  <tr><td><code>StaticStringNumHashBuckets</code></td><td><code>size_t</code></td><td>256</td><td><code>StaticStringTable::NumTables</code> — the buckets every parameter key is interned into</td></tr>
+  <tr><td><code>LogLineLength</code></td><td><code>size_t</code></td><td>1024</td><td>Characters of text in one stored log line, and the "is long" threshold</td></tr>
+  <tr><td><code>LogOutputBuffer</code></td><td><code>size_t</code></td><td>LogLineLength * 128</td><td>Capacity of the inline builder each statement formats into (<code>Logger::TLogStream</code>) — not a queue size</td></tr>
+  <tr><td><code>LogForceFlushThreshold</code></td><td><code>size_t</code></td><td>1024 * 8</td><td>Pending bytes that force the logger to flush</td></tr>
   <tr><td><code>DebugTimeOutMultiplier</code></td><td><code>float</code></td><td>2.0f</td><td>Scales <code>ScopedLock</code>'s lock-wait timeout — and only inside <code>PROFILE_ENABLED</code> and <code>!RELEASE_BUILD</code>, so inert by default</td></tr>
 </table>
 
@@ -181,10 +178,10 @@
     <td>none</td>
     <td><code>size_t</code></td>
     <td>
-      The intended counterpart to the <a href="#variables"><code>MemCapacity</code></a> ceiling: a per-machine memory target rather
-      than a compiled-in one. Declared <code>[[nodiscard]] noexcept</code> in <code>EngineConfig.h</code>, and
-      <strong><code>EngineConfig.cpp</code> contains no definition</strong> — no caller exists in the tree, and calling it is a link
-      error
+      The counterpart to the <a href="#variables"><code>MemCapacity</code></a> ceiling: a per-machine memory target rather
+      than a compiled-in one. Defined in <code>EngineConfig.cpp</code> as a one-line delegation to
+      <a href="../OSAL/OSMemory/get-physical-memory-size.html"><code>OS::GetPhysicalMemorySize</code></a> — the
+      physical memory of the machine, or <code>0</code> if the query fails
     </td>
   </tr>
 </table>
@@ -233,21 +230,10 @@
         comes from its constructor and from no disk file — the page for that class states the evidence</td>
   </tr>
   <tr>
-    <td>Five of the fifteen constants have no reader</td>
-    <td><code>StaticStringBufferSize</code>, <code>LogMemoryBlockSize</code>, <code>LogNumMemoryBlocks</code>,
-        <code>MaxConcurrentTasks</code> and — with <code>PROFILE_ENABLED</code> at its default 0 —
-        <code>DebugTimeOutMultiplier</code> are declared and unread in a default build. Their purposes beyond the header's
-        comment grouping are not asserted anywhere in this reference</td>
-  </tr>
-  <tr>
-    <td><code>MAX_NUM_TASK_STREAMS</code> enforces nothing</td>
-    <td>Defined as 64 in <code>BuildConfig.h</code>, read by no file in the tree, so this reference records the header comment and
-        not a limit. See <a href="BuildConfig/index.html#properties">BuildConfig: Class properties</a></td>
-  </tr>
-  <tr>
-    <td><code>GetMaxSystemMemoryTarget</code> is a declaration only</td>
-    <td>No definition in <code>EngineConfig.cpp</code>, no call site, so what it would return is unknown and undocumented — see
-        <a href="EngineConfig/get-max-system-memory-target.html">the function's page</a></td>
+    <td>One constant has no effect in a default build</td>
+    <td>With <code>PROFILE_ENABLED</code> at its default 0, <code>DebugTimeOutMultiplier</code> is declared and unread. The
+        four constants the previous edition of this page listed as consumer-free were deleted — a constant nobody reads is a
+        wish, not a setting</td>
   </tr>
   <tr>
     <td>No <code>bool</code> and no <code>int</code> parameter exists yet</td>

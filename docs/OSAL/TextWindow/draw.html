@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextWindow::Draw — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">TextWindow</a> / Draw
+</p>
+
+<h1><span class="fn">Draw</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::TextWindow</span>
+  <span class="tag">Engine/OSAL/OSConsoleWidgets.h</span>
+  <span class="tag">namespace OS::Console</span>
+  draws the frame with the title in it — and refuses a None border or a window smaller than 2 by 2
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void Draw() const noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Draws the frame: the top border with the title embedded between two spaces, one side border on each
+  interior row, and the bottom border. Every mark goes through
+  <a href="../Console/write-at.html"><code>Console::WriteAt</code></a> at absolute positions computed
+  from the window's <code>column</code> and <code>row</code>, so the capture buffer records the frame
+  exactly as the terminal receives it.
+</p>
+
+<pre><code>	if (border == EBorder::None || width &lt; 2 || height &lt; 2)
+	{
+		return;
+	}</code></pre>
+<p class="meta">From Engine/OSAL/OSConsoleWidgets.cpp, TextWindow::Draw()</p>
+
+<p>
+  A <code>None</code> border draws nothing at all, and a window smaller than 2 by 2 has no room for a
+  frame, so it also draws nothing. The title is truncated to the interior width minus two UTF-8
+  codepoints and wrapped in spaces; an empty title leaves the top border unbroken.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	OS::Console::TextWindow window(8, 3, 46, 9, OS::Console::TextWindow::EBorder::Double);
+	window.SetTitle("Hardbop");
+	window.Draw();</code></pre>
+<p class="meta">From Applications/EngineTest/ConsoleDemo.cpp, ShowBanner()</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TextWindow</a></span>
+  <span><a href="index.html#methods">All TextWindow methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

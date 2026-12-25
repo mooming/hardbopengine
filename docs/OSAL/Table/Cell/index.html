@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table::Cell — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../../Config/index.html">Config</a></li>
+    <li><a href="../../../Container/index.html">Container</a></li>
+    <li><a href="../../../Core/index.html">Core</a></li>
+    <li><a href="../../../Engine/index.html">Engine</a></li>
+    <li><a href="../../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../../Log/index.html">Log</a></li>
+    <li><a href="../../../Math/index.html">Math</a></li>
+    <li><a href="../../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../../Resource/index.html">Resource</a></li>
+    <li><a href="../../../String/index.html">String</a></li>
+    <li><a href="../../../Test/index.html">Test</a></li>
+  </ul>
+
+  
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../../index.html">Module Index</a> /
+  <a href="../../index.html">OSAL</a> /
+  <a href="../index.html">Table</a> / Cell
+</p>
+
+<h1>Cell</h1>
+<p class="subtitle">
+  <span class="tag">struct</span>
+  <span class="tag">nested in Table</span>
+  one cell of a table row — its text and its colour, Default meaning the colour current at render time
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::Table::Cell</code> is one cell of one data row: the text
+  <a href="../render.html"><code>Render</code></a> fits into the column and the colour it draws it
+  under. <code>Default</code> is not a colour but an instruction — render in whatever colour is current
+  — which is how a table painted under one
+  <a href="../../Console/set-text-color.html"><code>SetTextColor</code></a> comes out uniformly coloured
+  without any cell saying so.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the struct is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>std::string text;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The cell's UTF-8 text, fitted to the column at render time.</td></tr>
+  <tr><td><code>EConsoleColor color = EConsoleColor::Default;</code> <span class="badge">public</span></td>
+      <td><code>EConsoleColor::Default</code></td>
+      <td>The cell's own colour; <code>Default</code> keeps the colour current at render time instead of choosing one.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — data only.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None. Cells are created by <a href="../add-row.html"><code>AddRow</code></a> (always at
+<code>Default</code>) and overwritten by <a href="../set-cell.html"><code>SetCell</code></a>.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>How the colour is applied and restored</td>
+    <td>Owned by <a href="../render.html"><code>Render</code></a> — the save, the set and the restore
+        around each coloured cell are the render's contract, and this page would only restate them</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="../index.html">&larr; Table</a></span>
+  <span><a href="../index.html#methods">All Table methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

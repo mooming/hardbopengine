@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table::EAlign — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../../Config/index.html">Config</a></li>
+    <li><a href="../../../Container/index.html">Container</a></li>
+    <li><a href="../../../Core/index.html">Core</a></li>
+    <li><a href="../../../Engine/index.html">Engine</a></li>
+    <li><a href="../../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../../Log/index.html">Log</a></li>
+    <li><a href="../../../Math/index.html">Math</a></li>
+    <li><a href="../../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../../Resource/index.html">Resource</a></li>
+    <li><a href="../../../String/index.html">String</a></li>
+    <li><a href="../../../Test/index.html">Test</a></li>
+  </ul>
+
+  
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../../index.html">Module Index</a> /
+  <a href="../../index.html">OSAL</a> /
+  <a href="../index.html">Table</a> / EAlign
+</p>
+
+<h1>EAlign</h1>
+<p class="subtitle">
+  <span class="tag">enum class</span>
+  <span class="tag">nested in Table</span>
+  how a cell is fitted into its column — flush left or flush right
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::Table::EAlign</code> is the alignment a
+  <code>Column</code> carries and
+  <a href="../render.html"><code>Render</code></a> applies cell by cell. Fitting happens in UTF-8
+  codepoints: the text is truncated to the column's room first, then padded with spaces on the side the
+  alignment names — right-padded when flush left, left-padded when flush right. A text longer than the
+  column is therefore always cut, whichever way it leans.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry is an <code>enum class</code> over <code>uint8_t</code>, not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>Left</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Flush left — the text starts at the cell's first position and spaces pad the right; a <code>Column</code>'s default.</td></tr>
+  <tr><td><code>Right</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Flush right — spaces pad the left and the text ends at the cell's last position, the way a column of numbers wants.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — an enumeration declares no members.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the enumeration is consumed only by its own class.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>The fitting rule's mechanics</td>
+    <td>Truncation and padding are stated above; the code point arithmetic lives in
+        <code>Engine/OSAL/OSConsoleWidgets.cpp</code> as the <code>FitText</code> helper and is an
+        implementation detail</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="../index.html">&larr; Table</a></span>
+  <span><a href="../index.html#methods">All Table methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

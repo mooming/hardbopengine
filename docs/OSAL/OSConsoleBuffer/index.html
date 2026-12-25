@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSConsoleBuffer — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  OSConsoleBuffer
+</p>
+
+<h1>OSConsoleBuffer</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSConsoleBuffer.h</span>
+  <span class="tag">namespace OS::Console::Buffer</span>
+  <span class="tag">free functions</span>
+  the screen text buffer the drawing functions record into — the picture CaptureScreenText reads back
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::Buffer</code> is a namespace of two record functions over one process-global
+  buffer of screen rows. Every <code>Console::WriteAt</code>
+  records the text it drew at its 1-based column and row; every
+  <code>ClearScreen</code>,
+  <code>EnterDrawMode</code> and
+  <code>ExitDrawMode</code> empties it. What accumulates is
+  the picture <code>Console::CaptureScreenText</code>
+  and <code>Console::SaveScreenText</code> hand back —
+  the mechanism that lets a test assert on what was drawn without scraping a terminal.
+</p>
+
+<p>
+  The namespace is declared once in <code>Engine/OSAL/OSConsoleBuffer.h</code> and defined once, in
+  <code>Engine/OSAL/OSConsole.cpp</code> — the buffer is platform-neutral, unlike the terminal surface
+  that feeds it.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry declares no class or struct.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<p>None — the header declares no types, no aliases and no data members. The buffer itself is a static of
+<code>Engine/OSAL/OSConsole.cpp</code> and is not part of the interface.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — the functions are free functions, and each owns a page:</p>
+
+<table class="methods">
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="record-write-at.html"><code>RecordWriteAt</code></a></td>
+      <td class="sig">void RecordWriteAt(uint16_t column, uint16_t row, const char* text) noexcept</td>
+      <td>Overwrites the codepoints at a 1-based column and row, padding with spaces as needed — and silently refuses a null or empty write</td></tr>
+  <tr><td><a href="record-clear-screen.html"><code>RecordClearScreen</code></a></td>
+      <td class="sig">void RecordClearScreen() noexcept</td>
+      <td>Discards every row, so the next capture starts blank</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the two record functions are the entire surface of the namespace.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>The buffer's internal representation</td>
+    <td>Rows of UTF-8 text held in a static of <code>Engine/OSAL/OSConsole.cpp</code> — an
+        implementation detail; what a caller may rely on is what
+        <code>CaptureScreenText</code> returns, and
+        that is that page's contract</td>
+  </tr>
+  <tr>
+    <td>Which drawing functions record and which clear</td>
+    <td>Stated on each drawing function's own page — <code>WriteAt</code>,
+        <code>ClearScreen</code>,
+        <code>EnterDrawMode</code>,
+        <code>ExitDrawMode</code></td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; OSConsoleBuffer</a></span>
+  <span><a href="index.html#methods">All OSConsoleBuffer methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

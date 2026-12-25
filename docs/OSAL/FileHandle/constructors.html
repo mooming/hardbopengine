@@ -89,7 +89,7 @@ FileHandle(FileHandle&amp;&amp; rhs)</code></pre>
   constructor is the ownership transfer — copy the raw union storage, then invalidate the source:
 </p>
 
-<pre><code>FileHandle::FileHandle(FileHandle&amp;&amp; rhs)
+<pre><code>FileHandle::FileHandle(FileHandle&amp;&amp; rhs) noexcept
 	: data(rhs.data)
 {
 	rhs.Invalidate();

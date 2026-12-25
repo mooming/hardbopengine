@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process::IsValid — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Process</a> / IsValid
+</p>
+
+<h1><span class="fn">IsValid</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Process</span>
+  <span class="tag">Engine/OSAL/OSProcess.h</span>
+  
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] bool IsValid() const</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  True exactly when the object identifies a process: a positive pid on POSIX, a non-null
+  <code>HANDLE</code> on Windows. Everything that erases the identity turns it <code>false</code> — default
+  construction, a refused or failed <a href="spawn.html"><code>Spawn</code></a>, and
+  <a href="wait-for-exit.html"><code>WaitForExit</code></a> answering <code>Exited</code>, which reaps the
+  child and invalidates the object as part of the answer.
+</p>
+
+<p>
+  It stays <code>true</code> after <a href="kill.html"><code>Kill</code></a> — a signalled child is dead but
+  unreaped, and the object still carries its identity until a wait retires it.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  <code>true</code> when the object carries a process identity; <code>false</code> when it identifies
+  nothing. <code>[[nodiscard]]</code> — asking and ignoring the answer is a defect, since every other method
+  already refuses invalid objects on its own.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	OS::Process process;
+
+	if (process.IsValid())
+	{
+		ls &lt;&lt; "An empty process object should be invalid." &lt;&lt; lferr;
+	}</code></pre>
+<p class="meta">From Engine/OSAL/OSProcess.cpp, hbe::OSProcessTest::Prepare(), the "Null process" test</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Process</a></span>
+  <span><a href="index.html#methods">All Process methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

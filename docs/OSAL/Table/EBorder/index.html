@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table::EBorder — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../../Config/index.html">Config</a></li>
+    <li><a href="../../../Container/index.html">Container</a></li>
+    <li><a href="../../../Core/index.html">Core</a></li>
+    <li><a href="../../../Engine/index.html">Engine</a></li>
+    <li><a href="../../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../../Log/index.html">Log</a></li>
+    <li><a href="../../../Math/index.html">Math</a></li>
+    <li><a href="../../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../../Resource/index.html">Resource</a></li>
+    <li><a href="../../../String/index.html">String</a></li>
+    <li><a href="../../../Test/index.html">Test</a></li>
+  </ul>
+
+  
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../../index.html">Module Index</a> /
+  <a href="../../index.html">OSAL</a> /
+  <a href="../index.html">Table</a> / EBorder
+</p>
+
+<h1>EBorder</h1>
+<p class="subtitle">
+  <span class="tag">enum class</span>
+  <span class="tag">nested in Table</span>
+  the two frame styles a Table can draw — the light box-drawing set and the double-line set
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::Table::EBorder</code> is the frame style
+  <a href="../set-border.html"><code>SetBorder</code></a> chooses and
+  <a href="../render.html"><code>Render</code></a> draws. Unlike
+  <code>TextWindow::EBorder</code>, there is no <code>None</code> — a table always has a frame, and the
+  junction glyphs are part of the style: the separator rule is built from tees and crosses that sit
+  exactly at the column boundaries, which is what makes the frame line up by construction.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry is an <code>enum class</code> over <code>uint8_t</code>, not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>Single</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The light box-drawing set: corners <code>┌ ┐ └ ┘</code>, horizontal <code>─</code>, vertical <code>│</code>, and the junctions <code>┬ ┴ ├ ┤ ┼</code>.</td></tr>
+  <tr><td><code>Double</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The double-line set: corners <code>╔ ╗ ╚ ╝</code>, horizontal <code>═</code>, vertical <code>║</code>, and the junctions <code>╦ ╩ ╠ ╣ ╬</code> — the class default.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — an enumeration declares no members.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the enumeration is consumed only by its own class.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>The full glyph table</td>
+    <td>The corner, horizontal, vertical and junction glyphs live in
+        <code>Engine/OSAL/OSConsoleWidgets.cpp</code> as the <code>SingleGlyphs</code> and
+        <code>DoubleGlyphs</code> constants; the enumerators above name the sets</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="../index.html">&larr; Table</a></span>
+  <span><a href="../index.html#methods">All Table methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

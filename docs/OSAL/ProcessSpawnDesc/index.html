@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProcessSpawnDesc — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  ProcessSpawnDesc
+</p>
+
+<h1>ProcessSpawnDesc</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSProcessSpawnDesc.h</span>
+  <span class="tag">namespace OS</span>
+  the argument bundle Process::Spawn consumes — path, arguments, and the three standard-stream handles
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::ProcessSpawnDesc</code> is the argument bundle
+  <a href="../Process/spawn.html"><code>Process::Spawn</code></a> consumes: which executable to run, the
+  arguments after <code>argv[0]</code>, and up to three
+  <a href="../FileHandle/index.html"><code>FileHandle</code></a> objects to wire into the child's standard
+  input, output and error. It is a plain aggregate with no behaviour of its own — every rule about how the
+  fields are consumed lives on <a href="../Process/spawn.html"><code>Spawn</code></a>'s page.
+</p>
+
+<div class="note">
+  <strong><code>argv[0]</code> is not yours to choose.</strong> The descriptor's <code>path</code> —
+  canonicalised by <code>Spawn</code> — becomes the child's <code>argv[0]</code>; <code>arguments</code>
+  supplies everything after it. A child that inspects its own <code>argv[0]</code> therefore sees the
+  canonical path, which is exactly how the self-spawn test's probe argument survives a relative invocation.
+</div>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the struct is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>hbe::String path;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The executable to spawn; <code>Spawn</code> resolves it canonically first, and an unresolvable path refuses the whole spawn.</td></tr>
+  <tr><td><code>hbe::HVector&lt;hbe::String&gt; arguments;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The child's arguments after <code>argv[0]</code>, one string each, in order.</td></tr>
+  <tr><td><code>FileHandle strIn;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>When valid, becomes the child's standard input; when invalid, the child inherits the platform default.</td></tr>
+  <tr><td><code>FileHandle strOut;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>When valid, becomes the child's standard output — the end a capturing caller reads and then closes its own write-end copy of.</td></tr>
+  <tr><td><code>FileHandle strErr;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>When valid, becomes the child's standard error; same wiring rule as <code>strOut</code>.</td></tr>
+  <tr><td><code>bool newConsole;</code> <span class="badge">public</span></td>
+      <td><span class="muted">false</span></td>
+      <td>Windows only: create the child in its own console window (<code>CREATE_NEW_CONSOLE</code>) instead of inheriting the caller's. Ignored on POSIX, where a fresh terminal comes from spawning the terminal emulator itself.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — data only.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None. The struct is consumed only by
+<a href="../Process/spawn.html"><code>Process::Spawn</code></a>, and the handles it carries come from
+<a href="../OSInputOutput/create-pipe.html"><code>OS::CreatePipe</code></a>.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>How the fields are consumed</td>
+    <td>Owned by <a href="../Process/spawn.html"><code>Process::Spawn</code></a> — the canonicalisation, the
+        argument quoting on Windows, the stream wiring and the write-end closing rule are the spawn's
+        contract, and this page would only restate them</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; ProcessSpawnDesc</a></span>
+  <span><a href="index.html#methods">All ProcessSpawnDesc methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

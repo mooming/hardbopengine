@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process::Detach — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Process</a> / GetId
+</p>
+
+<h1><span class="fn">Detach</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Process</span>
+  <span class="tag">Engine/OSAL/OSProcess.h</span>
+  
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void Detach() noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Gives up ownership without terminating the child: the child keeps running and the object forgets
+  it, closing the platform handle where one exists. After the call the object is empty and may spawn
+  again, and the destructor will not touch the detached child — this is the escape hatch for
+  spawn-and-forget launches.
+</p>
+
+<p>
+  The console window is the canonical user: EngineTest spawns a terminal that hosts the console
+  child and must outlive the spawning function by minutes, so the spawn detaches immediately. The
+  price is on the caller: a detached child is never reaped by this object, and on the POSIX platforms
+  it is reparented when the spawner exits, so nothing is left dangling. A caller that needs the exit
+  code must not detach — <a href="wait-for-exit.html"><code>WaitForExit</code></a> after a detach
+  answers <code>Failed</code> because there is nothing left to wait on.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>		OS::Process terminal;
+
+		if (!terminal.Spawn(terminalDesc))
+		{
+			return false;
+		}
+
+		terminal.Detach();
+
+		return true;</code></pre>
+<p class="meta">From Applications/EngineTest/TestMain.cpp, the console window spawn</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Process</a></span>
+  <span><a href="index.html#methods">All Process methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

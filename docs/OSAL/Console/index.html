@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  Console
+</p>
+
+<h1>Console</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">free functions</span>
+  the text-mode terminal surface — cursor, colours, screen, title, size, raw input, and the capture buffer underneath
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A namespace of free functions at <code>OS::Console</code> — the text-mode terminal surface: cursor, colours,
+  screen clearing, the alternate screen buffer, window title, terminal size, raw input, and the capture
+  buffer the drawing functions record into. It is what a console user interface is built from; the widgets
+  that draw windows and tables on top of it are
+  <a href="../TextWindow/index.html"><code>TextWindow</code></a> and
+  <a href="../Table/index.html"><code>Table</code></a>, and the recorded picture a test can read back
+  lives in <a href="../OSConsoleBuffer/index.html"><code>Console::Buffer</code></a>.
+</p>
+
+<p>
+  The functions are declared once in <code>Engine/OSAL/OSConsole.h</code> and defined per platform:
+  <code>Engine/OSAL/LinuxConsole.cpp</code> and <code>Engine/OSAL/OSXConsole.cpp</code> are the same ANSI
+  escape-sequence story told twice, and <code>Engine/OSAL/WindowsConsole.cpp</code> is the console-API one.
+  Where the platforms disagree, the per-function pages name it.
+</p>
+
+<div class="note">
+  <strong>The colour getters answer the engine's record, not the terminal's state.</strong>
+  <a href="get-text-color.html"><code>GetTextColor</code></a> and
+  <a href="get-background-color.html"><code>GetBackgroundColor</code></a> return what
+  <code>SetTextColor</code> / <code>SetBackgroundColor</code> last set — the terminal itself is never asked,
+  and a colour changed from outside the engine is invisible to them.
+</div>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry declares no class or struct. The two enums it shares its header with,
+<code>EConsoleColor</code> and
+<code>EConsoleKey</code>, own their own pages.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<p>None — the namespace declares no macros, no aliases, no constants and no data members.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — the functions are free functions, and each carries a real contract, so each owns a page:</p>
+
+<table class="methods">
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="is-interactive.html"><code>IsInteractive</code></a></td>
+      <td class="sig">[[nodiscard]] bool IsInteractive() noexcept</td>
+      <td>Whether standard input is a terminal — the gate before any raw-mode or key-reading call</td></tr>
+  <tr><td><a href="enter-raw-mode.html"><code>EnterRawMode</code></a></td>
+      <td class="sig">void EnterRawMode() noexcept</td>
+      <td>Disables line buffering and echo so keys arrive immediately, without waiting for Enter</td></tr>
+  <tr><td><a href="exit-raw-mode.html"><code>ExitRawMode</code></a></td>
+      <td class="sig">void ExitRawMode() noexcept</td>
+      <td>Restores the terminal settings saved by <code>EnterRawMode</code>; a no-op when raw mode was never entered</td></tr>
+  <tr><td><a href="hide-cursor.html"><code>HideCursor</code></a></td>
+      <td class="sig">void HideCursor() noexcept</td>
+      <td>Hides the terminal cursor while a frame is being drawn</td></tr>
+  <tr><td><a href="show-cursor.html"><code>ShowCursor</code></a></td>
+      <td class="sig">void ShowCursor() noexcept</td>
+      <td>Brings the cursor back — the pair-closing half of <code>HideCursor</code></td></tr>
+  <tr><td><a href="clear-screen.html"><code>ClearScreen</code></a></td>
+      <td class="sig">void ClearScreen() noexcept</td>
+      <td>Erases the screen and homes the cursor, and records the clear in the capture buffer</td></tr>
+  <tr><td><a href="enter-draw-mode.html"><code>EnterDrawMode</code></a></td>
+      <td class="sig">void EnterDrawMode() noexcept</td>
+      <td>Switches to the alternate screen buffer and clears the capture buffer — the full-screen mode</td></tr>
+  <tr><td><a href="exit-draw-mode.html"><code>ExitDrawMode</code></a></td>
+      <td class="sig">void ExitDrawMode() noexcept</td>
+      <td>Leaves the alternate screen buffer, restoring whatever was on screen before</td></tr>
+  <tr><td><a href="set-cursor-position.html"><code>SetCursorPosition</code></a></td>
+      <td class="sig">void SetCursorPosition(uint16_t column, uint16_t row) noexcept</td>
+      <td>Moves the cursor — coordinates are 1-based</td></tr>
+  <tr><td><a href="write-at.html"><code>WriteAt</code></a></td>
+      <td class="sig">void WriteAt(uint16_t column, uint16_t row, const char* text) noexcept</td>
+      <td>Moves the cursor and writes there, and records the write in the capture buffer</td></tr>
+  <tr><td><a href="set-title.html"><code>SetTitle</code></a></td>
+      <td class="sig">void SetTitle(const char* title) noexcept</td>
+      <td>Sets the terminal window's title</td></tr>
+  <tr><td><a href="set-text-color.html"><code>SetTextColor</code></a></td>
+      <td class="sig">void SetTextColor(EConsoleColor color) noexcept</td>
+      <td>Sets the foreground colour, and remembers it for the getters and <code>Table</code> cells</td></tr>
+  <tr><td><a href="set-background-color.html"><code>SetBackgroundColor</code></a></td>
+      <td class="sig">void SetBackgroundColor(EConsoleColor color) noexcept</td>
+      <td>Sets the background colour, same tracking rule as <code>SetTextColor</code></td></tr>
+  <tr><td><a href="reset-colors.html"><code>ResetColors</code></a></td>
+      <td class="sig">void ResetColors() noexcept</td>
+      <td>Returns both colours to the terminal's default and clears the engine's record of them</td></tr>
+  <tr><td><a href="get-text-color.html"><code>GetTextColor</code></a></td>
+      <td class="sig">[[nodiscard]] EConsoleColor GetTextColor() noexcept</td>
+      <td>The last foreground colour the engine set — not a query of the terminal</td></tr>
+  <tr><td><a href="get-background-color.html"><code>GetBackgroundColor</code></a></td>
+      <td class="sig">[[nodiscard]] EConsoleColor GetBackgroundColor() noexcept</td>
+      <td>The last background colour the engine set, same rule</td></tr>
+  <tr><td><a href="get-text-mode.html"><code>GetTextMode</code></a></td>
+      <td class="sig">[[nodiscard]] bool GetTextMode(uint16_t&amp; columns, uint16_t&amp; rows) noexcept</td>
+      <td>The terminal's size in character cells; <code>false</code> leaves the out-parameters untouched</td></tr>
+  <tr><td><a href="set-text-mode.html"><code>SetTextMode</code></a></td>
+      <td class="sig">bool SetTextMode(uint16_t columns, uint16_t rows) noexcept</td>
+      <td>Resizes the terminal window — on Windows only; POSIX answers <code>false</code> and changes nothing</td></tr>
+  <tr><td><a href="capture-screen-text.html"><code>CaptureScreenText</code></a></td>
+      <td class="sig">[[nodiscard]] bool CaptureScreenText(std::string&amp; text) noexcept</td>
+      <td>The capture buffer as one string, row per line, trailing spaces trimmed</td></tr>
+  <tr><td><a href="save-screen-text.html"><code>SaveScreenText</code></a></td>
+      <td class="sig">bool SaveScreenText(const char* path) noexcept</td>
+      <td>The capture buffer written to a file in one binary write</td></tr>
+  <tr><td><a href="read-key.html"><code>ReadKey</code></a></td>
+      <td class="sig">[[nodiscard]] EConsoleKey ReadKey(char&amp; character, int32_t timeoutMilliSecs) noexcept</td>
+      <td>One key within a timeout — <code>None</code> on timeout, <code>Unknown</code> for unmapped bytes</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the functions above are the entire surface of the namespace.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td><code>OSConsoleTest</code></td>
+    <td>The <code>TEST_ENABLED</code> test collection declared at the bottom of the same header — test-only,
+        owning its coverage here rather than a page</td>
+  </tr>
+  <tr>
+    <td>The capture buffer itself</td>
+    <td>Owned by <a href="../OSConsoleBuffer/index.html"><code>Console::Buffer</code></a>, whose two
+        record functions are what the drawing functions call; this page covers only the surface that draws
+        and reads</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Console</a></span>
+  <span><a href="index.html#methods">All Console methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

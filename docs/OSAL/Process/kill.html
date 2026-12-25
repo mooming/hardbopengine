@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process::Kill — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Process</a> / Kill
+</p>
+
+<h1><span class="fn">Kill</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Process</span>
+  <span class="tag">Engine/OSAL/OSProcess.h</span>
+  
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void Kill() const</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Terminates the child: <code>SIGKILL</code> on POSIX, <code>TerminateProcess</code> with exit code
+  <code>1</code> on Windows. A <code>SIGKILL</code> cannot be caught, so the child gets no chance to clean
+  up on either platform — this is the last resort, not a polite shutdown.
+</p>
+
+<div class="gap">
+  <strong>The call refuses to kill the calling process.</strong> An object from
+  <a href="get-current-process.html"><code>GetCurrentProcess</code></a> carries the engine's own identity;
+  killing it would be suicide. The refusal is loud — an error log ("Refusing to kill the current process")
+  — and the call returns without signalling anything.
+</div>
+
+<div class="note">
+  <strong>Killing is not reaping.</strong> On POSIX a killed child stays a zombie until someone waits on it,
+  so the sequence is <code>Kill</code> then <a href="wait-for-exit.html"><code>WaitForExit</code></a> — which
+  also invalidates the object and reports the death as <code>128 + SIGKILL</code> = <code>137</code>. The
+  function is <code>const</code> and leaves the object untouched; there is no destructor kill either, so an
+  abandoned object leaves the child running.
+</div>
+
+<p>
+  A failed signal — a pid that no longer exists, or permissions — is logged as an error with the platform's
+  reason; the object is left valid either way, and only
+  <a href="wait-for-exit.html"><code>WaitForExit</code></a> retires it.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>Not applicable — the function returns <code>void</code>; failures are logged, not returned.</p>
+
+<h2 id="example">Examples</h2>
+
+<p class="note">Illustrative — no call site for this exists in the repository.</p>
+
+<pre><code>	child.Kill();
+	int exitCode = 0;
+	const auto result = child.WaitForExit(5000, exitCode);</code></pre>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Process</a></span>
+  <span><a href="index.html#methods">All Process methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

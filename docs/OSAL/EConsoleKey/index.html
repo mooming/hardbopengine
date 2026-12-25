@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EConsoleKey — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  EConsoleKey
+</p>
+
+<h1>EConsoleKey</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">enum class</span>
+  <span class="tag">namespace OS</span>
+  the keys ReadKey can report — navigation, Enter, Escape, printable bytes, and the two non-keys
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::EConsoleKey</code> is the answer
+  <code>Console::ReadKey</code> returns, and the values divide by
+  what the caller does next: the navigation keys move a cursor, <code>Character</code> carries a byte to
+  append, <code>None</code> means the poll came up empty and the loop may continue, and
+  <code>Unknown</code> means bytes arrived that the parser does not map. The escape sequences and
+  <code>_getch</code> codes behind each value are ReadKey's contract, on
+  the ReadKey page.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry is an <code>enum class</code> over <code>uint8_t</code>, not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>Up</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The up arrow &mdash; <code>ESC[A</code> on POSIX, <code>_getch</code> code <code>72</code> behind the <code>0xE0</code> prefix on Windows.</td></tr>
+  <tr><td><code>Down</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The down arrow &mdash; <code>ESC[B</code> on POSIX, code <code>80</code> on Windows.</td></tr>
+  <tr><td><code>PageUp</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td><code>ESC[5~</code> on POSIX, code <code>73</code> on Windows.</td></tr>
+  <tr><td><code>PageDown</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td><code>ESC[6~</code> on POSIX, code <code>81</code> on Windows.</td></tr>
+  <tr><td><code>Home</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td><code>ESC[H</code> or <code>ESC[1~</code> on POSIX, code <code>71</code> on Windows.</td></tr>
+  <tr><td><code>End</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td><code>ESC[F</code> or <code>ESC[4~</code> on POSIX, code <code>79</code> on Windows.</td></tr>
+  <tr><td><code>Tab</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The tab byte, mapped by ReadKey on all three platforms &mdash; what completing it means is the caller's business.</td></tr>
+  <tr><td><code>Enter</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>A carriage return or a line feed, on both platforms.</td></tr>
+  <tr><td><code>Escape</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The <code>ESC</code> byte &mdash; on POSIX, one not followed by <code>[</code>; a sequence that follows is parsed into the keys above.</td></tr>
+  <tr><td><code>Space</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The space byte.</td></tr>
+  <tr><td><code>Character</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>A printable byte, <code>32</code> through <code>126</code> &mdash; the byte itself is carried in ReadKey's <code>character</code> out-parameter, not in this value.</td></tr>
+  <tr><td><code>Unknown</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>A byte with no mapping &mdash; an escape sequence this parser does not know, a control byte, or a failed read.</td></tr>
+  <tr><td><code>None</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Not a key: the timeout expired and nothing arrived. The value a polling loop compares against.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — an enumeration declares no members.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the enumeration is the answer type of
+<code>Console::ReadKey</code> and has no surface of its own.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>Explicit numeric values</td>
+    <td>The header writes none, and no caller may rely on the declaration order &mdash; the mapping from
+        bytes to values is ReadKey's, on its page</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; EConsoleKey</a></span>
+  <span><a href="index.html#methods">All EConsoleKey methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

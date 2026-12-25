@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EConsoleColor — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  EConsoleColor
+</p>
+
+<h1>EConsoleColor</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">enum class</span>
+  <span class="tag">namespace OS</span>
+  the sixteen ANSI colours plus Default — the palette the console colour functions speak
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::EConsoleColor</code> is the palette
+  <a href="../Console/set-text-color.html"><code>Console::SetTextColor</code></a> and
+  <a href="../Console/set-background-color.html"><code>Console::SetBackgroundColor</code></a> speak:
+  eight base colours, the same eight at higher intensity, and <code>Default</code>, which means the
+  terminal's own colours rather than a chosen one. The mapping is positional —
+  <code>index % 8</code> picks the colour, <code>index &gt;= 8</code> adds intensity — so the
+  declaration order below is load-bearing, and the two platform implementations agree on it.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry is an <code>enum class</code> over <code>uint8_t</code>, not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>Black</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The eight base colours, black through white, map to SGR <code>30</code>&ndash;<code>37</code> as foreground and <code>40</code>&ndash;<code>47</code> as background, in declaration order.</td></tr>
+  <tr><td><code>Red</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 1 &mdash; SGR <code>31</code> / <code>41</code>; on Windows the red attribute bit.</td></tr>
+  <tr><td><code>Green</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 2 &mdash; SGR <code>32</code> / <code>42</code>; on Windows the green attribute bit.</td></tr>
+  <tr><td><code>Yellow</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 3 &mdash; red and green together, SGR <code>33</code> / <code>43</code>.</td></tr>
+  <tr><td><code>Blue</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 4 &mdash; SGR <code>34</code> / <code>44</code>; on Windows the blue attribute bit.</td></tr>
+  <tr><td><code>Magenta</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 5 &mdash; red and blue together, SGR <code>35</code> / <code>45</code>.</td></tr>
+  <tr><td><code>Cyan</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 6 &mdash; green and blue together, SGR <code>36</code> / <code>46</code>.</td></tr>
+  <tr><td><code>White</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Base colour 7 &mdash; all three attribute bits, SGR <code>37</code> / <code>47</code>.</td></tr>
+  <tr><td><code>BrightBlack</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The same eight colours at higher intensity: SGR <code>90</code>&ndash;<code>97</code> foreground and <code>100</code>&ndash;<code>107</code> background; on Windows <code>FOREGROUND_INTENSITY</code> and its shift.</td></tr>
+  <tr><td><code>BrightRed</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 1 &mdash; the red bit plus intensity.</td></tr>
+  <tr><td><code>BrightGreen</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 2 &mdash; the green bit plus intensity.</td></tr>
+  <tr><td><code>BrightYellow</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 3 &mdash; red and green plus intensity.</td></tr>
+  <tr><td><code>BrightBlue</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 4 &mdash; the blue bit plus intensity.</td></tr>
+  <tr><td><code>BrightMagenta</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 5 &mdash; red and blue plus intensity.</td></tr>
+  <tr><td><code>BrightCyan</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 6 &mdash; green and blue plus intensity.</td></tr>
+  <tr><td><code>BrightWhite</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Bright colour 7 &mdash; all three bits plus intensity.</td></tr>
+  <tr><td><code>Default</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>Not a colour but the terminal's own: SGR <code>39</code> foreground and <code>49</code> background; on Windows the console's default attribute word. This is what <code>Console::ResetColors</code> leaves both records at.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — an enumeration declares no members.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the enumeration is consumed by the colour functions of
+<a href="../Console/index.html"><code>Console</code></a> and by the cells of
+<a href="../Table/index.html"><code>Table</code></a>, and has no surface of its own.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>Explicit numeric values</td>
+    <td>The header writes none. The implementations map by position, which makes the declaration order
+        load-bearing, but the contract a caller may rely on is the colour name — a caller that casts the
+        enumeration to a number is relying on the SGR table, not on the header</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; EConsoleColor</a></span>
+  <span><a href="index.html#methods">All EConsoleColor methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

@@ -24,6 +24,19 @@ size_t OS::GetPageSize() noexcept
 	return sysconf(_SC_PAGESIZE);
 }
 
+size_t OS::GetPhysicalMemorySize() noexcept
+{
+	const long pageCount = sysconf(_SC_PHYS_PAGES);
+	const long pageSize = sysconf(_SC_PAGESIZE);
+
+	if (unlikely(pageCount < 0 || pageSize < 0))
+	{
+		return 0;
+	}
+
+	return static_cast<size_t>(pageCount) * static_cast<size_t>(pageSize);
+}
+
 void* OS::VirtualAlloc(size_t size)
 {
 	auto ptr = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);

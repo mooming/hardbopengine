@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table::AddRow — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Table</a> / AddRow
+</p>
+
+<h1><span class="fn">AddRow</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Table</span>
+  <span class="tag">Engine/OSAL/OSConsoleWidgets.h</span>
+  <span class="tag">namespace OS::Console</span>
+  appends one row — nullptr cells stored empty, all cells at the default colour
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void AddRow(std::initializer_list&lt;const char*&gt; cells)</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Appends one data row: one <code>Cell</code> per entry, the text
+  copied (<code>nullptr</code> stored as empty), every colour left at
+  <code>EConsoleColor::Default</code> — meaning "render me in whatever colour is current". A row that
+  wants colour gets it afterwards from <a href="set-cell.html"><code>SetCell</code></a>.
+</p>
+
+<div class="gap">
+  <strong>A row must carry one cell per column.</strong> The cells are stored as given, and
+  <a href="render.html"><code>Render</code></a> indexes every row at every column — a row added with
+  fewer cells than the table has columns reads past the row's end there. The test rows below match
+  their table's two columns exactly; that match is the caller's obligation, not a checked one.
+</div>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>cells</code></td><td><code>std::initializer_list&lt;const char*&gt;</code></td>
+      <td>Exactly one entry per table column, in column order; UTF-8, null-terminated,
+          <code>nullptr</code> means empty</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>		OS::Console::Table table({{"A", 6}, {"B", 6}});
+		table.AddRow({"one", "two"});</code></pre>
+<p class="meta">From Engine/OSAL/OSConsole.cpp, hbe::OSConsoleTest::Prepare(), the "Render a table and a window into the capture buffer" test</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Table</a></span>
+  <span><a href="index.html#methods">All Table methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

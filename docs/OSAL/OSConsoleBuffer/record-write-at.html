@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSConsoleBuffer::RecordWriteAt — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">OSConsoleBuffer</a> / RecordWriteAt
+</p>
+
+<h1><span class="fn">RecordWriteAt</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::OSConsoleBuffer</span>
+  <span class="tag">Engine/OSAL/OSConsoleBuffer.h</span>
+  <span class="tag">namespace OS::Console::Buffer</span>
+  <span class="tag">noexcept</span>
+  overwrites the codepoints at a 1-based column and row, padding with spaces as needed
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void RecordWriteAt(uint16_t column, uint16_t row, const char* text) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Records one <code>Console::WriteAt</code> into the buffer. The
+  coordinates are the same 1-based column and row the draw used. The target row is grown to fit, padded
+  with spaces up to the column, and then the codepoints from that column on are replaced by the text —
+  byte offsets are computed over UTF-8 codepoints, so a multi-byte character occupies one column, not
+  the several bytes it is made of.
+</p>
+
+<pre><code>	if (column == 0 || row == 0 || text == nullptr || text[0] == '\0')
+	{
+		return;
+	}</code></pre>
+<p class="meta">From Engine/OSAL/OSConsole.cpp, Console::Buffer::RecordWriteAt()</p>
+
+<p>
+  A null or empty text, column 0 or row 0 is refused — nothing is recorded. The function is
+  <code>noexcept</code> over an allocation, and a failed allocation is swallowed: a record that cannot
+  be paid for must never break the draw it belongs to.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>column</code></td><td><code>uint16_t</code></td>
+      <td>1-based column of the first recorded character; 0 records nothing</td></tr>
+  <tr><td><code>row</code></td><td><code>uint16_t</code></td>
+      <td>1-based row; rows above the current last one are created as blanks</td></tr>
+  <tr><td><code>text</code></td><td><code>const char*</code></td>
+      <td>UTF-8, null-terminated; null or empty records nothing</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>void WriteAt(const uint16_t column, const uint16_t row, const char* text) noexcept
+{
+	Buffer::RecordWriteAt(column, row, text);
+	SetCursorPosition(column, row);</code></pre>
+<p class="meta">From Engine/OSAL/LinuxConsole.cpp, Console::WriteAt() — the Windows unit records in the same place, before the draw</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; OSConsoleBuffer</a></span>
+  <span><a href="index.html#methods">All OSConsoleBuffer methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

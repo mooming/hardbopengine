@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process::WaitForExit — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Process</a> / WaitForExit
+</p>
+
+<h1><span class="fn">WaitForExit</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Process</span>
+  <span class="tag">Engine/OSAL/OSProcess.h</span>
+  waits until the child exits or the deadline passes; Exited reaps and invalidates
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] EProcessWaitResult WaitForExit(uint32_t timeoutMilliSecs, int&amp; exitCode) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Waits for the child to exit, but never longer than <code>timeoutMilliSecs</code>: the answer is whichever
+  comes first, the child's exit or the deadline. <code>exitCode</code> is written zero before anything else,
+  so a caller that reads it after any answer other than <code>Exited</code> reads a zero the function put
+  there, not a status the child reported.
+</p>
+
+<p>
+  Two inputs are refused before any waiting happens, both answered
+  <code>EProcessWaitResult::Failed</code>: an object that is not
+  <a href="is-valid.html"><code>IsValid</code></a>, and the calling process itself — an object from
+  <a href="get-current-process.html"><code>GetCurrentProcess</code></a> asked to wait for its own process
+  would deadlock or reap itself, so the call refuses. On POSIX the self test is the pid against
+  <code>getpid()</code>; on Windows the handle's process id against <code>GetCurrentProcessId()</code>.
+</p>
+
+<p>
+  The wait itself: POSIX polls <code>waitpid</code> with <code>WNOHANG</code> every ten milliseconds against
+  a steady-clock deadline, retrying through <code>EINTR</code>; Windows hands the timeout straight to
+  <code>WaitForSingleObject</code>. A timeout of <code>0</code> is therefore a single check — the child has
+  either already exited or the answer is <code>TimedOut</code>.
+</p>
+
+<div class="note">
+  <strong>Exited reaps and invalidates.</strong> On <code>Exited</code> the child is reaped — the zombie is
+  gone — and the object invalidates itself: the pid drops to zero, the Windows handle is closed, and
+  <a href="is-valid.html"><code>IsValid</code></a> answers <code>false</code> afterwards.
+  <code>TimedOut</code> leaves the object valid, so a later call with a longer timeout resumes waiting on the
+  same child; there is no partial state to unwind.
+</div>
+
+<div class="note">
+  <strong>A signal death is reported as <code>128 + signal</code>.</strong> On POSIX, a child killed by a
+  signal (<code>WIFSIGNALED</code>) yields <code>exitCode = 128 + WTERMSIG(status)</code> — the shell
+  convention — and still answers <code>Exited</code>, because the child <em>did</em> exit. The Windows unit
+  has no such rule: <code>GetExitCodeProcess</code>' answer is passed through, and a
+  <code>GetExitCodeProcess</code> failure answers <code>Failed</code>.
+</div>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>timeoutMilliSecs</code></td><td><code>uint32_t</code></td>
+      <td>How long to wait at most; <code>0</code> is a single non-blocking check</td></tr>
+  <tr><td><code>exitCode</code></td><td><code>int&amp;</code></td>
+      <td>Out parameter — written <code>0</code> first, the child's status only on <code>Exited</code></td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  An <a href="../EProcessWaitResult/index.html"><code>EProcessWaitResult</code></a>:
+  <code>Exited</code> — the child is reaped, <code>exitCode</code> holds its status, the object is invalid;
+  <code>TimedOut</code> — the deadline passed first, the object stays valid for another attempt;
+  <code>Failed</code> — there was nothing to wait on, or the wait errored.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>		int exitCode = -1;
+		const auto result = child.WaitForExit(5000, exitCode);
+
+		if (result != OS::EProcessWaitResult::Exited || exitCode != 0)
+		{
+			ls &lt;&lt; "The child should exit with 0, got " &lt;&lt; exitCode &lt;&lt; " and "
+			   &lt;&lt; (result == OS::EProcessWaitResult::Exited ? "Exited" : "not Exited") &lt;&lt; lferr;
+			OS::Close(std::move(readEnd));
+
+			return;
+		}</code></pre>
+<p class="meta">From Engine/OSAL/OSProcess.cpp, hbe::OSProcessTest::Prepare(), the "Capture child stdout through a pipe" test</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Process</a></span>
+  <span><a href="index.html#methods">All Process methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>
