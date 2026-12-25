@@ -16,6 +16,7 @@
 
 #if PLATFORM_WINDOWS
 #include <io.h>
+#include <windows.h>
 #else
 #include <unistd.h>
 #endif // PLATFORM_WINDOWS
