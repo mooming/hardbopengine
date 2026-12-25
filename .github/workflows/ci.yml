@@ -48,7 +48,7 @@ jobs:
           }
 
       - name: Crash diagnosis
-        if: failure()
+        if: failure() || cancelled()
         shell: pwsh
         run: |
           Write-Host "== probe: --info runs before any engine init"
