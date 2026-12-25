@@ -12,6 +12,8 @@
 #include <thread>
 #include <vector>
 
+#include "Config/BuildConfig.h"
+
 #if PLATFORM_WINDOWS
 #include <io.h>
 #else

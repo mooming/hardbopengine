@@ -111,7 +111,7 @@ void ShowBanner(bool& quit)
 
 			for (std::size_t row = 0; row < 5; ++row)
 			{
-				window.WriteAt(column, 1 + row, letter.rows[row]);
+				window.WriteAt(column, static_cast<uint16_t>(1 + row), letter.rows[row]);
 			}
 
 			column += letter.width + 1;

@@ -1453,7 +1453,8 @@ void TaskSystemTest::Prepare()
 		const TaskSystem::TIndex chosenStreams[] = {firstWorker, firstWorker + 1};
 		if (!taskSys.HasStream(chosenStreams[1]))
 		{
-			ls << "This engine has no second worker stream, so a split cannot be shown spreading." << lferr;
+			ls << "This engine has no second worker stream, so a split cannot be shown spreading; the test needs"
+			   << " a machine with at least four hardware threads." << lf;
 
 			return;
 		}
@@ -1837,7 +1838,8 @@ void TaskSystemTest::Prepare()
 
 		if (secondIndex <= static_cast<unsigned>(TaskSystem::GetIOTaskStreamIndex()))
 		{
-			ls << "Two worker streams are needed to observe isolation and the tree has fewer." << lferr;
+			ls << "Two worker streams are needed to observe isolation and the tree has fewer; the test needs a"
+			   << " machine with at least four hardware threads." << lf;
 
 			return;
 		}
@@ -2358,7 +2360,7 @@ void TaskSystemTest::Prepare()
 		if (!taskSys.HasStream(successorStream))
 		{
 			ls << "This engine has no stream " << successorStream << ", so a delivery cannot be shown crossing from"
-			   << " one stream to another." << lferr;
+			   << " one stream to another; the test needs a machine with at least four hardware threads." << lf;
 
 			return;
 		}
@@ -2431,7 +2433,9 @@ void TaskSystemTest::Prepare()
 		const auto lastStream = firstStream + 1;
 		if (!taskSys.HasStream(lastStream))
 		{
-			ls << "This engine has no stream " << lastStream << ", so a two-link chain cannot cross streams." << lferr;
+			ls << "This engine has no stream " << lastStream
+			   << ", so a two-link chain cannot cross streams; the test needs a machine with at least four"
+			   << " hardware threads." << lf;
 
 			return;
 		}
@@ -2499,7 +2503,8 @@ void TaskSystemTest::Prepare()
 		if (!taskSys.HasStream(workerStream + 1))
 		{
 			ls << "This engine has no stream " << workerStream + 1
-			   << ", so nothing could be shown staying undispatched." << lferr;
+			   << ", so nothing could be shown staying undispatched; the test needs a machine with at least four"
+			   << " hardware threads." << lf;
 
 			return;
 		}
