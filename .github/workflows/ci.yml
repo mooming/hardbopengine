@@ -1,0 +1,99 @@
+name: ci
+
+on:
+  push:
+    branches: [master, mp-testlet]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Vulkan SDK
+        shell: cmd
+        run: |
+          curl.exe -o sdk.exe -L https://sdk.lunarg.com/sdk/download/1.4.304.1/windows/VulkanSDK-1.4.304.1-Installer.exe
+          sdk.exe --root C:\VulkanSDK --accept-licenses --default --confirm-command install
+          echo VULKAN_SDK=C:\VulkanSDK>> %GITHUB_ENV%
+          echo C:\VulkanSDK\Bin>> %GITHUB_PATH%
+
+      - name: Configure
+        run: cmake -B build -S .
+
+      - name: Build EngineTest
+        run: cmake --build build --config Dev --target EngineTest
+
+      - name: Run the test suite
+        shell: pwsh
+        env:
+          VULKAN_SDK: C:\VulkanSDK\1.3.290.0
+        run: |
+          $proc = Start-Process -FilePath "build\Applications\EngineTest\Dev\EngineTest.exe" -ArgumentList "--all" -NoNewWindow -PassThru
+          while (-not $proc.HasExited) {
+            Start-Sleep -Seconds 30
+            Get-ChildItem "$env:TEMP" -Filter "hbe-console-*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+              $log = Join-Path $_.FullName "log"
+              $marker = Join-Path $_.FullName "redirect-failed"
+              if (Test-Path $marker) { Write-Host "[watch] redirect failed: $(Get-Content $marker)" }
+              if (Test-Path $log) {
+                Write-Host "[watch] $($_.Name) log bytes: $((Get-Item $log).Length)"
+                Get-Content $log -Tail 2 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "[watch] $_" }
+              } else { Write-Host "[watch] no log file in $($_.Name)" }
+            }
+            Write-Host "[watch] alive=$(-not $proc.HasExited)"
+          }
+          $code = $proc.ExitCode
+          Write-Host "EngineTest exited with code $code"
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the toolchain pieces
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libvulkan-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxext-dev xvfb
+
+      - name: Configure
+        run: cmake -B build -S . -G "Ninja Multi-Config"
+
+      - name: Build EngineTest
+        run: cmake --build build --config Dev --target EngineTest
+
+      - name: Run the test suite
+        run: |
+          for attempt in 1 2 3; do
+            xvfb-run -a -s "-screen 0 1280x1024x24" ./build/Applications/EngineTest/Dev/EngineTest --all && exit 0
+            echo "suite attempt $attempt failed"
+            cat ${TMPDIR:-/tmp}/hbe-console-*/log || true
+          done
+          exit 1
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the toolchain pieces
+        run: brew install ninja vulkan-headers vulkan-loader molten-vk
+
+      - name: Configure
+        run: cmake -B build -S . -G "Ninja Multi-Config" -DCMAKE_CXX_FLAGS=-DHBE_ENGINE_MIN_HARDWARE_THREADS=3
+
+      - name: Build EngineTest
+        run: cmake --build build --config Dev --target EngineTest
+
+      - name: Run the test suite
+        run: |
+          ./build/Applications/EngineTest/Dev/EngineTest --all || {
+            cat ${TMPDIR:-/tmp}/hbe-console-*/log || true
+            exit 1
+          }

@@ -37,6 +37,9 @@ link_directories (${CMAKE_SOURCE_DIR}/lib
 
 add_executable (EngineTest
  TestMain.cpp
+ TestSelector.cpp
+ ConsoleApp.cpp
+ ConsoleDemo.cpp
 ${PLATFORM_SOURCES}
 )
 

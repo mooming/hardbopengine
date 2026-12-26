@@ -34,35 +34,70 @@
 #endif
 
 #if !PLATFORM_LINUX && !PLATFORM_OSX && !PLATFORM_WINDOWS
-#error "No platform defined. Please define PLATFORM_LINUX, PLATFORM_OSX, or PLATFORM_WINDOWS."
+#error "Unsupported platform: the compiler defines none of __linux__, __APPLE__, or _WIN32."
 #endif
 
-#define MAX_NUM_TASK_STREAMS 64
-
-#define ENGINE_MIN_HARDWARE_THREADS 4
-
+#if !defined(ENGINE_LOG_ENABLED)
 #define ENGINE_LOG_ENABLED 1
+#endif
+
+#if !defined(ENGINE_PARAM_DESC_ENABLED)
 #define ENGINE_PARAM_DESC_ENABLED 1
+#endif
 
+#if !defined(MEMORY_VERIFICATION_ENABLED)
 #define MEMORY_VERIFICATION_ENABLED 0
+#endif
+
+#if !defined(MEMORY_LOGGING_ENABLED)
 #define MEMORY_LOGGING_ENABLED 0
+#endif
+
+#if !defined(MEMORY_INVESTIGATION_ENABLED)
 #define MEMORY_INVESTIGATION_ENABLED 0
+#endif
+
+#if !defined(MEMORY_DANGLING_POINTER_CHECK_ENABLED)
 #define MEMORY_DANGLING_POINTER_CHECK_ENABLED 0
+#endif
+
+#if !defined(MEMORY_BUFFER_UNDERRUN_CHECK_ENABLED)
 #define MEMORY_BUFFER_UNDERRUN_CHECK_ENABLED 0
+#endif
+
+#if !defined(FORCE_USE_SYSTEM_MALLOC)
 #define FORCE_USE_SYSTEM_MALLOC 0
-#define MULTIPOOL_ALLOC_LOG ".multiPoolConfig.dat"
+#endif
 
+#if !defined(LOG_ENABLED)
 #define LOG_ENABLED 1
+#endif
+
+#if !defined(LOG_BREAK_IF_WARNING)
 #define LOG_BREAK_IF_WARNING 0
+#endif
+
+#if !defined(LOG_BREAK_IF_ERROR)
 #define LOG_BREAK_IF_ERROR 0
+#endif
+
+#if !defined(LOG_FORCE_PRINT_IMMEDIATELY)
 #define LOG_FORCE_PRINT_IMMEDIATELY 0
+#endif
 
+#if !defined(PROFILE_ENABLED)
 #define PROFILE_ENABLED 0
+#endif
 
-#define RIGHT_HANDED_COORDINATE
+#if !defined(RIGHT_HANDED_COORDINATE)
+#define RIGHT_HANDED_COORDINATE 1
+#endif
 
+#if !defined(MEMORY_INVESTIGATOR_TEST_ENABLED)
 #define MEMORY_INVESTIGATOR_TEST_ENABLED 0
+#endif
 
+#if !defined(VULKAN_SDK)
 #if __has_include("vulkan/vulkan.h") ||                                                                                \
 				  __has_include("/opt/homebrew/include/vulkan/vulkan.h") ||                                            \
 								__has_include("/usr/local/include/vulkan/vulkan.h") ||                                 \
@@ -70,6 +105,7 @@
 #define VULKAN_SDK 1
 #else
 #define VULKAN_SDK 0
-#pragma message                                                                                                        \
-		"Vulkan SDK not found. Please install it using the appropriate script: ./scripts/install_sdk_macos.sh for macOS, ./scripts/install_sdk_linux.sh for Linux, or ./scripts/install_sdk_windows.bat for Windows."
+#pragma message("Vulkan SDK not found. Install it with Scripts/install_sdk_*.* or define VULKAN_SDK.")
+
 #endif
+#endif // !defined(VULKAN_SDK)

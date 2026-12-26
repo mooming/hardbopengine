@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSInputOutput::CreatePipe — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">OSInputOutput</a> / CreatePipe
+</p>
+
+<h1><span class="fn">CreatePipe</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::OSInputOutput</span>
+  <span class="tag">Engine/OSAL/OSInputOutput.h</span>
+  <span class="tag">namespace OS</span>
+  a kernel pipe handed over as two FileHandles — close-on-exec on POSIX, inheritable on Windows
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>bool CreatePipe(FileHandle&amp; readEnd, FileHandle&amp; writeEnd) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Creates a kernel pipe and hands both ends to the caller as
+  <a href="../FileHandle/index.html"><code>FileHandle</code></a> objects — the anonymous pipe that
+  <a href="../Process/spawn.html"><code>Process::Spawn</code></a> wires into a child's standard streams when
+  a caller wants to capture the child's output. The ends are named for the direction data flows: the caller
+  writes into <code>writeEnd</code> and reads from <code>readEnd</code>.
+</p>
+
+<p>
+  Two handles already held by the caller are closed first — the function takes ownership of the out-parameters
+  unconditionally, so a reused pair cannot leak its old descriptors. On Linux the pipe is created with
+  <code>pipe2(O_CLOEXEC)</code> and on macOS with <code>pipe</code> followed by
+  <code>fcntl(F_SETFD, FD_CLOEXEC)</code>: both ends carry the close-on-exec flag, so a child that inherits
+  them by accident does not keep them — the <code>dup2</code> file actions
+  <a href="../Process/spawn.html"><code>Process::Spawn</code></a> installs clear the flag on the duplicated
+  end, which is the one end the child is meant to have. On Windows both ends are created explicitly
+  <em>inheritable</em> (<code>SECURITY_ATTRIBUTES</code> with <code>bInheritHandle = TRUE</code>), because
+  <code>CreateProcessW</code> hands the wired ends to the child by inheritance rather than by duplication.
+</p>
+
+<div class="note">
+  <strong>The two ends are independent handles, and the write end is the one with a deadline.</strong> After a
+  successful spawn the caller must close its own write-end copy —
+  <a href="close.html"><code>Close</code></a> it, or let the <code>FileHandle</code> die — or a reader at the
+  read end never sees end-of-file. The full sequence is on
+  <a href="../Process/spawn.html"><code>Process::Spawn</code></a>'s page.
+</div>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>readEnd</code></td><td><code>FileHandle&amp;</code></td>
+      <td>Out parameter; any handle it already holds is closed first</td></tr>
+  <tr><td><code>writeEnd</code></td><td><code>FileHandle&amp;</code></td>
+      <td>Out parameter; same rule — and the caller's copy must be closed once the child is spawned</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  <code>true</code> when both ends were created and filled in; <code>false</code> on failure, with a warning
+  logged and both out-handles left invalid.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	AddTest("Capture child stdout through a pipe", [this](auto&amp; ls)
+	{
+		OS::FileHandle readEnd;
+		OS::FileHandle writeEnd;
+
+		if (!OS::CreatePipe(readEnd, writeEnd))
+		{
+			ls &lt;&lt; "CreatePipe should succeed" &lt;&lt; lferr;
+
+			return;
+		}</code></pre>
+<p class="meta">From Engine/OSAL/OSProcess.cpp, hbe::OSProcessTest::Prepare(), the "Capture child stdout through a pipe" test — the descriptor wiring and the read loop that follow elided</p>
+<p class="meta">From Engine/OSAL/OSProcess.cpp, hbe::OSProcessTest::Prepare(), the "Capture child stdout through a pipe" test — Windows branch and the read loop that follows elided</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; OSInputOutput</a></span>
+  <span><a href="index.html#methods">All OSInputOutput methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

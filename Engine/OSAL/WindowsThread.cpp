@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Hansol Park (mooming.go@gmail.com). All rights reserved.
 
+#include "Core/CommonMacros.h"
 #include "Log/Logger.h"
 #include "OSThread.h"
 
@@ -125,7 +126,6 @@ std::chrono::nanoseconds OS::GetThreadCPUTimeHint(uint64_t cycles) noexcept
 	const std::chrono::duration<double> seconds{static_cast<double>(cycles) / rate};
 
 	return std::chrono::duration_cast<std::chrono::nanoseconds>(seconds);
-}
 }
 
 #endif // PLATFORM_WINDOWS

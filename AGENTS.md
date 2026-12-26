@@ -166,6 +166,7 @@ whose own reference is finished.
 11. Read `JOURNAL.md` summary first.
 12. Follow coding standards in `docs/CodingStandards.md` and `Engine/CodingStandards.*`.
 13. Use `batch_ai_prompt.sh` / `.bat` for batch source processing.
+14. When opening a pull request, keep its commits to about three (three or fewer where the work allows), and separate documentation changes from code changes completely — documentation (`docs/`, `.Plans/`, `README.md`, `JOURNAL.md`) goes in its own commit(s), never mixed into a commit that also changes code.
 
 See [docs/WorkPolicy.md](docs/WorkPolicy.md) for the same content.
 

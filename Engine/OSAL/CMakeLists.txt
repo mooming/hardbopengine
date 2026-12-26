@@ -15,6 +15,7 @@ set (CMAKE_CXX_STANDARD 23)
 if (APPLE)
     set(PLATFORM_SOURCES
         OSXApplication.mm
+        OSXConsole.cpp
         OSXWindow.mm
     )
 else()
@@ -40,19 +41,24 @@ add_library (OSAL STATIC
  Directory.cpp
  LinuxAbstractLayer.cpp
  LinuxApplication.cpp
+ LinuxConsole.cpp
  LinuxDebug.cpp
  LinuxFileHandle.cpp
  LinuxFileOpenMode.cpp
  LinuxInputOutput.cpp
  LinuxMapSyncMode.cpp
  LinuxMemory.cpp
+ LinuxProcess.cpp
  LinuxProtectionMode.cpp
  LinuxThread.cpp
  LinuxWindow.cpp
  OSAbstractLayer.cpp
+ OSConsole.cpp
+ OSConsoleWidgets.cpp
  OSDebug.cpp
  OSInputOutput.cpp
  OSMemory.cpp
+ OSProcess.cpp
  OSThread.cpp
  OSXAbstractLayer.cpp
  OSXDebug.cpp
@@ -61,22 +67,28 @@ add_library (OSAL STATIC
  OSXInputOutput.cpp
  OSXMapSyncMode.cpp
  OSXMemory.cpp
+ OSXProcess.cpp
  OSXProtectionMode.cpp
  OSXThread.cpp
  Win32Application.cpp
  Win32Window.cpp
  Window.cpp
  WindowsAbstractLayer.cpp
+ WindowsConsole.cpp
  WindowsDebug.cpp
  WindowsFileHandle.cpp
  WindowsFileOpenMode.cpp
  WindowsInputOutput.cpp
  WindowsMapSyncMode.cpp
  WindowsMemory.cpp
+ WindowsProcess.cpp
  WindowsProtectionMode.cpp
  WindowsThread.cpp
  Application.h
  Directory.h
+ OSConsole.h
+ OSConsoleBuffer.h
+ OSConsoleWidgets.h
  File.h
  Intrinsic.h
  LinuxIntrinsic.h
@@ -87,6 +99,9 @@ add_library (OSAL STATIC
  OSInputOutput.h
  OSMapSyncMode.h
  OSMemory.h
+ OSProcess.h
+ OSProcessSpawnDesc.h
+ OSProcessWaitResult.h
  OSProtectionMode.h
  OSThread.h
  OSXIntrinsic.h

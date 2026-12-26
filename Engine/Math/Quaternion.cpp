@@ -26,7 +26,7 @@ void QuaternionTest::Prepare() noexcept
 
 	AddTest("90 degrees Rotation Test", [&](auto& ls)
 	{
-#ifndef RIGHT_HANDED_COORDINATE
+#if !RIGHT_HANDED_COORDINATE
 		if (y * TFloat3::Right != TFloat3::Forward)
 		{
 			ls << "Quat rotation failed. " << (y * TFloat3::Right) << ", but " << TFloat3::Forward << " expected."
@@ -34,7 +34,7 @@ void QuaternionTest::Prepare() noexcept
 		}
 #endif
 
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 		if (y * TFloat3::Right != -TFloat3::Up)
 		{
 			ls << "Quat rotation failed. " << (y * TFloat3::Right) << ", but " << -TFloat3::Up << " expected." << lferr;

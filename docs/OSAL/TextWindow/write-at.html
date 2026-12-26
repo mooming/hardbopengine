@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextWindow::WriteAt — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">TextWindow</a> / WriteAt
+</p>
+
+<h1><span class="fn">WriteAt</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::TextWindow</span>
+  <span class="tag">Engine/OSAL/OSConsoleWidgets.h</span>
+  <span class="tag">namespace OS::Console</span>
+  1-based window-relative coordinates, UTF-8 codepoints clipped to the interior
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void WriteAt(uint16_t column, uint16_t row, const char* text) const noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Writes text inside the window. The coordinates are <strong>1-based and window-relative</strong>:
+  column 1, row 1 is the first interior cell, just inside the top-left corner — the frame's own cells
+  are not addressable. The write is refused when <code>column</code> or <code>row</code> is 0, or when
+  either lands on or beyond the far border:
+</p>
+
+<pre><code>	if (localColumn == 0 || localRow == 0 || localColumn &gt; width - 2 || localRow &gt; height - 2)
+	{
+		return;
+	}</code></pre>
+<p class="meta">From Engine/OSAL/OSConsoleWidgets.cpp, TextWindow::WriteAt()</p>
+
+<p>
+  What fits is decided in UTF-8 codepoints, not bytes: the room left of the write's column inside the
+  right border is <code>width - 1 - column</code> codepoints, and the text is truncated to that at a
+  codepoint boundary — a multi-byte character is never cut in half, and the right border stays intact
+  behind clipped text. The truncated text is then handed to
+  <a href="../Console/write-at.html"><code>Console::WriteAt</code></a> at the absolute position, so the
+  capture buffer records exactly the clipped string.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>column</code></td><td><code>uint16_t</code></td>
+      <td>1-based window-relative column; 0 or beyond the interior is refused silently</td></tr>
+  <tr><td><code>row</code></td><td><code>uint16_t</code></td>
+      <td>1-based window-relative row; 0 or beyond the interior is refused silently</td></tr>
+  <tr><td><code>text</code></td><td><code>const char*</code></td>
+      <td>UTF-8, null-terminated; truncated to the room left in the row</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>		window.WriteAt(2, 2, "hi");
+		window.WriteAt(2, 3, "0123456789ABCDEF");</code></pre>
+<p class="meta">From Engine/OSAL/OSConsole.cpp, hbe::OSConsoleTest::Prepare(), the "Render a table and a window into the capture buffer" test — the second write is the one the test asserts is clipped to the interior</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TextWindow</a></span>
+  <span><a href="index.html#methods">All TextWindow methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

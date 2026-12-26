@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console::ReadKey — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Console</a> / ReadKey
+</p>
+
+<h1><span class="fn">ReadKey</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Console</span>
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">noexcept</span>
+  one key within a timeout — None on timeout, Unknown for unmapped bytes
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] EConsoleKey ReadKey(char&amp; character, int32_t timeoutMilliSecs) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Reads one key from standard input and maps it to an
+  <a href="../EConsoleKey/index.html"><code>EConsoleKey</code></a>. With a non-negative timeout it waits
+  that many milliseconds — <code>select</code> on POSIX, <code>_kbhit</code> polled with 20 ms sleeps on
+  Windows — and answers <code>None</code> when nothing arrived in time. A negative timeout blocks until
+  a key arrives. <code>character</code> is cleared first and set only for
+  <code>Character</code>, which carries the printable byte in it.
+</p>
+
+<p>
+  <strong>The POSIX mapping is escape-sequence parsing</strong>, one byte at a time past the
+  <code>ESC</code>: a byte that is not <code>[</code> is <code>Escape</code>; then <code>A</code> is
+  <code>Up</code>, <code>B</code> is <code>Down</code>, <code>H</code> is <code>Home</code>,
+  <code>F</code> is <code>End</code>, and a decimal number terminated by <code>~</code> maps
+  <code>1</code> to <code>Home</code>, <code>4</code> to <code>End</code>, <code>5</code> to
+  <code>PageUp</code> and <code>6</code> to <code>PageDown</code>. A number not terminated by
+  <code>~</code>, or one with no mapping, is <code>Unknown</code>. Carriage return and line feed are
+  <code>Enter</code>, space is <code>Space</code>, tab is <code>Tab</code>, and a printable byte sets
+  <code>character</code> and answers <code>Character</code>.
+</p>
+
+<p>
+  <strong>The Windows mapping is the <code>_getch</code> codes</strong>: a <code>0</code> or
+  <code>0xE0</code> prefix introduces a special key — <code>72</code> <code>Up</code>,
+  <code>80</code> <code>Down</code>, <code>71</code> <code>Home</code>, <code>79</code> <code>End</code>,
+  <code>73</code> <code>PageUp</code>, <code>81</code> <code>PageDown</code> — and <code>27</code> is
+  <code>Escape</code>. The <code>Enter</code>, <code>Space</code> and <code>Character</code> rules are
+  the same as POSIX.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>character</code></td><td><code>char&amp;</code></td>
+      <td>Out parameter; cleared, then set to the key's byte only for <code>Character</code></td></tr>
+  <tr><td><code>timeoutMilliSecs</code></td><td><code>int32_t</code></td>
+      <td>Milliseconds to wait; negative blocks indefinitely, 0 polls once</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  The key that arrived: a navigation key, <code>Enter</code>, <code>Escape</code>, <code>Space</code> or
+  <code>Character</code>; <code>None</code> when the timeout expired; <code>Unknown</code> for bytes with
+  no mapping, or a read failure.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	while (!quitRequested)
+	{
+		char character = '\0';
+		const auto key = OS::Console::ReadKey(character, childRunning ? 100 : 500);
+
+		if (key != OS::EConsoleKey::None)
+		{
+			HandleKey(key, character);
+		}</code></pre>
+<p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::Run()</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Console</a></span>
+  <span><a href="index.html#methods">All Console methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

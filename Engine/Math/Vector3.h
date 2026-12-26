@@ -124,7 +124,7 @@ const Vector3<T> Vector3<T>::Y(0, 1, 0);
 template <typename T>
 const Vector3<T> Vector3<T>::Z(0, 0, 1);
 
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 template <typename T>
 const Vector3<T> Vector3<T>::Right(1, 0, 0);
 template <typename T>
@@ -133,7 +133,7 @@ template <typename T>
 const Vector3<T> Vector3<T>::Up(0, 0, 1);
 #endif // RIGHT_HANDED_COORDINATE
 
-#ifndef RIGHT_HANDED_COORDINATE
+#if !RIGHT_HANDED_COORDINATE
 template <typename T>
 const Vector3<T> Vector3<T>::Right(1, 0, 0);
 template <typename T>

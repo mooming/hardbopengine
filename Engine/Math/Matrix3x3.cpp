@@ -19,13 +19,13 @@ void hbe::Matrix3x3Test::Prepare() noexcept
 		const auto& up = TFloat3::Up;
 		const auto& forward = TFloat3::Forward;
 
-#ifndef RIGHT_HANDED_COORDINATE
+#if !RIGHT_HANDED_COORDINATE
 		TFloat3x3 rRight = TFloat3x3::CreateRotation(90, 0, 0);
 		TFloat3x3 rUp = TFloat3x3::CreateRotation(0, 90, 0);
 		TFloat3x3 rForward = TFloat3x3::CreateRotation(0, 0, 90);
 #endif
 
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 		TFloat3x3 rRight = TFloat3x3::CreateRotation(90, 0, 0);
 		TFloat3x3 rUp = TFloat3x3::CreateRotation(0, 0, 90);
 		TFloat3x3 rForward = TFloat3x3::CreateRotation(0, 90, 0);

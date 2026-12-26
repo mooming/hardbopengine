@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  Table
+</p>
+
+<h1>Table</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSConsoleWidgets.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">final</span>
+  a columnar table with a frame, a header row and per-cell colours, drawn through Console::WriteAt
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::Table</code> draws a columnar table on the terminal: a frame in the style
+  <a href="EBorder/index.html"><code>EBorder</code></a> names, a header row from the
+  <a href="Column/index.html"><code>Column</code></a> definitions, a separator rule, and the data rows
+  added as <a href="Cell/index.html"><code>Cell</code></a> grids. Every mark goes through
+  <a href="../Console/write-at.html"><code>Console::WriteAt</code></a>, so what the table draws is also
+  what the capture buffer records.
+</p>
+
+<p>
+  The columns are fixed at construction — header, width and alignment per column — and the rows are
+  appended afterwards. Geometry is derived, not stored: the table is
+  <a href="get-width.html"><code>1 + the sum of one width plus one per column</code></a> cells wide and
+  <a href="get-height.html"><code>row count + 4</code></a> cells high, the four being top frame, header,
+  separator and bottom frame.
+</p>
+
+<div class="note">
+  <strong>The junctions are guaranteed by construction.</strong> The separator row is built from the
+  same glyphs as the frame — a tee where each column boundary sits, a cross nowhere else — so the
+  verticals of every row line up with the frame above and below without the renderer measuring
+  anything. What a caller owes in return is exactness: one
+  <a href="Cell/index.html"><code>Cell</code></a> per column in every row, and column widths wide
+  enough for their content.
+</div>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>std::vector&lt;Column&gt; columns;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The column definitions — header text, width, alignment — fixed at construction.</td></tr>
+  <tr><td><code>std::vector&lt;std::vector&lt;Cell&gt;&gt; rows;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The data rows, one cell per column each.</td></tr>
+  <tr><td><code>EBorder border = EBorder::Double;</code> <span class="badge">private</span></td>
+      <td><code>EBorder::Double</code></td>
+      <td>The frame style the next <a href="render.html"><code>Render</code></a> draws.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<table class="methods">
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="constructors.html"><code>Table</code></a></td>
+      <td class="sig">Table(std::initializer_list&lt;Column&gt; columns)</td>
+      <td>Fixes the columns — header, width, alignment — and defaults the border to <code>Double</code></td></tr>
+  <tr><td><a href="set-border.html"><code>SetBorder</code></a></td>
+      <td class="sig">void SetBorder(EBorder border) noexcept</td>
+      <td>Chooses the frame style for the next render; nothing is drawn here</td></tr>
+  <tr><td><a href="add-row.html"><code>AddRow</code></a></td>
+      <td class="sig">void AddRow(std::initializer_list&lt;const char*&gt; cells)</td>
+      <td>Appends one row; <code>nullptr</code> cells stored empty, all cells at the default colour — and the row must carry one cell per column</td></tr>
+  <tr><td><a href="set-cell.html"><code>SetCell</code></a></td>
+      <td class="sig">void SetCell(uint16_t row, uint16_t column, const char* text, EConsoleColor color = EConsoleColor::Default)</td>
+      <td>Overwrites one cell, silently ignoring an out-of-range position; <code>Default</code> keeps the colour current at render time</td></tr>
+  <tr><td><a href="render.html"><code>Render</code></a></td>
+      <td class="sig">void Render(uint16_t column, uint16_t row) const</td>
+      <td>Draws frame, header, separator and rows at a 1-based position, applying per-cell colours and restoring the previous colour after each</td></tr>
+  <tr><td><a href="get-width.html"><code>GetWidth</code></a></td>
+      <td class="sig">[[nodiscard]] uint16_t GetWidth() const noexcept</td>
+      <td><code>1 + the sum of width + 1 per column</code> — borders and the space between columns included</td></tr>
+  <tr><td><a href="get-height.html"><code>GetHeight</code></a></td>
+      <td class="sig">[[nodiscard]] uint16_t GetHeight() const noexcept</td>
+      <td>Row count + 4 — top frame, header, separator, bottom frame</td></tr>
+  <tr><td><a href="get-row-count.html"><code>GetRowCount</code></a></td>
+      <td class="sig">[[nodiscard]] std::size_t GetRowCount() const noexcept</td>
+      <td>How many rows <code>AddRow</code> has appended</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the class draws entirely through the
+<a href="../Console/index.html"><code>Console</code></a> functions.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>The nested types' full contracts</td>
+    <td><a href="EBorder/index.html"><code>EBorder</code></a>,
+        <a href="EAlign/index.html"><code>EAlign</code></a>,
+        <a href="Cell/index.html"><code>Cell</code></a> and
+        <a href="Column/index.html"><code>Column</code></a> own their pages; this page carries only what
+        the table as a whole depends on</td>
+  </tr>
+  <tr>
+    <td><code>OSConsoleTest</code></td>
+    <td>The <code>TEST_ENABLED</code> test collection in <code>Engine/OSAL/OSConsole.cpp</code> — the
+        render test that exercises this class owns its coverage there rather than a page</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Table</a></span>
+  <span><a href="index.html#methods">All Table methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

@@ -56,7 +56,7 @@
 <p class="subtitle">
   <span class="tag">Engine/Config/EngineConfig.h</span>
   <span class="tag">namespace hbe::Config</span>
-  <span class="tag">15 static constexpr constants</span>
+  <span class="tag">14 inline constexpr constants</span>
   <span class="tag">1 function</span>
   the compile-time sizes and caps every other module measures itself against
 </p>
@@ -83,10 +83,11 @@
 </p>
 
 <div class="note">
-  <strong>Every member is <code>static constexpr</code> at namespace scope, so it has internal linkage.</strong> A
-  translation unit that takes the address of one gets its own object; there is no single address to compare or
-  share. As a value it behaves identically everywhere, which is how these are used — as array bounds, template
-  arguments and initialisers.
+  <strong>Every constant is <code>inline constexpr</code> at namespace scope, so there is one entity per name.</strong>
+  Unlike plain <code>static constexpr</code>, which gives each translation unit its own copy, an inline variable has
+  a single address for the whole program. As values the two behave identically — which is how these are used, as
+  array bounds, template arguments and initialisers — but a debugger or an address-sensitive consumer now sees one
+  object rather than one per translation unit.
 </div>
 
 <div class="gap">
@@ -96,8 +97,11 @@
   <code>uint8_t</code>, not <code>ELogLevel</code>, so every consumer casts one way or the other
   (<code>static_cast&lt;uint8_t&gt;(Config::EngineLogLevel)</code>,
   <code>static_cast&lt;ELogLevel&gt;(logLevel.Get())</code>). A level that drifts between the enum and these
-  literals is not caught by the type system, and the only guard in the header is
-  <code>static_assert(EngineLogLevel &lt;= EngineLogLevelPrint)</code>.
+  literals is not caught by the type system. The two constants are paired so that the print threshold always sits
+  at least one level above the emit threshold, and <code>MEMORY_LOGGING_ENABLED</code> selects the more verbose
+  pair of the two — memory tracing gets an engine log that starts at <code>Verbose</code> and prints from
+  <code>Info</code>, while the default build emits from <code>Info</code> and prints from
+  <code>Significant</code>.
 </div>
 
 <h2 id="template">Template parameters</h2>
@@ -109,14 +113,14 @@
 <p>
   The full member list of <code>Engine/Config/EngineConfig.h</code>. The "What it means" column names the code
   that actually reads each one, because a constant nobody reads is a wish rather than a setting — see
-  <a href="#coverage">Coverage</a> for the four with no consumer.
+  <a href="#coverage">Coverage</a> for the one with no effect in a default build.
 </p>
 
 <table>
   <tr><th>Name</th><th>Declaration</th><th>What it means</th></tr>
   <tr>
     <td><code>EngineLogLevel</code></td>
-    <td><code>static constexpr uint8_t EngineLogLevel = MEMORY_LOGGING_ENABLED ? 0 : 1;</code></td>
+    <td><code>inline constexpr uint8_t EngineLogLevel = MEMORY_LOGGING_ENABLED ? 0 : 1;</code></td>
     <td>
       <span class="badge">constexpr</span> Log level the engine itself emits at, and the default of the
       <code>Log.Engine</code> parameter — <code>Verbose</code> (0) when memory logging is compiled in, else
@@ -126,7 +130,7 @@
   </tr>
   <tr>
     <td><code>EngineLogLevelPrint</code></td>
-    <td><code>static constexpr uint8_t EngineLogLevelPrint = MEMORY_LOGGING_ENABLED ? 1 : 2;</code></td>
+    <td><code>inline constexpr uint8_t EngineLogLevelPrint = MEMORY_LOGGING_ENABLED ? 1 : 2;</code></td>
     <td>
       <span class="badge">constexpr</span> Level a line must reach to also go to standard output —
       <code>Info</code> (1) with memory logging on, <code>Significant</code> (2) otherwise. Default of the
@@ -135,17 +139,27 @@
   </tr>
   <tr>
     <td><code>MemCapacity</code></td>
-    <td><code>static constexpr size_t MemCapacity = (5ULL * 1024 * 1024 * 1024);</code></td>
+    <td><code>inline constexpr size_t MemCapacity = (5ULL * 1024 * 1024 * 1024);</code></td>
     <td>
       <span class="badge">constexpr</span> 5 GiB. <code>SystemStatistics</code> logs a warning the first time
       cumulative usage passes it, and <code>MemoryManager</code> reports it as both
       <code>totalCapacity</code> and <code>maxCapacity</code>. It is a reporting ceiling — nothing refuses an
-      allocation because of it
+      allocation because of it. It is the compiled-in half of a pair: the per-machine half is
+      <a href="get-max-system-memory-target.html"><code>GetMaxSystemMemoryTarget</code></a>, answered at run time
+    </td>
+  </tr>
+  <tr>
+    <td><code>MultiPoolAllocLogPath</code></td>
+    <td><code>inline constexpr const char* MultiPoolAllocLogPath = ".multiPoolConfig.dat";</code></td>
+    <td>
+      <span class="badge">constexpr</span> A <code>const char*</code> literal: the cache file name the
+      multi-pool writes its observed block sizes to. <code>MemoryManager</code> interns it into a
+      <code>StaticString</code>, so it is resolved against the process working directory
     </td>
   </tr>
   <tr>
     <td><code>MemLogLevel</code></td>
-    <td><code>static constexpr uint8_t MemLogLevel = 1;</code></td>
+    <td><code>inline constexpr uint8_t MemLogLevel = 1;</code></td>
     <td>
       <span class="badge">constexpr</span> <code>Info</code>. Default of the <code>Log.Memory</code> parameter,
       which <code>MemoryManager::IsLogEnabled</code> consults — and that whole path is inside
@@ -154,17 +168,18 @@
   </tr>
   <tr>
     <td><code>DefaultAlign</code></td>
-    <td><code>static constexpr size_t DefaultAlign = 16;</code></td>
+    <td><code>inline constexpr size_t DefaultAlign = __STDCPP_DEFAULT_NEW_ALIGNMENT__;</code></td>
     <td>
-      <span class="badge">constexpr</span> Allocation alignment in bytes. The pool allocators widen it per type —
-      <code>std::max(sizeof(T), Config::DefaultAlign)</code> — and the monotonic and stack allocators round with
-      it directly. Anything that hand-computes an offset into an engine buffer has to agree with this number; see
-      <a href="../../Memory/index.html">Memory</a>
+      <span class="badge">constexpr</span> Allocation alignment in bytes, keyed to the standard macro rather than a
+      literal, because <code>alignof(std::max_align_t)</code> differs per platform. The pool allocators widen it per
+      type — <code>std::max(sizeof(T), Config::DefaultAlign)</code> — and the monotonic and stack allocators round
+      with it directly. Anything that hand-computes an offset into an engine buffer has to agree with this number;
+      see <a href="../../Memory/index.html">Memory</a>
     </td>
   </tr>
   <tr>
     <td><code>MaxPathLength</code></td>
-    <td><code>static constexpr int MaxPathLength = 512;</code></td>
+    <td><code>inline constexpr size_t MaxPathLength = 512;</code></td>
     <td>
       <span class="badge">constexpr</span> Longest path <em>measured</em>, not longest path stored. It is the pool size of
       <a href="../../HSTL/index.html#hstring"><code>HInlinePathString</code></a>, and it caps the length
@@ -173,18 +188,8 @@
     </td>
   </tr>
   <tr>
-    <td><code>StaticStringBufferSize</code></td>
-    <td><code>static constexpr int StaticStringBufferSize = 8 * 1024 * 1024;</code></td>
-    <td>
-      <span class="badge">constexpr</span> Declared next to the
-      bucket count, which is what the old guide read as the interning table's storage. No file in
-      <code>Engine/</code> or <code>Applications/</code> reads it; the interning table sizes its own storage
-      elsewhere. Treat this value as currently inert — <a href="#coverage">Coverage</a>
-    </td>
-  </tr>
-  <tr>
     <td><code>StaticStringNumHashBuckets</code></td>
-    <td><code>static constexpr int StaticStringNumHashBuckets = 256;</code></td>
+    <td><code>inline constexpr size_t StaticStringNumHashBuckets = 256;</code></td>
     <td>
       <span class="badge">constexpr</span> <code>StaticStringTable::NumTables</code>, so it is the bucket count of
       the table that interns every <a href="../../String/index.html#staticstring">StaticString</a> — and therefore
@@ -194,7 +199,7 @@
   </tr>
   <tr>
     <td><code>LogLineLength</code></td>
-    <td><code>static constexpr int LogLineLength = 1024;</code></td>
+    <td><code>inline constexpr size_t LogLineLength = 1024;</code></td>
     <td>
       <span class="badge">constexpr</span> Bytes of text in one stored log line, and the threshold above which a
       line is flagged long (<code>size &gt;= LogLineLength - 1</code>). Longer output is truncated, not
@@ -203,7 +208,7 @@
   </tr>
   <tr>
     <td><code>LogOutputBuffer</code></td>
-    <td><code>static constexpr int LogOutputBuffer = LogLineLength * 128;</code></td>
+    <td><code>inline constexpr size_t LogOutputBuffer = LogLineLength * 128;</code></td>
     <td>
       <span class="badge">constexpr</span> 131072. Not a queue size: it is the capacity of the inline string
       builder each log statement formats into — <code>Logger::TLogStream</code> is
@@ -212,22 +217,8 @@
     </td>
   </tr>
   <tr>
-    <td><code>LogMemoryBlockSize</code></td>
-    <td><code>static constexpr int LogMemoryBlockSize = LogLineLength * 256;</code></td>
-    <td>
-      <span class="badge">constexpr</span> Declared among the logging constants. No consumer in the tree — the
-      logger's pools are <code>MultiPoolAllocator</code> instances constructed by name, not from this number.
-      Inert today, see <a href="#coverage">Coverage</a>
-    </td>
-  </tr>
-  <tr>
-    <td><code>LogNumMemoryBlocks</code></td>
-    <td><code>static constexpr int LogNumMemoryBlocks = 1024 * 12;</code></td>
-    <td><span class="badge">constexpr</span> Same as above: declared, read by nothing</td>
-  </tr>
-  <tr>
     <td><code>LogForceFlushThreshold</code></td>
-    <td><code>static constexpr int LogForceFlushThreshold = 1024 * 8;</code></td>
+    <td><code>inline constexpr size_t LogForceFlushThreshold = 1024 * 8;</code></td>
     <td>
       <span class="badge">constexpr</span> Pending bytes that make the logger flush instead of waiting for its
       next tick — the backpressure that keeps a chatty subsystem from holding an unbounded amount of unwritten
@@ -235,18 +226,17 @@
     </td>
   </tr>
   <tr>
-    <td><code>MaxConcurrentTasks</code></td>
-    <td><code>static constexpr int MaxConcurrentTasks = 32;</code></td>
+    <td><code>EngineMinHardwareThreads</code></td>
+    <td><code>inline constexpr int EngineMinHardwareThreads = 4;</code></td>
     <td>
-      <span class="badge">constexpr</span> Declared with the task-system constants, by position in the header. Nothing
-      reads it, so there is no concurrency ceiling in the engine that this number enforces — the task system's
-      actual limits are its own. See <a href="../../Core/index.html#tasksystem">Core: TaskSystem</a> and
-      <a href="#coverage">Coverage</a>
+      <span class="badge">constexpr</span> Minimum recommended CPU cores, and the number
+      <code>TaskSystem::BuildStreams</code> tests against with <code>FatalAssert</code> — a machine below it aborts at
+      startup rather than running degraded. See <a href="../../Core/index.html#tasksystem">Core: TaskSystem</a>
     </td>
   </tr>
   <tr>
     <td><code>DebugTimeOutMultiplier</code></td>
-    <td><code>static constexpr float DebugTimeOutMultiplier = 2.0f;</code></td>
+    <td><code>inline constexpr float DebugTimeOutMultiplier = 2.0f;</code></td>
     <td>
       <span class="badge">constexpr</span> Multiplies <code>ScopedLock::timeOutSec</code> — the wait a lock holds
       before it reports a slow contention. The multiplication sits inside
@@ -268,8 +258,9 @@
   <tr>
     <td><a href="get-max-system-memory-target.html">GetMaxSystemMemoryTarget</a></td>
     <td class="sig">[[nodiscard]] size_t GetMaxSystemMemoryTarget() noexcept</td>
-    <td>Declared only — <code>EngineConfig.cpp</code> contains no definition and no code in the tree calls it, so
-        an actual call is a link error today. Read the page before using it</td>
+    <td>The physical memory of the machine the process runs on, read once per call through
+        <a href="../../OSAL/OSMemory/get-physical-memory-size.html"><code>OS::GetPhysicalMemorySize</code></a>.
+        Returns <code>0</code> when the operating system query fails</td>
   </tr>
 </table>
 
@@ -277,9 +268,11 @@
 
 <p>
   None besides <a href="get-max-system-memory-target.html"><code>GetMaxSystemMemoryTarget</code></a>, which is
-  already at namespace scope. <code>EngineConfig.h</code> includes <code>&lt;cstdint&gt;</code>,
-  <code>&lt;cstdio&gt;</code> and <a href="../BuildConfig/index.html"><code>BuildConfig.h</code></a>, and declares
-  nothing else.
+  already at namespace scope. <code>EngineConfig.h</code> includes <code>&lt;cstddef&gt;</code>,
+  <code>&lt;cstdint&gt;</code> and <a href="../BuildConfig/index.html"><code>BuildConfig.h</code></a>, and declares
+  nothing else. Its implementation, <code>EngineConfig.cpp</code>, additionally includes
+  <code>OSAL/OSMemory.h</code> — the one place the Config module reaches into
+  <a href="../../OSAL/index.html">OSAL</a>, because a per-machine figure cannot be a compile-time constant
 </p>
 
 <h2 id="coverage">Coverage</h2>
@@ -287,18 +280,11 @@
 <table>
   <tr><th>Gap</th><th>Detail</th></tr>
   <tr>
-    <td>Four constants have no consumer</td>
-    <td><code>StaticStringBufferSize</code>, <code>LogMemoryBlockSize</code>, <code>LogNumMemoryBlocks</code> and
-        <code>MaxConcurrentTasks</code> are declared and read by nothing under <code>Engine/</code> or
-        <code>Applications/</code>. Nothing in the header says what any of them is for — they are separated from the
-        rest only by position — so any purpose beyond that, including the ones the previous guide gave them, cannot
-        be confirmed from the code and is not asserted here</td>
-  </tr>
-  <tr>
-    <td><code>GetMaxSystemMemoryTarget</code> has no definition</td>
-    <td>The declaration in <code>EngineConfig.h</code> is the whole of it; <code>Engine/Config/EngineConfig.cpp</code>
-        is three lines and contains no function body. What it is <em>meant</em> to return is therefore unknown, and
-        the page for it documents the declaration and the absence, not a description of behaviour</td>
+    <td>One constant has no effect in a default build</td>
+    <td><code>DebugTimeOutMultiplier</code> is read only inside <code>#if PROFILE_ENABLED</code>, so at its default
+        <code>0</code> nothing reads it. The four constants the previous edition of this page listed as consumer-free
+        (<code>StaticStringBufferSize</code>, <code>LogMemoryBlockSize</code>, <code>LogNumMemoryBlocks</code>,
+        <code>MaxConcurrentTasks</code>) were deleted — a constant nobody reads is a wish, not a setting</td>
   </tr>
   <tr>
     <td>Where each constant is enforced</td>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  Process
+</p>
+
+<h1>Process</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSProcess.h</span>
+  <span class="tag">namespace OS</span>
+  <span class="tag">final</span>
+  a handle to an operating-system process — self or child, spawned through posix_spawn or CreateProcessW, waited on and killed
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Process</code> identifies one operating-system process: either the caller's own process, through
+  <a href="get-current-process.html"><code>GetCurrentProcess</code></a>, or a child created by
+  <a href="spawn.html"><code>Spawn</code></a>. A default-constructed object identifies nothing —
+  <a href="is-valid.html"><code>IsValid</code></a> is <code>false</code> — and nothing is deleted: the class
+  owns no destructor and no copy deletion, so a <code>Process</code> that dies without
+  <a href="kill.html"><code>Kill</code></a> or <a href="wait-for-exit.html"><code>WaitForExit</code></a>
+  leaves the child running.
+</p>
+
+<p>
+  On POSIX the identity is a process id; on Windows it is the <code>HANDLE</code>
+  <code>CreateProcessW</code> returned. The three implementation units —
+  <code>Engine/OSAL/LinuxProcess.cpp</code>, <code>Engine/OSAL/OSXProcess.cpp</code> and
+  <code>Engine/OSAL/WindowsProcess.cpp</code> — implement the full surface, and the POSIX two are the same
+  <code>posix_spawn</code> story told twice.
+</p>
+
+<div class="note">
+  <strong>The object records the path it spawned.</strong> Both <code>GetCurrentProcess</code> and
+  <code>Spawn</code> canonicalise the executable path and store it; <a href="get-path.html"><code>GetPath</code></a>
+  hands it back, which is how a self-spawned child confirms it was launched from the expected executable.
+</div>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>static constexpr uint32_t MaxPathBytes = 4096;</code> <span class="badge">public static</span></td>
+      <td><code>4096</code></td>
+      <td>The bound every platform unit puts on the executable-path buffer it fills — Linux <code>readlink</code>, macOS <code>_NSGetExecutablePath</code>, Windows <code>GetModuleFileNameW</code>.</td></tr>
+  <tr><td><code>union { void* data; int pid; };</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The platform identity — the process id on POSIX, the process <code>HANDLE</code> on Windows; both names are the same bytes.</td></tr>
+  <tr><td><code>hbe::StaticString path;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The canonical executable path recorded by <code>GetCurrentProcess</code> or <code>Spawn</code>.</td></tr>
+  <tr><td><code>bool owns;</code> <span class="badge">private</span></td>
+      <td><span class="muted">false</span></td>
+      <td>True only for a child this object spawned and still owns; the destructor kills an owned child, everything else is a release of a handle or nothing.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<table class="methods">
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="get-current-process.html"><code>GetCurrentProcess</code></a> <span class="badge">static</span></td>
+      <td class="sig">static Process GetCurrentProcess()</td>
+      <td>A <code>Process</code> for the caller itself, with the canonical path of its own executable; a failed path query still returns the object, only without the path.</td></tr>
+  <tr><td><a href="constructors.html"><code>Process</code></a></td>
+      <td class="sig">Process()</td>
+      <td>An object that identifies no process and owns nothing.</td></tr>
+  <tr><td><a href="operator-assign.html"><code>operator=</code></a></td>
+      <td class="sig">Process&amp; operator=(Process&amp;&amp; rhs) noexcept</td>
+      <td>Move-only ownership transfer; the source spawns again from empty. Copying is deleted.</td></tr>
+  <tr><td><a href="destructor.html"><code>~Process</code></a></td>
+      <td class="sig">~Process()</td>
+      <td>Kills and reaps a child the object still owns; a detached or waited-out child is untouched.</td></tr>
+  <tr><td><a href="kill.html"><code>Kill</code></a></td>
+      <td class="sig">void Kill() const</td>
+      <td><code>SIGKILL</code> on POSIX, <code>TerminateProcess</code> on Windows — and it refuses to kill the calling process; it does not reap, so <code>WaitForExit</code> must follow.</td></tr>
+  <tr><td><a href="is-valid.html"><code>IsValid</code></a></td>
+      <td class="sig">[[nodiscard]] bool IsValid() const</td>
+      <td>True exactly when the object identifies a live process record — a positive pid, or a non-null handle.</td></tr>
+  <tr><td><a href="spawn.html"><code>Spawn</code></a></td>
+      <td class="sig">[[nodiscard]] bool Spawn(const ProcessSpawnDesc&amp; desc)</td>
+      <td>Resolves the path canonically first, wires the descriptor's stream handles into the child's standard streams, and answers <code>true</code> only when the child was created.</td></tr>
+  <tr><td><a href="wait-for-exit.html"><code>WaitForExit</code></a></td>
+      <td class="sig">[[nodiscard]] EProcessWaitResult WaitForExit(uint32_t timeoutMilliSecs, int&amp; exitCode) noexcept</td>
+      <td>Waits until the child exits or the deadline passes; on <code>Exited</code> the child is reaped and the object invalidates itself.</td></tr>
+  <tr><td><a href="get-path.html"><code>GetPath</code></a></td>
+      <td class="sig">[[nodiscard]] const char* GetPath() const</td>
+      <td>The canonical executable path the object recorded, or an empty string when it has none.</td></tr>
+  <tr><td><a href="get-id.html"><code>GetId</code></a></td>
+      <td class="sig">[[nodiscard]] uint32_t GetId() const noexcept</td>
+      <td>The platform process identifier — the session key two cooperating processes agree on without a third channel.</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the class is the entire surface of its header. The pipe a caller feeds
+<a href="spawn.html"><code>Spawn</code></a> comes from <a href="../OSInputOutput/create-pipe.html"><code>OS::CreatePipe</code></a>,
+whose page carries the hand-off contract.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td><code>OSProcessTest</code></td>
+    <td>The <code>TEST_ENABLED</code> test collection declared at the bottom of the same header — test-only,
+        owning its coverage here rather than a page</td>
+  </tr>
+  <tr>
+    <td>Exit status meanings</td>
+    <td>The engine passes <code>WEXITSTATUS</code> through on POSIX and <code>GetExitCodeProcess</code> through
+        on Windows and attaches no convention of its own beyond the signal rule on
+        <a href="wait-for-exit.html"><code>WaitForExit</code></a>'s page; what a child's code <em>means</em> is
+        the child's business</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Process</a></span>
+  <span><a href="index.html#methods">All Process methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

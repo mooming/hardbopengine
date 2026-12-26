@@ -60,7 +60,7 @@
 <p class="subtitle">
   <span class="tag">namespace OS</span>
   <span class="tag">Engine/OSAL</span>
-  18 headers, 35 sources — the operating-system boundary: application, window, files, threads, memory, backtrace
+  24 headers, 50 sources — the operating-system boundary: application, window, files, threads, memory, backtrace, console
 </p>
 
 <h2 id="description">Module description</h2>
@@ -102,6 +102,15 @@
   <tr><td><a href="OSMemory/index.html">OSMemory</a></td><td>Free functions</td><td>OSMemory.h</td><td>Allocation validation, alignment, page size, virtual reservation and protection</td></tr>
   <tr><td><a href="OSThread/index.html">OSThread</a></td><td>Free functions</td><td>OSThread.h</td><td>Yield, sleep, CPU index, affinity, priority, thread CPU time</td></tr>
   <tr><td><a href="OSInputOutput/index.html">OSInputOutput</a></td><td>Free functions</td><td>OSInputOutput.h</td><td>Open, read, write, and file mapping</td></tr>
+  <tr><td><a href="Process/index.html">Process</a></td><td>Class</td><td>OSProcess.h</td><td>A handle to an operating-system process — self or child, spawned, waited on and killed</td></tr>
+  <tr><td><a href="ProcessSpawnDesc/index.html">ProcessSpawnDesc</a></td><td>Struct</td><td>OSProcessSpawnDesc.h</td><td>The argument bundle <code>Process::Spawn</code> consumes — path, arguments, and the three standard-stream handles</td></tr>
+  <tr><td><a href="EProcessWaitResult/index.html">EProcessWaitResult</a></td><td>Enum class</td><td>OSProcessWaitResult.h</td><td>The three answers <code>Process::WaitForExit</code> can give — <code>Exited</code>, <code>TimedOut</code>, <code>Failed</code></td></tr>
+  <tr><td><a href="Console/index.html">Console</a></td><td>Free functions</td><td>OSConsole.h</td><td>The text-mode terminal surface — cursor, colours, screen, title, size, raw input, and the capture buffer underneath</td></tr>
+  <tr><td><a href="EConsoleColor/index.html">EConsoleColor</a></td><td>Enum class</td><td>OSConsole.h</td><td>The sixteen ANSI colours plus <code>Default</code>, for text and background</td></tr>
+  <tr><td><a href="EConsoleKey/index.html">EConsoleKey</a></td><td>Enum class</td><td>OSConsole.h</td><td>The keys <code>Console::ReadKey</code> can report</td></tr>
+  <tr><td><a href="OSConsoleBuffer/index.html">OSConsoleBuffer</a></td><td>Free functions</td><td>OSConsoleBuffer.h</td><td>The screen text buffer the drawing functions record into, and <code>CaptureScreenText</code> reads back</td></tr>
+  <tr><td><a href="TextWindow/index.html">TextWindow</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A bordered window drawn at a fixed place, with a title embedded in the top border</td></tr>
+  <tr><td><a href="Table/index.html">Table</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A columnar table with a frame, a header row and per-cell colours</td></tr>
 </table>
 
 <h2 id="variables">Module variables</h2>
@@ -182,6 +191,38 @@ own page, which lives in the folder of the entry whose header declares it.</p>
   <tr><td><a href="OSInputOutput/unmap-memory.html"><code>UnmapMemory</code></a></td><td><code>void* ptr</code>, <code>size_t size</code></td><td><code>bool</code></td><td>Release a mapping — same overstated <code>bool</code> as <code>MapSync</code></td></tr>
 </table>
 
+<h3>OSConsole (<code>OSConsole.h</code>)</h3>
+
+<p>All in <code>namespace OS::Console</code>, each page in <a href="Console/index.html"><code>Console</code></a>:</p>
+
+<table>
+  <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
+  <tr><td><a href="Console/is-interactive.html"><code>IsInteractive</code></a></td><td>none</td><td><code>bool</code></td><td>Whether standard input is a terminal — the gate before raw mode or key reading</td></tr>
+  <tr><td><a href="Console/enter-raw-mode.html"><code>EnterRawMode</code></a>, <a href="Console/exit-raw-mode.html"><code>ExitRawMode</code></a></td><td>none</td><td><code>void</code></td><td>Raw input on and off — keys arrive immediately, unechoed; the exit restores what the entry saved</td></tr>
+  <tr><td><a href="Console/hide-cursor.html"><code>HideCursor</code></a>, <a href="Console/show-cursor.html"><code>ShowCursor</code></a></td><td>none</td><td><code>void</code></td><td>The cursor pair, for drawing without a cursor racing the writes</td></tr>
+  <tr><td><a href="Console/clear-screen.html"><code>ClearScreen</code></a></td><td>none</td><td><code>void</code></td><td>Erase, home, and record the clear in the capture buffer</td></tr>
+  <tr><td><a href="Console/enter-draw-mode.html"><code>EnterDrawMode</code></a>, <a href="Console/exit-draw-mode.html"><code>ExitDrawMode</code></a></td><td>none</td><td><code>void</code></td><td>The alternate screen buffer on and off — the full-screen mode</td></tr>
+  <tr><td><a href="Console/set-cursor-position.html"><code>SetCursorPosition</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code></td><td><code>void</code></td><td>1-based coordinates</td></tr>
+  <tr><td><a href="Console/write-at.html"><code>WriteAt</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code>, <code>const char* text</code></td><td><code>void</code></td><td>The one drawing primitive — moves, writes, and records</td></tr>
+  <tr><td><a href="Console/set-title.html"><code>SetTitle</code></a></td><td><code>const char* title</code></td><td><code>void</code></td><td>The terminal window's title</td></tr>
+  <tr><td><a href="Console/set-text-color.html"><code>SetTextColor</code></a>, <a href="Console/set-background-color.html"><code>SetBackgroundColor</code></a>, <a href="Console/reset-colors.html"><code>ResetColors</code></a></td><td>an <code>EConsoleColor</code> / none</td><td><code>void</code></td><td>Foreground, background, and back to the terminal's default — each also updates the engine's record</td></tr>
+  <tr><td><a href="Console/get-text-color.html"><code>GetTextColor</code></a>, <a href="Console/get-background-color.html"><code>GetBackgroundColor</code></a></td><td>none</td><td><code>EConsoleColor</code></td><td>What the engine last set — the terminal is never asked</td></tr>
+  <tr><td><a href="Console/get-text-mode.html"><code>GetTextMode</code></a></td><td><code>uint16_t&amp; columns</code>, <code>uint16_t&amp; rows</code></td><td><code>bool</code></td><td>The terminal's real size in cells; <code>false</code> leaves the out-parameters untouched</td></tr>
+  <tr><td><a href="Console/set-text-mode.html"><code>SetTextMode</code></a></td><td><code>uint16_t columns</code>, <code>uint16_t rows</code></td><td><code>bool</code></td><td>Resize — Windows only; POSIX answers <code>false</code> and changes nothing</td></tr>
+  <tr><td><a href="Console/capture-screen-text.html"><code>CaptureScreenText</code></a>, <a href="Console/save-screen-text.html"><code>SaveScreenText</code></a></td><td><code>std::string&amp;</code> / <code>const char* path</code></td><td><code>bool</code></td><td>The capture buffer as one string, or written to a file</td></tr>
+  <tr><td><a href="Console/read-key.html"><code>ReadKey</code></a></td><td><code>char&amp; character</code>, <code>int32_t timeoutMilliSecs</code></td><td><code>EConsoleKey</code></td><td>One key within a timeout — escape sequences on POSIX, <code>_getch</code> codes on Windows</td></tr>
+</table>
+
+<h3>OSConsoleBuffer (<code>OSConsoleBuffer.h</code>)</h3>
+
+<p>All in <code>namespace OS::Console::Buffer</code>, each page in <a href="OSConsoleBuffer/index.html"><code>OSConsoleBuffer</code></a>:</p>
+
+<table>
+  <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
+  <tr><td><a href="OSConsoleBuffer/record-write-at.html"><code>RecordWriteAt</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code>, <code>const char* text</code></td><td><code>void</code></td><td>Overwrites the codepoints at a 1-based column and row, padding with spaces as needed</td></tr>
+  <tr><td><a href="OSConsoleBuffer/record-clear-screen.html"><code>RecordClearScreen</code></a></td><td>none</td><td><code>void</code></td><td>Discards every row, so the next capture starts blank</td></tr>
+</table>
+
 <h2 id="intrinsic">Intrinsic macros (<code>Engine/OSAL/Intrinsic.h</code>)</h2>
 
 <p>Compiler-facing primitives. They are macros because the operations are not callable: branch prediction hints and a breakpoint are instructions, and caller information only exists at the expansion site.</p>
@@ -215,6 +256,8 @@ cell means no unit defines the surface on that platform — a call there does no
   <tr><td><a href="OSDebug/index.html">OSDebug</a></td><td>LinuxDebug.cpp</td><td>OSXDebug.cpp</td><td>WindowsDebug.cpp</td></tr>
   <tr><td><a href="OSMemory/index.html">OSMemory</a></td><td>LinuxMemory.cpp</td><td>OSXMemory.cpp</td><td>WindowsMemory.cpp</td></tr>
   <tr><td><a href="OSThread/index.html">OSThread</a></td><td>LinuxThread.cpp</td><td>OSXThread.cpp</td><td>WindowsThread.cpp</td></tr>
+  <tr><td><a href="Console/index.html">Console</a></td><td>LinuxConsole.cpp — ANSI escape sequences</td><td>OSXConsole.cpp — the same ANSI story</td><td>WindowsConsole.cpp — the console API</td></tr>
+  <tr><td><a href="OSConsoleBuffer/index.html">OSConsoleBuffer</a> and the widgets</td><td>OSConsole.cpp, OSConsoleWidgets.cpp — platform-neutral, one definition on every platform</td><td>same</td><td>same</td></tr>
 </table>
 
 <div class="gap">
@@ -233,9 +276,9 @@ cell means no unit defines the surface on that platform — a call there does no
   <tr>
     <td>The test-only entries</td>
     <td><code>OSDebugTest</code>, <code>OSInputOutputTest</code>, <code>OSMemoryTest</code>,
-        <code>OSThreadTest</code> and <code>WindowTest</code> are <code>TEST_ENABLED</code> test collections
-        declared at the bottom of their headers; each owns a coverage row on its entry's page rather than a
-        page of its own</td>
+        <code>OSThreadTest</code>, <code>OSConsoleTest</code> and <code>WindowTest</code> are
+        <code>TEST_ENABLED</code> test collections declared at the bottom of their headers; each owns a
+        coverage row on its entry's page rather than a page of its own</td>
   </tr>
   <tr>
     <td>The per-platform headers not listed above</td>

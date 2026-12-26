@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console::IsInteractive — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Console</a> / IsInteractive
+</p>
+
+<h1><span class="fn">IsInteractive</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Console</span>
+  <span class="tag">Engine/OSAL/OSConsole.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">noexcept</span>
+  whether standard input is a terminal — the gate before any raw-mode or key-reading call
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] bool IsInteractive() noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Answers whether standard input is a terminal. <code>Engine/OSAL/LinuxConsole.cpp</code> and
+  <code>Engine/OSAL/OSXConsole.cpp</code> ask <code>isatty(STDIN_FILENO)</code>;
+  <code>Engine/OSAL/WindowsConsole.cpp</code> asks <code>_isatty(_fileno(stdin))</code>. Every raw-mode and
+  key-reading call assumes the answer is <code>true</code>: against a pipe or a redirected file,
+  <a href="enter-raw-mode.html"><code>EnterRawMode</code></a> still runs, but
+  <a href="read-key.html"><code>ReadKey</code></a> blocks on input that never has the shape it parses.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p><code>true</code> when standard input is a terminal; <code>false</code> otherwise.</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	if (!OS::Console::IsInteractive() || !OS::Console::GetTextMode(columns, rows) || rows &lt; 12 || columns &lt; 40)
+	{
+		std::fprintf(stderr, "EngineTest --console: this mode needs an interactive terminal of at least 40x12\n");
+
+		return;
+	}</code></pre>
+<p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::Run()</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Console</a></span>
+  <span><a href="index.html#methods">All Console methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

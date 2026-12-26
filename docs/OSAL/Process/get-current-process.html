@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process::GetCurrentProcess — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Process</a> / GetCurrentProcess
+</p>
+
+<h1><span class="fn">GetCurrentProcess</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Process</span>
+  <span class="tag">Engine/OSAL/OSProcess.h</span>
+  a Process for the caller itself, with the canonical path of its own executable
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>static Process GetCurrentProcess()</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  A <code>Process</code> that identifies the calling process itself, with the canonical path of its own
+  executable filled in. This is the object a caller spawns a copy of the engine from — the self-spawn in
+  <code>Engine/OSAL/OSProcess.cpp</code>'s test builds its <code>ProcessSpawnDesc</code> path from
+  <code>GetPath()</code> of this object.
+</p>
+
+<p>
+  The path is resolved per platform and then canonicalised with <code>std::filesystem::canonical</code>:
+  Linux reads the <code>/proc/self/exe</code> symlink, macOS asks <code>_NSGetExecutablePath</code> — and
+  asserts the answer fits <a href="index.html"><code>MaxPathBytes</code></a> — and Windows opens its own
+  process with <code>OpenProcess</code> and asks <code>GetModuleFileNameW</code>. Any failure along the way
+  ends the attempt: the object is still returned with a valid identity, but
+  <a href="get-path.html"><code>GetPath</code></a> answers an empty string, and the
+  <code>Engine/OSAL/OSProcess.cpp</code> test treats an empty path as "the current process path is
+  unavailable".
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  A <code>Process</code> for the caller. Its identity is always filled — the function would have to be
+  running to return — but the path is best-effort, and only
+  <a href="is-valid.html"><code>IsValid</code></a> and <a href="get-path.html"><code>GetPath</code></a> tell
+  the caller what actually succeeded.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>	const OS::Process self = OS::Process::GetCurrentProcess();
+	const char* selfPath = self.GetPath();</code></pre>
+<p class="meta">From Engine/OSAL/OSProcess.cpp, hbe::OSProcessTest::Prepare(), the "Self spawn and check exit code" test</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Process</a></span>
+  <span><a href="index.html#methods">All Process methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

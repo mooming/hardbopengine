@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextWindow — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  TextWindow
+</p>
+
+<h1>TextWindow</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSConsoleWidgets.h</span>
+  <span class="tag">namespace OS::Console</span>
+  <span class="tag">final</span>
+  a bordered window drawn at a fixed place — position, size and frame fixed at construction
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::TextWindow</code> draws a bordered rectangle on the terminal: a frame in one of the
+  styles <a href="EBorder/index.html"><code>EBorder</code></a> names, a title embedded in the top border,
+  and an interior a caller writes into with
+  <a href="write-at.html"><code>WriteAt</code></a>. Every mark it makes goes through
+  <a href="../Console/write-at.html"><code>Console::WriteAt</code></a>, so what the window draws is also
+  what the capture buffer records — the widget and the test picture are the same strokes.
+</p>
+
+<p>
+  The geometry is fixed at construction and never changes: <code>column</code> and <code>row</code> are
+  the <strong>1-based</strong> screen coordinates of the top-left cell — the corner glyph's cell — and
+  <code>width</code> and <code>height</code> are the totals, borders included. The interior a caller
+  writes into is therefore <code>width - 2</code> by <code>height - 2</code> cells, addressed 1-based
+  from just inside the top-left corner, and clipped there by
+  <a href="write-at.html"><code>WriteAt</code></a>.
+</p>
+
+<div class="note">
+  <strong>Nothing is drawn at construction.</strong> The constructor only records the geometry;
+  <a href="draw.html"><code>Draw</code></a> makes the marks, and
+  <a href="clear.html"><code>Clear</code></a> erases the interior without touching the frame.
+</div>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>std::string title;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The window title, embedded in the top border by <a href="draw.html"><code>Draw</code></a>.</td></tr>
+  <tr><td><code>uint16_t column;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The 1-based screen column of the top-left cell, as constructed.</td></tr>
+  <tr><td><code>uint16_t row;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The 1-based screen row of the top-left cell, as constructed.</td></tr>
+  <tr><td><code>uint16_t width;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The total width in cells, both border columns included.</td></tr>
+  <tr><td><code>uint16_t height;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The total height in cells, both border rows included.</td></tr>
+  <tr><td><code>EBorder border;</code> <span class="badge">private</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The frame style <a href="draw.html"><code>Draw</code></a> draws.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<table class="methods">
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="constructors.html"><code>TextWindow</code></a></td>
+      <td class="sig">TextWindow(uint16_t column, uint16_t row, uint16_t width, uint16_t height, EBorder border = EBorder::Single)</td>
+      <td>Records the geometry and the frame style; nothing is drawn and nothing is validated here</td></tr>
+  <tr><td><a href="set-title.html"><code>SetTitle</code></a></td>
+      <td class="sig">void SetTitle(const char* title)</td>
+      <td>Copies the title, <code>nullptr</code> stored as empty; takes effect at the next <code>Draw</code></td></tr>
+  <tr><td><a href="draw.html"><code>Draw</code></a></td>
+      <td class="sig">void Draw() const noexcept</td>
+      <td>Draws the frame with the title in it, and refuses a <code>None</code> border or a window smaller than 2 by 2</td></tr>
+  <tr><td><a href="clear.html"><code>Clear</code></a></td>
+      <td class="sig">void Clear() const noexcept</td>
+      <td>Fills the interior with spaces and leaves the frame standing; needs at least 3 by 3 to have an interior</td></tr>
+  <tr><td><a href="write-at.html"><code>WriteAt</code></a></td>
+      <td class="sig">void WriteAt(uint16_t column, uint16_t row, const char* text) const noexcept</td>
+      <td>1-based window-relative coordinates, UTF-8 codepoints clipped to the interior — the border stays intact</td></tr>
+  <tr><td><a href="get-column.html"><code>GetColumn</code></a></td>
+      <td class="sig">[[nodiscard]] uint16_t GetColumn() const noexcept</td>
+      <td>The top-left cell's screen column, as constructed</td></tr>
+  <tr><td><a href="get-row.html"><code>GetRow</code></a></td>
+      <td class="sig">[[nodiscard]] uint16_t GetRow() const noexcept</td>
+      <td>The top-left cell's screen row, as constructed</td></tr>
+  <tr><td><a href="get-width.html"><code>GetWidth</code></a></td>
+      <td class="sig">[[nodiscard]] uint16_t GetWidth() const noexcept</td>
+      <td>The total width, borders included</td></tr>
+  <tr><td><a href="get-height.html"><code>GetHeight</code></a></td>
+      <td class="sig">[[nodiscard]] uint16_t GetHeight() const noexcept</td>
+      <td>The total height, borders included</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the class draws entirely through the
+<a href="../Console/index.html"><code>Console</code></a> functions.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>The box-drawing glyphs behind <code>EBorder</code></td>
+    <td>Named on <a href="EBorder/index.html"><code>EBorder</code>'s page</a>, which is the page that
+        owns the frame styles</td>
+  </tr>
+  <tr>
+    <td><code>OSConsoleTest</code></td>
+    <td>The <code>TEST_ENABLED</code> test collection in <code>Engine/OSAL/OSConsole.cpp</code> — the
+        render test that exercises this class owns its coverage there rather than a page</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TextWindow</a></span>
+  <span><a href="index.html#methods">All TextWindow methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

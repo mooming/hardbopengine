@@ -5,7 +5,7 @@
 #include "Config/BuildConfig.h"
 
 #ifdef __LEFT_HANDED__
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 
 static_assert(false, "SHOULD NOT DEFINE BOTH HANDEDNESS !");
 
@@ -48,7 +48,7 @@ inline float RotationAtan2(float y, float x)
 }
 #endif //__LEFT_HANDED__
 
-#ifdef RIGHT_HANDED_COORDINATE
+#if RIGHT_HANDED_COORDINATE
 inline float RotationSin(float radian)
 {
 	return sinf(radian);

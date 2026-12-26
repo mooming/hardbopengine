@@ -33,6 +33,7 @@ template <typename T>
 
 [[nodiscard]] size_t GetAllocSize(void* ptr) noexcept;
 [[nodiscard]] size_t GetPageSize() noexcept;
+[[nodiscard]] size_t GetPhysicalMemorySize() noexcept;
 void* VirtualAlloc(size_t size);
 void VirtualFree(void* address, std::size_t n) noexcept;
 void ProtectMemory(void* address, std::size_t n) noexcept;

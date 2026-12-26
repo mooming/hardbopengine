@@ -7,6 +7,7 @@
 #include <iostream>
 #include <malloc/malloc.h>
 #include <sys/mman.h>
+#include <sys/sysctl.h>
 #include <unistd.h>
 
 #include "Core/Debug.h"
@@ -22,6 +23,19 @@ size_t OS::GetPageSize() noexcept
 	static size_t pageSize = sysconf(_SC_PAGESIZE);
 
 	return pageSize;
+}
+
+size_t OS::GetPhysicalMemorySize() noexcept
+{
+	int64_t physicalMemory = 0;
+	size_t length = sizeof(physicalMemory);
+
+	if (unlikely(sysctlbyname("hw.memsize", &physicalMemory, &length, nullptr, 0) != 0))
+	{
+		return 0;
+	}
+
+	return static_cast<size_t>(physicalMemory);
 }
 
 void* OS::VirtualAlloc(size_t size)

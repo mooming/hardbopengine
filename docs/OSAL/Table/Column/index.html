@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table::Column — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../../Config/index.html">Config</a></li>
+    <li><a href="../../../Container/index.html">Container</a></li>
+    <li><a href="../../../Core/index.html">Core</a></li>
+    <li><a href="../../../Engine/index.html">Engine</a></li>
+    <li><a href="../../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../../Log/index.html">Log</a></li>
+    <li><a href="../../../Math/index.html">Math</a></li>
+    <li><a href="../../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../../Resource/index.html">Resource</a></li>
+    <li><a href="../../../String/index.html">String</a></li>
+    <li><a href="../../../Test/index.html">Test</a></li>
+  </ul>
+
+  
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../../index.html">Module Index</a> /
+  <a href="../../index.html">OSAL</a> /
+  <a href="../index.html">Table</a> / Column
+</p>
+
+<h1>Column</h1>
+<p class="subtitle">
+  <span class="tag">struct</span>
+  <span class="tag">nested in Table</span>
+  one column definition — header text, width in cells, and the alignment its cells lean to
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::Console::Table::Column</code> is one column definition, fixed by
+  <a href="../constructors.html">the constructor</a> and never changed afterwards: the header text the
+  header row shows, the width the column occupies, and the alignment its cells lean to. The width
+  includes the space every cell is written with — the text is fitted to <code>width - 1</code> UTF-8
+  codepoints inside that one leading space — so a width of 6 holds five characters of content.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the struct is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>std::string header;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The header row's text for this column, fitted like any cell.</td></tr>
+  <tr><td><code>uint16_t width;</code> <span class="badge">public</span></td>
+      <td><span class="muted">none in the header</span></td>
+      <td>The column's width in cells, the leading space included; the text gets <code>width - 1</code>.</td></tr>
+  <tr><td><code>EAlign align = EAlign::Left;</code> <span class="badge">public</span></td>
+      <td><code>EAlign::Left</code></td>
+      <td>Which way the column's cells lean; <code>Right</code> is the numbers-at-the-edge choice.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — data only.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None. Columns are supplied to <a href="../constructors.html">the constructor</a> and consumed by
+<a href="../render.html"><code>Render</code></a>, <a href="../get-width.html"><code>GetWidth</code></a>
+and the fitting rule.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>What happens when content exceeds the width</td>
+    <td>Truncation is the fitting rule shared with alignment, owned by
+        <a href="../EAlign/index.html"><code>EAlign</code></a>'s page and applied identically to header
+        and cells</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="../index.html">&larr; Table</a></span>
+  <span><a href="../index.html#methods">All Table methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>
