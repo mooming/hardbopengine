@@ -1,5 +1,18 @@
 # Journal
 
+## 2026-12-26 07:00 - Windows CI handed over
+
+**Decision.** The owner is taking the Windows failures from their own Windows machine; CI-based
+diagnosis on that platform stops here.
+
+**State handed over.** macOS and Linux suites pass on CI. Windows builds since the C2382/C3861
+fixes; the suite process starts and then hangs with an empty session log. Evidence collected:
+freopen_s on the redirected stdout fails on the runner, the failure branch now rebinds the
+descriptors onto the session log with open and dup2 (commit d216b3f1), and a raw-handle marker
+records errno and GetLastError next to the session files. The crash before that was a
+FAST_FAIL_INVALID_ARG abort on a broken stdout after the failed redirect. Next clue on a Windows
+machine: run the suite with a console attached and read the marker file and session log.
+
 ## 2026-12-26 06:30 - no orphaned console windows
 
 **Cause.** The owner found a pile of child console processes outliving their parents and asked
