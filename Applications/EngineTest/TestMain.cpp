@@ -410,16 +410,37 @@ int main(int argc, const char* argv[]) noexcept
 
 		if (!redirected)
 		{
+			RestoreStdout(savedOutFd, savedErrFd);
+
 #if PLATFORM_WINDOWS
 			const int errnoCode = errno;
 			const DWORD lastError = ::GetLastError();
-			std::ofstream marker(sessionDir + "/redirect-failed");
-			marker << "errno=" << errnoCode << " GetLastError=" << lastError << '\n';
-#endif // PLATFORM_WINDOWS
+			const std::string reason = "errno=" + std::to_string(errnoCode)
+				+ " GetLastError=" + std::to_string(lastError) + "\n";
+			const HANDLE marker = ::CreateFileA((sessionDir + "/redirect-failed").c_str(),
+				GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+			DWORD written = 0;
 
-			RestoreStdout(savedOutFd, savedErrFd);
-#if PLATFORM_WINDOWS
-			(void) RedirectTo("NUL");
+			if (marker != INVALID_HANDLE_VALUE)
+			{
+				(void) ::WriteFile(marker, reason.c_str(), static_cast<DWORD>(reason.size()), &written, nullptr);
+				(void) ::CloseHandle(marker);
+			}
+
+			const int logFd = ::_open(logPath.c_str(),
+				_O_WRONLY | _O_CREAT | _O_TRUNC | _O_TEXT, _S_IREAD | _S_IWRITE);
+
+			if (logFd >= 0)
+			{
+				(void) ::_dup2(logFd, 1);
+				(void) ::_dup2(logFd, 2);
+				(void) ::_close(logFd);
+				redirected = true;
+			}
+			else
+			{
+				(void) RedirectTo("NUL");
+			}
 #else
 			(void) RedirectTo("/dev/tty");
 #endif // PLATFORM_WINDOWS
