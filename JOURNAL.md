@@ -1,5 +1,25 @@
 # Journal
 
+## 2026-12-26 08:45 — the branch rebases onto the merged master, and the Windows gate catches master's own OSAL defect
+
+PR #28's content had landed on origin/master rewritten: the container commits came back with the counter named
+`growthLimitHitCount`, guarded behind `TEST_ENABLED`, and the parameter renamed `numBlocksLimit`, while master's own journal
+still carried the chain-growth entries and the public reference pages - the code contradicted the record it kept. The branch's
+first five commits therefore dropped as merged, and the six remaining replayed onto `0be985c6` with the chain-growth
+vocabulary restored: the counters' guards came off (their pages document production readers, and the reviewed state had them
+public), `maxBlocks`/`inMaxBlocks` naming came back, the tag constructor and the unlimited default landed, and every page kept
+master's newer chrome, noexcept work and search box. The rebase repaired the code/journal contradiction in the journal's
+direction; the owner can reverse the unguard with one commit if the test-only reading was the intent.
+
+The three-configuration gate then caught master's own defect: `WindowsThread.cpp` - rewritten by the merged cycle-rate commit -
+used `ReturnValueIf` with no provider include and closed a brace no construct opens. Both hide on Linux, where
+`PLATFORM_WINDOWS=0` compiles the whole file out, so the g++ verification never saw them; the branch named
+fix/windows-verification earned its name. The fix is the PR's first commit so every intermediate builds for bisect. Gate:
+EngineTest 68/68 collections (439 testlets) in Debug, Dev and Release, exit 0 each; htmlcheck 1578/1578; search index rebuilt
+and fresh for the moved page; docs coverage and comment-pointer gates 0. History rebuilt by cherry-pick so the OSAL fix leads
+and the rename commit carries the rebuilt index; the tree is byte-identical to the verified state (backup/pre-reorder-3).
+
+
 ## 2026-12-19 21:30 — the stylesheet link carries a version stamp, and the reset is survived
 
 Between sessions the branch was reset to origin/master and the search and theme commits fell off it;

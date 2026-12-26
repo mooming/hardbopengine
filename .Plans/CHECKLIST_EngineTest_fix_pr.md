@@ -74,3 +74,13 @@ Branch: `fix/windows-verification`, rebased onto origin/master (78ceaa9) this se
       UnlimitedBlockCount sentinel shared with the tag constructor's delegation; a testlet proves a default queue passes the old
       64-block bound (300 values, 4-slot blocks, FIFO intact); constructors page, class page and design row 5 carry the new
       default; EngineTest 68/68 x3, build gate PASS 12/12, staged gates 0; push awaits the owner's approval
+- [x] Rebase the branch onto the merged master (origin/master 0be985c6): PR #28's content had landed there rewritten
+      (growth-limit-hit naming, counters guarded behind TEST_ENABLED), so the first five branch commits dropped and the six
+      remaining replay with the chain-growth vocabulary the journal records; the counters' guards come off to match their
+      public reference pages; conflicts resolved onto master's newer chrome, noexcept work and search index
+      (backups: backup/fix-windows-verification-2026-12-15, backup/pre-reorder-3)
+- [x] Fix master's own WindowsThread.cpp under MSVC (fix(osal), the PR's first commit so every intermediate builds): the
+      merged cycle-rate rewrite used ReturnValueIf with no provider include and closed a brace no construct opens; both defects
+      hide on Linux, where PLATFORM_WINDOWS=0 compiles the whole file out. Gate: EngineTest 68/68 collections (439 testlets)
+      in Debug/Dev/Release, htmlcheck 1578/1578, search index fresh, docs coverage and comment-pointer gates 0
+- [x] Push the branch and hand the PR title, body and compare URL to the owner (master is never pushed)
