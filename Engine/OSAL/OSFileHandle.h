@@ -21,6 +21,7 @@ public:
 
 	FileHandle(const FileHandle&) = delete;
 	FileHandle(FileHandle&& rhs) noexcept;
+	FileHandle& operator=(FileHandle&& rhs) noexcept;
 	~FileHandle();
 
 	[[nodiscard]] size_t GetFileSize() const noexcept;

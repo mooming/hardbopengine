@@ -39,6 +39,20 @@ FileHandle::FileHandle(FileHandle&& rhs) noexcept
 	rhs.Invalidate();
 }
 
+FileHandle& FileHandle::operator=(FileHandle&& rhs) noexcept
+{
+	if (this == &rhs)
+	{
+		return *this;
+	}
+
+	Close(std::move(*this));
+	data = rhs.data;
+	rhs.Invalidate();
+
+	return *this;
+}
+
 FileHandle::~FileHandle()
 {
 	ReturnIf(GetHandle(*this) < 0);
