@@ -575,6 +575,8 @@ void ConsoleApp::TailFile()
 	{
 		AppendFileLine(line);
 	}
+
+	RenderAppends(logFile.GetLineCount() - known);
 }
 
 void ConsoleApp::AppendFileLine(const std::size_t line)
