@@ -1,6 +1,6 @@
 # PLAN — VirtualFile concept ported from hsedit into the engine
 
-Status: **DRAFT v3 — awaiting owner approval**
+Status: **DRAFT v4 — awaiting owner approval**
 
 Source concept: `~/atelier/hsedit/src/system/VirtualFile.h` — chunked storage, lazy loading, LRU
 caching. The engine ports the **concept**, not the code. The engine version is **read-only with
@@ -10,9 +10,10 @@ port entirely.
 
 ## 1. Goal
 
-Open large files without loading them whole: content is split into fixed-size chunks, loaded on
-demand, kept under a memory ceiling by LRU eviction. Phase 2 adds a text layer with a lazy line
-index for the log use case, where the file is monotonic append-only.
+Open large files without loading them whole: content lives in variable-size chunks, loaded on
+demand, kept under a memory ceiling by LRU eviction. The layer is writable (the original hsedit
+design) and detects external file changes. Chunk size follows a ladder keyed to the file size,
+and the chunk table rebuilds when the ladder step changes.
 
 ## 2. Design decisions
 
@@ -20,14 +21,14 @@ index for the log use case, where the file is monotonic append-only.
 | --- | --- | --- |
 | D1 | Module | `Engine/Resource/` — the engine's file-content layer. |
 | D2 | Name | `VirtualFile` — the concept's name in hsedit; the engine's virtual-memory work lives in `OS::Memory` under different types. |
-| D3 | Read-only | No Write, no Flush, no dirty state. The cache holds only clean chunks. If a future consumer needs mutation, that is a separate plan. |
-| D3a | Not log-only | The layer is general. The log use case is served, but change detection and invalidation are core: an external writer may edit the file in place. |
-| D4 | Chunk policy | Fixed chunk size, default 4 KiB; cache ceiling default 16 MiB. A chunk's content never changes once loaded — the file is append-only, so only its valid-byte extent can grow. |
-| D5 | Partial tail chunk | The last chunk may hold fewer bytes than its size; the chunk tracks its valid-byte extent, and an append fills the rest of the cached buffer without invalidating it. |
-| D6 | Eviction | LRU over loaded chunks; a chunk evicted is simply dropped (clean), reloaded on the next touch. |
-| D6a | Change detection | `Refresh()` compares size and modification time (nanosecond resolution on all three platforms). Unchanged: no-op. Shrunk: rebuild the chunk table and drop everything. Otherwise: advance the change epoch and mark every loaded chunk suspect — not dropped. |
-| D6b | Lazy revalidation | A suspect chunk touched by a read is re-read from the file and compared. Identical: the suspect mark clears and the cache entry stays. Different: the buffer is replaced. Cost: one re-read per touched chunk per change epoch — unchanged chunks survive, changed chunks refresh. |
-| D6c | Refresh policy | `ERefreshPolicy::VerifyChunks` (default) — D6a/D6b as stated. `ERefreshPolicy::AssumeAppend` — growth only extends the table and the tail extent, no verification; for append-only producers such as the session log, where per-epoch re-comparison would be wasted work. |
+| D3 | Writable, as the original | `WriteAt(offset, data, length)` overwrites and extends; touched chunks are dirty; `Flush()` writes dirty chunks back (the original's `Sync`). Read-mostly consumers simply never call Write. |
+| D3a | Not log-only | The layer is general. The log use case is one consumer; external change detection is core because another process may edit the file. |
+| D4 | Variable-size chunks | A chunk starts at the configured chunk size. Growth: the last chunk extends while it stays at or under 2x the current chunk size, past that new chunks are created. Split: a chunk over 2x is cut in half and the table's start/end offsets update. No merge: a chunk that ends small stays small (the original has no merge). |
+| D5 | Chunk-size ladder | The chunk size grows with the file size: 4K, 8K, 16K, 32K, 64K, 128K, 256K, 512K, 1M, 2M, 4M. Proposed rule: the smallest ladder value at or above `fileSize / 1024`, clamped to [4K, 4M] — the table then holds at most about a thousand chunks. When the computed step differs from the current one, the chunk table rebuilds at the new step and the cache drops. |
+| D6 | LRU | Loaded chunks evict least-recently-used under the cache ceiling; `ChunkInfo` carries the previous/next links the original used. |
+| D6a | External-change detection | `Refresh()` compares size and modification time (nanosecond resolution on all three platforms). Unchanged: no-op. Otherwise: recompute the ladder step; if the step changed, the size shrank, or the policy is VerifyChunks, rebuild the table and drop the cache; if the policy is AssumeAppend and the step is unchanged, extend the tail only. |
+| D6b | Refresh policy | `ERefreshPolicy::VerifyChunks` (default) — any detected change rebuilds; safe for arbitrary external edits. `ERefreshPolicy::AssumeAppend` — growth within the same ladder step extends without a rebuild; for append-only producers such as the session log, where a rebuild per append would be wasted work. |
+| D6c | Rebuild over revalidation | The original's philosophy: a rebuild is the answer to change, not per-chunk suspicion. No epoch or suspect machinery — simpler and correct; the cache re-warms through the LRU. |
 | D7 | Types | Engine types throughout: `hbe::String` for paths, `hbe::HVector`/`hbe::Deque` for tables, `OS::FileHandle` + `OS::Read` for I/O, the engine allocators for chunk storage. |
 | D8 | Concurrency | Not thread-safe in phase 1 (matches hsedit); a thread-safe wrapper is a later decision. |
 | D9 | Error model | OSAL convention: `false`/failure enum + logger warning, no exceptions. |
@@ -35,15 +36,17 @@ index for the log use case, where the file is monotonic append-only.
 
 ## 3. API surface (proposal)
 
-### Phase 1 — VirtualFile (read-only chunked reader)
+### Phase 1 — VirtualFile (chunked, writable, ladder-aware)
 
 | Entry | Contract |
 | --- | --- |
-| `VirtualFile` | Move-only; opens a file with a chunk and cache configuration; the destructor closes the handle; no flush (read-only). |
-| `bool VirtualFile::Open(const String& path, std::size_t chunkBytes, std::size_t cacheBytes)` | Opens; builds the chunk table from the file size; empty table for an empty file. |
+| `VirtualFile` | Move-only; opens/creates a file with a chunk size and cache ceiling; the destructor flushes dirty chunks (the original's `Sync`). |
+| `bool VirtualFile::Open(const String& path, std::size_t chunkBytes, std::size_t cacheBytes)` | Opens or creates; builds the chunk table at the ladder step for the file size. |
 | `std::size_t VirtualFile::Read(std::size_t offset, void* outBuffer, std::size_t bytes)` | Reads across chunk boundaries; loads missing chunks on demand; answers bytes actually read (short at EOF). |
-| `std::size_t VirtualFile::Refresh(ERefreshPolicy policy)` | Re-reads size and modification time. Unchanged: no-op. Shrunk: table rebuild, cache drop. Grown or edited: per policy — VerifyChunks marks loaded chunks suspect (lazy revalidation on touch, D6b); AssumeAppend extends without verification. Answers the new size. |
-| `std::size_t VirtualFile::GetSize() const` | The size as last seen by Open/Refresh. |
+| `std::size_t VirtualFile::Write(std::size_t offset, const void* data, std::size_t bytes)` | Overwrites and extends; extends the last chunk while it stays at or under 2x, creates chunks past that; splits any chunk over 2x and updates the table's offsets; marks touched chunks dirty; evicts under the ceiling. |
+| `bool VirtualFile::Flush()` | Writes every dirty chunk back to the file. |
+| `std::size_t VirtualFile::Refresh(ERefreshPolicy policy)` | Detects external changes (size + modification time); extends or rebuilds per D6a; answers the new size. |
+| `std::size_t VirtualFile::GetSize() const` | The logical file size. |
 | `std::size_t VirtualFile::GetLoadedBytes() const` | The current cache footprint — the test hook for eviction. |
 
 ### Phase 2 — VirtualTextFile (lazy line index over an append-only file)
@@ -65,7 +68,7 @@ both as it already resets the tail.
 
 ## 4. Work items
 
-1. Phase 1: `Engine/Resource/VirtualFile.h/.cpp`; `VirtualFileTest` — chunk-boundary reads, lazy load (one chunk on first touch), LRU eviction under the ceiling, partial tail chunk extent growth after Refresh, short read at EOF, in-place edit detected through the suspect/revalidate path (unchanged chunk survives, edited chunk refreshes), shrink rebuild.
+1. Phase 1: `Engine/Resource/VirtualFile.h/.cpp`; `VirtualFileTest` — chunk-boundary reads, lazy load, LRU eviction under the ceiling, Write extending and splitting at 2x with table offsets updated, Flush writing dirty chunks, the ladder step changing with file size and rebuilding the table, Refresh detecting an external edit and rebuilding, AssumeAppend extending without a rebuild, short read at EOF.
 2. Phase 2: `Engine/Resource/VirtualTextFile.h/.cpp`; `VirtualTextFileTest` — lazy line discovery, append growing the index, pending tail line resolution, line reads across chunk boundaries.
 3. Phase 3: console scrollback through `VirtualTextFile`; the tail loop unchanged.
 4. Docs: class pages + per-method pages under `docs/Resource/`, module index rows.
