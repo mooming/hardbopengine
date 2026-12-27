@@ -1,5 +1,23 @@
 # Journal
 
+## 2026-12-26 09:30 - the multi-process runner, the console module, British colours
+
+**Runner.** EngineTest now spawns one child per testlet, N = hardware threads at a time, with a
+sole barrier (a sole testlet drains the machine and runs alone), a 16 s per-testlet deadline with
+kill and reap, and tagged drains into the session log. RunnerFaultTest crashes and hangs by
+design and passes when the runner observes exactly that - the suite proves its own fault paths
+on every run. Testlets that shared collection state (AABB held a static bbox across testlets)
+became self-contained; TaskSystem, CPUBudget, RingBufferPerf and ThreadSafeMultiPool run sole
+by default. Full suite: 71 collections, 449 testlets, green, exit 0, no leftover children.
+
+**Console.** ConsoleApp moved to Engine/Console as its own module library. EConsoleColour and
+EConsoleKey live in their own headers, the console identifiers take British spelling, and the
+Vulkan API names keep the American spelling the spec uses. ShowPalette lost the raw shade
+glyphs for named colour blocks.
+
+**OSAL.** FileHandle gained move assignment - closing the current handle before stealing the
+source - which the runner's spawn path needed.
+
 ## 2026-12-26 07:00 - Windows CI handed over
 
 **Decision.** The owner is taking the Windows failures from their own Windows machine; CI-based
