@@ -21,6 +21,7 @@
   <ul>
     <li><a href="../Config/index.html">Config</a></li>
     <li><a href="../Container/index.html">Container</a></li>
+    <li><a href="../Console/index.html">Console</a></li>
     <li><a href="../Core/index.html">Core</a></li>
     <li><a href="../Engine/index.html">Engine</a></li>
     <li><a href="../HSTL/index.html">HSTL</a></li>
@@ -40,20 +41,13 @@
     <li><a href="#classes">Module classes</a></li>
     <li><a href="#variables">Module variables</a></li>
     <li><a href="#functions">Module functions</a></li>
+    <li><a href="#usage">Usage in the engine</a></li>
     <li><a href="#coverage">Coverage</a></li>
-  </ul>
-
-  <h3>Classes</h3>
-  <ul>
-    <li><a href="Resource/index.html">Resource</a></li>
-    <li><a href="Buffer/index.html">Buffer</a></li>
-    <li><a href="ResourceManager/index.html">ResourceManager</a></li>
-    <li><a href="BufferTypes/index.html">BufferTypes</a></li>
   </ul>
 
   <h3>Design documents</h3>
   <ul>
-    <li><a href="../AllocatorGuide.md">Allocator guide</a></li>
+    <li><a href="../BuildSystem.md">Build system</a></li>
   </ul>
 </nav>
 
@@ -64,228 +58,66 @@
 <h1>Resource</h1>
 <p class="subtitle">
   <span class="tag">namespace hbe</span>
-  <span class="tag">Engine/Resource</span>
-  <span class="tag">7 headers, 6 sources</span>
-  binary buffers and the manager that is meant to load and keep them
 </p>
 
 <h2 id="description">Module description</h2>
 
 <p>
-  Two ideas and one skeleton. A <a href="Buffer/index.html"><code>Buffer</code></a> is a byte count, an address and the
-  callback that releases them, so ownership of a blob does not depend on who allocated it: memory from a
-  <a href="../Memory/index.html#memorymanager">MemoryManager</a> array, a file view mapped by the OS layer, and no memory at
-  all are all held by the same type, and each one knows how to let go. That idea is complete and in use — the pool
-  configuration cache is written and read through buffers by <code>MemoryManager</code>.
+  The Resource module owns the engine's file-content layer. <code>Buffer</code> and the stream
+  classes move binary content through memory; the resource manager tracks named resources; the
+  virtual files read and write files of any size through chunked, LRU-cached storage without
+  loading them whole.
 </p>
 
 <p>
-  A <a href="ResourceManager/index.html"><code>ResourceManager</code></a> is the second idea: buffers keyed to paths, loaded
-  synchronously or asynchronously, kept in one table with a reference count so a path is loaded once. The class is declared
-  with exactly that machinery and almost none of it is implemented —
-  <a href="ResourceManager/request-load.html"><code>RequestLoad</code></a> and
-  <a href="ResourceManager/load.html"><code>Load</code></a> have no definition at all,
-  <a href="ResourceManager/post-update.html"><code>PostUpdate</code></a> has an empty body and no caller, and the reference
-  count is never read. A <a href="Resource/index.html"><code>Resource</code></a> is the handle a caller would hold back, and it
-  is empty: no path, no id, no accessor, so nothing can be asked of it.
-</p>
-
-<p>
-  The third piece is <a href="BufferTypes/index.html"><code>BufferTypes</code></a>, the namespace holding the size type and the
-  three callback shapes a buffer is built from, so a generator and a releaser written anywhere are the same type everywhere.
+  <code><a href="VirtualFile/index.html">VirtualFile</a></code> tiles a file into variable-size
+  chunks sized by a ladder keyed to the file size, loads them on demand, evicts them
+  least-recently-used under a ceiling, and writes dirty chunks back on flush.
+  <code><a href="VirtualTextFile/index.html">VirtualTextFile</a></code> adds a lazy line index:
+  line offsets are discovered on demand and only the tail of a growing file is scanned, which is
+  what the console's log pane tails and scrolls through. Both detect external changes through
+  <code><a href="ERefreshPolicy/index.html">ERefreshPolicy</a></code>-driven refreshes.
 </p>
 
 <h2 id="classes">Module classes</h2>
 
 <table>
-  <tr><th>Name</th><th>Kind</th><th>Header</th><th>Role</th></tr>
-  <tr>
-    <td><a href="Resource/index.html">Resource</a><span class="badge">2 method pages</span></td>
-    <td>Class, handle</td>
-    <td>Resource.h</td>
-    <td>The caller's token for a loaded resource — a complete empty type with a constructor and a destructor, and no way to
-        read anything from it</td>
-  </tr>
-  <tr>
-    <td><a href="Buffer/index.html">Buffer</a><span class="badge">8 method pages</span></td>
-    <td>Class, move-constructible only</td>
-    <td>Buffer.h</td>
-    <td>Bytes plus a releaser; the module's working, used API</td>
-  </tr>
-  <tr>
-    <td><a href="ResourceManager/index.html">ResourceManager</a><span class="badge">6 method pages</span></td>
-    <td>Class</td>
-    <td>ResourceManager.h</td>
-    <td>Path-keyed loads, reference counting, asynchronous advance — declared; construction and destruction are the parts
-        that exist</td>
-  </tr>
-  <tr>
-    <td><a href="BufferInputStream/index.html">BufferInputStream</a><span class="badge">9 method pages</span></td>
-    <td>Class, copyable</td>
-    <td>BufferInputStream.h</td>
-    <td>Reads the image the output stream writes: alignment-rounded primitives, length-prefixed strings and arrays,
-        refusals counted rather than reported</td>
-  </tr>
-  <tr>
-    <td><a href="BufferOutputStream/index.html">BufferOutputStream</a><span class="badge">10 method pages</span></td>
-    <td>Class, not copyable, not movable</td>
-    <td>BufferOutputStream.h</td>
-    <td>The only write path into a borrowed buffer; thread-pinned at construction, and able to measure an image
-        against a buffer that holds no bytes</td>
-  </tr>
-  <tr>
-    <td><a href="BufferUtil/index.html">BufferUtil</a><span class="badge">6 functions, 1 page</span></td>
-    <td>Namespace of free functions</td>
-    <td>BufferUtil.h</td>
-    <td>The six producers of <a href="Buffer/index.html"><code>Buffer</code></a> objects, and the only place the OS
-        file-mapping and release contract lives</td>
-  </tr>
-  <tr>
-    <td><a href="BufferTypes/index.html">BufferTypes</a><span class="badge">no methods</span></td>
-    <td>Namespace of aliases</td>
-    <td>BufferTypes.h</td>
-    <td>The callback and size types a <a href="Buffer/index.html"><code>Buffer</code></a> is built from, including
-        <code>TResizeBuffer</code>, which nothing uses</td>
-  </tr>
+  <tr><th>Class</th><th>What it is</th></tr>
+  <tr><td><a href="VirtualFile/index.html">VirtualFile</a></td>
+      <td>A chunked, cached, writable file view; the ladder keeps the table flat at any file size.</td></tr>
+  <tr><td><a href="VirtualTextFile/index.html">VirtualTextFile</a></td>
+      <td>A lazy line index over a virtual file; append-aware with a pending tail.</td></tr>
+  <tr><td><a href="ERefreshPolicy/index.html">ERefreshPolicy</a></td>
+      <td>How a refresh answers a detected change: rebuild, or extend the tail only.</td></tr>
+  <tr><td>Buffer</td><td>Named binary content with a release hook.</td></tr>
+  <tr><td>BufferInputStream</td><td>A forward reader over a buffer.</td></tr>
+  <tr><td>BufferOutputStream</td><td>An appending writer that builds a buffer.</td></tr>
+  <tr><td>ResourceManager</td><td>The registry that owns named buffers.</td></tr>
 </table>
 
 <h2 id="variables">Module variables</h2>
 
-<p>
-  None. No <code>Resource</code> header declares an object at namespace scope; the only statics in the module are function-local
-  ones — the cached class name inside
-  <a href="Buffer/get-class-name.html"><code>Buffer::GetClassName</code></a> and a logger inside
-  <code>BufferUtil::GenerateFileBuffer</code>.
-</p>
+<p>The module exposes no namespace-level variables.</p>
 
 <h2 id="functions">Module functions</h2>
 
-<p>
-  Not reached through an object, and not none either: the nested namespace
-  <code>hbe::BufferUtil</code> in <code>Engine/Resource/BufferUtil.h</code> declares six free functions, all of them returning a
-  <a href="Buffer/index.html"><code>Buffer</code></a> by value, and all of them live code — <code>MemoryManager</code> calls three
-  of them when it loads and saves the pool configuration cache.
-</p>
+<p>The module exposes no namespace-level functions; everything lives on the classes.</p>
 
-<table>
-  <tr><th>Name</th><th>Header</th><th>What it produces</th></tr>
-  <tr>
-    <td><code>GenerateDummyBuffer</code></td>
-    <td>BufferUtil.h</td>
-    <td>A byte count and a null pointer — a buffer for measuring an output before allocating one. Its default size argument is
-        <code>std::numeric_limits&lt;size_t&gt;::max()</code></td>
-  </tr>
-  <tr>
-    <td><code>GenerateFileBuffer</code></td>
-    <td>BufferUtil.h</td>
-    <td>A file mapped into memory with the open mode and protection asked for; the only call to
-        <a href="Buffer/set-releaser.html"><code>SetReleaser</code></a> in the engine</td>
-  </tr>
-  <tr>
-    <td><code>GetFileBuffer</code></td>
-    <td>BufferUtil.h</td>
-    <td>The same mapping, read/write</td>
-  </tr>
-  <tr>
-    <td><code>GetReadOnlyFileBuffer</code></td>
-    <td>BufferUtil.h</td>
-    <td>The same mapping with read-only <em>protection</em>. The open mode it passes on is read/write, so the name describes the
-        view, not the handle</td>
-  </tr>
-  <tr>
-    <td><code>GetWriteOnlyFileBuffer</code></td>
-    <td>BufferUtil.h</td>
-    <td>The same mapping, writable only, created or truncated to a requested size</td>
-  </tr>
-  <tr>
-    <td><code>GetMemoryBuffer</code></td>
-    <td>BufferUtil.h</td>
-    <td>A <code>T[]</code> array from <a href="../Memory/index.html#memorymanager"><code>MemoryManager</code></a>, filled with a
-        default value — the one template of the six, and the pair of closures quoted on
-        <a href="Buffer/constructors.html">the buffer constructors</a></td>
-  </tr>
-</table>
+<h2 id="usage">Usage in the engine</h2>
 
 <p>
-  Each is documented in its own section of <a href="BufferUtil/index.html"><code>BufferUtil</code></a>, including the
-  pairing that makes a size probe possible before a file is created.
+  The test runner's session log is a <code>VirtualTextFile</code> under the console: the log pane
+  tails it live, loads the backlog for an adopted session, and fetches history when the user
+  scrolls past the buffered range. The OSAL provides the positional reads and writes and the
+  modification-time query both classes sit on.
 </p>
 
 <h2 id="coverage">Coverage</h2>
 
-<table>
-  <tr><th>Gap</th><th>Detail</th></tr>
-  <tr>
-    <td><a href="Resource/index.html"><code>Resource</code></a> has no accessor</td>
-    <td>No path, no id, no buffer, no loaded flag — stated plainly on its own class page. Whether the handle should expose the
-        path, the id or the bytes is a design decision, not a documentation omission</td>
-  </tr>
-  <tr>
-    <td>Fixed this cycle: the reader&#39;s bounds guard now tests the end of a read</td>
-    <td><a href="BufferInputStream/is-valid-index.html"><code>IsValidIndex(index)</code></a> compared
-        <code>cursor</code> against the buffer size and ignored its argument; it now compares <code>index</code>,
-        which is what the three call sites in <a href="BufferInputStream/get.html"><code>Get</code></a> pass. The
-        output stream still owns a helper comparing <code>cursor</code>, but nothing calls it — its real guard is
-        the <code>newIndex &gt; size</code> test inside
-        <a href="BufferOutputStream/put.html"><code>Put</code></a></td>
-  </tr>
-  <tr>
-    <td><code>operator&gt;&gt;(const HString&amp;)</code> reads nothing</td>
-    <td>Defined as <code>return *this;</code>, with a <code>const</code> parameter it could not fill. An image
-        deserialised through it leaves the string untouched and desynchronises the rest of the chain:
-        <a href="BufferInputStream/operator-right-shift.html"><code>operator&gt;&gt;</code></a></td>
-  </tr>
-  <tr>
-    <td>Read-only names the mapping, not the descriptor</td>
-    <td><a href="BufferUtil/index.html#get-read-only-file-buffer"><code>GetReadOnlyFileBuffer</code></a> opens the file
-        read-write and restricts only the protection, so the guarantee is a protection fault rather than an OS-level
-        denial. Nothing in the engine writes through a read-only mapping, so the difference is untested</td>
-  </tr>
-  <tr>
-    <td>Asynchronous loading, caching and retirement</td>
-    <td>Not merely private mechanics: the two loaders
-        (<a href="ResourceManager/request-load.html"><code>RequestLoad</code></a>,
-        <a href="ResourceManager/load.html"><code>Load</code></a>) are declared with no definition anywhere, so a call does not link;
-        <a href="ResourceManager/post-update.html"><code>PostUpdate</code></a> has an empty body and is never called; and
-        <code>ResourceItem::referenceCount</code> is initialised and never read, so nothing shares a buffer or retires an item. There
-        is no behaviour here to document, only a declared shape — which is why the previous version of this page's claims about
-        queueing, blocking and reference counting are gone</td>
-  </tr>
-  <tr>
-    <td>Engine integration is not wired</td>
-    <td><a href="../Engine/index.html#engine"><code>Engine</code></a> owns a manager and exposes <code>GetResourceManager()</code>, but
-        <a href="../Engine/index.html#einitlevel"><code>EInitLevel</code></a> has no resource level, <code>SetResourceManagerReady()</code>
-        is never called, and nothing pumps the manager. See
-        <a href="ResourceManager/constructors.html">the manager constructors</a></td>
-  </tr>
-  <tr>
-    <td>Declarations with no users</td>
-    <td><code>BufferTypes::TResizeBuffer</code> and <code>BufferTypes::TIndex</code> are used by no code, and the nested
-        <code>ResourceManager::LoadingRequest</code> is never instantiated — the pending list stores
-        <code>ResourceItem*</code> instead. Recorded on <a href="BufferTypes/index.html">BufferTypes</a> and
-        <a href="ResourceManager/index.html">ResourceManager</a></td>
-  </tr>
-  <tr>
-    <td>Test-only code</td>
-    <td><code>TEST_ENABLED</code> declares <code>BufferTest</code>, <code>BufferInputStreamTest</code> and
-        <code>BufferOutputStreamTest</code> in the module's headers, all three registered with the runner documented in
-        <a href="../Test/index.html#unittestcollection">Test</a>. Their cases are quoted as call sites where a real call site was
-        needed — notably <a href="Buffer/destructor.html">the buffer destructor</a></td>
-  </tr>
-  <tr>
-    <td>Contracts that belong to another module</td>
-    <td>What <code>GetFileBuffer</code> maps and how it fails is OS behaviour
-        (<a href="../OSAL/index.html#file">OSAL: file</a>); which pool <code>GetMemoryBuffer</code> draws from and how long it holds it
-        is <a href="../Memory/index.html#memorymanager">Memory</a>; what a released-but-still-open mapping means for a file is
-        platform-specific. None of it is restated here</td>
-  </tr>
-</table>
-
-<footer class="prevnext">
-  <span><a href="../Renderer/index.html">← Renderer</a></span>
-  <span><a href="../index.html">Module Index</a></span>
-  <span><a href="../String/index.html">String →</a></span>
-</footer>
+<p>
+  This page links every class page of the module. The buffer and stream classes keep their pages
+  under this module as well; this page's class table is the complete list.
+</p>
 
 </main>
 </body>

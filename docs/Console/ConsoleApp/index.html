@@ -116,9 +116,12 @@ Running, Finished) tracks the watched session.</p>
   <tr><td><a href="run.html"><code>Run</code></a></td><td>The whole application loop: liveness, tailing, keys, resize — until quit.</td></tr>
   <tr><td><a href="draw-layout.html"><code>DrawLayout</code></a></td><td>Draws the frame: log window, separator, command window, tab bar, full repaint.</td></tr>
   <tr><td><a href="classify-child-line.html"><code>ClassifyChildLine</code></a></td><td>Maps a streamed line to its severity tab.</td></tr>
+  <tr><td><a href="clean-child-line.html"><code>CleanChildLine</code></a></td><td>Strips escapes and trailing fill from a raw line.</td></tr>
+  <tr><td><a href="store-line.html"><code>StoreLine</code></a></td><td>The one door every line passes; eviction lives here.</td></tr>
+  <tr><td><a href="append-file-line.html"><code>AppendFileLine</code></a></td><td>Stores one line read from the session log.</td></tr>
+  <tr><td><a href="fetch-history.html"><code>FetchHistory</code></a></td><td>Pulls older lines from the log when scrolling past the buffer.</td></tr>
   <tr><td><a href="append-line.html"><code>AppendLine</code></a></td><td>Buffers a line and renders the append immediately.</td></tr>
   <tr><td><a href="append-line-quiet.html"><code>AppendLineQuiet</code></a></td><td>Buffers a line without rendering; the next render picks it up.</td></tr>
-  <tr><td><a href="append-child-line.html"><code>AppendChildLine</code></a></td><td>Strips escape sequences and trailing fill, then buffers a child line.</td></tr>
   <tr><td><a href="tail-file.html"><code>TailFile</code></a></td><td>Reads newly arrived log bytes, splits lines, adapts the chunk size to the tick budget.</td></tr>
   <tr><td><a href="handle-key.html"><code>HandleKey</code></a></td><td>Dispatches one decoded key: input, history, tabs, scrolling, quit.</td></tr>
   <tr><td><a href="execute-command.html"><code>ExecuteCommand</code></a></td><td>Runs the submitted command line (run, list, tab, clear, help, quit).</td></tr>
@@ -126,6 +129,7 @@ Running, Finished) tracks the watched session.</p>
   <tr><td><a href="render-log-full.html"><code>RenderLogFull</code></a></td><td>Repaints the whole log pane from the current view.</td></tr>
   <tr><td><a href="render-tab-bar.html"><code>RenderTabBar</code></a></td><td>Repaints the five tabs and the session status.</td></tr>
   <tr><td><a href="render-input.html"><code>RenderInput</code></a></td><td>Repaints the command line and places the cursor after the text.</td></tr>
+  <tr><td><a href="render-scroll-bar.html"><code>RenderScrollBar</code></a></td><td>Draws the log pane's proportional scroll indicator.</td></tr>
   <tr><td><a href="apply-scroll.html"><code>ApplyScroll</code></a></td><td>Moves the viewport a page up or down and releases follow-the-tail.</td></tr>
   <tr><td><a href="view-count.html"><code>ViewCount</code></a></td><td>Answers how many lines the active tab shows.</td></tr>
   <tr><td><a href="view-line.html"><code>ViewLine</code></a></td><td>Answers the line the active tab shows at a view index.</td></tr>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VirtualFile — Resource module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a class="current" href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Resource</a> /
+  VirtualFile
+</p>
+
+<h1>VirtualFile</h1>
+<p class="subtitle">
+  <span class="tag">Engine/Resource/VirtualFile.h</span>
+  A chunked, LRU-cached file view with a ladder-sized table
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A chunked, cached view of a file. <code>VirtualFile</code> tiles a file into variable-size
+  chunks, loads them on demand, and evicts least-recently-used chunks under a memory ceiling, so a
+  file of any size opens and reads without ever being loaded whole. It is writable: overwrites and
+  appends touch in-memory chunks and reach the disk on an explicit flush. The chunk size follows a
+  ladder keyed to the file size (4K through 4M), which keeps the chunk table flat at about a
+  thousand entries whether the file is four kilobytes or four gigabytes.
+</p>
+
+<p>
+  Another process may hold the file too. <a href="refresh.html"><code>Refresh</code></a> compares
+  size and modification time and answers what changed: <code>VerifyChunks</code> rebuilds the table
+  on any change (safe for arbitrary edits), <code>AssumeAppend</code> extends the tail only (the
+  right policy for append-only producers such as a session log). The class is not thread-safe.
+  All buffers are engine containers and every allocation runs through the engine's memory manager.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not templated.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Name</th><th>Value</th><th>What it decides</th></tr>
+  <tr><td><code>MinChunkBytes</code></td><td class="sig">4096</td>
+      <td>The ladder's floor and the smallest chunk size <a href="open.html"><code>Open</code></a> accepts.</td></tr>
+  <tr><td><code>MaxChunkBytes</code></td><td class="sig">4 MiB</td>
+      <td>The ladder's cap; chunks never grow past twice their step before a split.</td></tr>
+  <tr><td><code>DefaultCacheBytes</code></td><td class="sig">16 MiB</td>
+      <td>The eviction ceiling <a href="open.html"><code>Open</code></a> uses when none is given.</td></tr>
+  <tr><td><code>LadderDivisor</code></td><td class="sig">1024</td>
+      <td>The ladder rule: the step is the smallest ladder value at or above fileSize divided by this.</td></tr>
+  <tr><td><code>InvalidChunkIndex</code></td><td class="sig">-1</td>
+      <td>The empty LRU link.</td></tr>
+</table>
+
+<p>The nested types: <code>ChunkIndex</code> and <code>OffsetType</code> name positions in the
+table and the file; <code>ChunkInfo</code> is one table entry — offset, size, loaded and dirty
+flags, and the two LRU links.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Name</th><th>What it does</th></tr>
+  <tr><td><a href="constructors.html"><code>constructors</code></a></td><td>Build an idle file; move-only.</td></tr>
+  <tr><td><a href="open.html"><code>Open</code></a></td><td>Opens or creates the file and builds the chunk table at the ladder step.</td></tr>
+  <tr><td><a href="close.html"><code>Close</code></a></td><td>Flushes, closes and drops everything.</td></tr>
+  <tr><td><a href="is-open.html"><code>IsOpen</code></a></td><td>Answers whether a handle is held.</td></tr>
+  <tr><td><a href="get-size.html"><code>GetSize</code></a></td><td>Answers the logical file size.</td></tr>
+  <tr><td><a href="get-loaded-bytes.html"><code>GetLoadedBytes</code></a></td><td>Answers the cache footprint.</td></tr>
+  <tr><td><a href="get-chunk-size.html"><code>GetChunkSize</code></a></td><td>Answers the current ladder step.</td></tr>
+  <tr><td><a href="get-chunk-count.html"><code>GetChunkCount</code></a></td><td>Answers how many chunks tile the file.</td></tr>
+  <tr><td><a href="was-rebuilt.html"><code>WasRebuilt</code></a></td><td>Answers whether the last refresh rebuilt the table.</td></tr>
+  <tr><td><a href="read.html"><code>Read</code></a></td><td>Reads across chunk boundaries, loading on demand.</td></tr>
+  <tr><td><a href="write.html"><code>Write</code></a></td><td>Overwrites and extends; dirty chunks, splits past twice the step.</td></tr>
+  <tr><td><a href="flush.html"><code>Flush</code></a></td><td>Writes every dirty chunk back to the disk.</td></tr>
+  <tr><td><a href="refresh.html"><code>Refresh</code></a></td><td>Detects external changes; extends or rebuilds per policy.</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None in the public surface. The implementation file keeps the ladder computation and the
+power-of-two rounding in an anonymous namespace.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>This page documents every method the header declares, the class constants, the nested types and
+the <a href="../ERefreshPolicy/index.html"><code>ERefreshPolicy</code></a> values' meaning where
+they apply. The ladder rule's measurement plan lives in the plan documents under
+<code>.Plans</code>.</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; VirtualFile</a></span>
+  <span><a href="index.html#methods">All VirtualFile methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

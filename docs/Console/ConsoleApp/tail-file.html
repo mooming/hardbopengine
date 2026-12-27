@@ -58,7 +58,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::ConsoleApp</span>
   <span class="tag">Engine/Console/ConsoleApp.h</span>
-  Reads newly arrived log bytes and turns them into lines.
+  reference page
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -67,7 +67,7 @@
 
 <h2 id="description">Description</h2>
 
-<p>Reads from the open session-log handle in chunks, splits complete lines, and buffers each through <a href="append-child-line.html"><code>AppendChildLine</code></a>; a partial line stays in the pending buffer until its newline arrives. The chunk size adapts to the tick budget: a pass that overruns <code>TickTarget</code> halves it, a pass that finishes in half the target doubles it, within <code>MinChunkBytes</code> and <code>MaxChunkBytes</code>. The whole pass renders once at the end.</p>
+Brings the log pane up to date with the session log through the virtual text file. The first call for an adopted session loads the whole backlog; later calls refresh the index under <code>AssumeAppend</code> and store only newly discovered lines, so a live session streams line by line. A closed file reopens on the next tick, which also covers a session started by <code>run</code>.
 
 <h2 id="parameters">Parameters</h2>
 
@@ -75,11 +75,11 @@ None.
 
 <h2 id="return">Return value</h2>
 
-<p>Nothing; the count of appended lines is rendered internally.</p>
+Nothing.
 
 <h2 id="example">Example</h2>
 
-<pre><code>TailFile(); // drains what arrived since the last tick</code></pre>
+<pre><code>TailFile(); // once per tick while a session runs</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; ConsoleApp</a></span>
   <span><a href="index.html#methods">All ConsoleApp methods</a></span>

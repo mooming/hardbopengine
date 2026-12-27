@@ -12,6 +12,7 @@
 
 namespace hbe
 {
+/// API reference: docs/Resource/ERefreshPolicy/index.html
 enum class ERefreshPolicy : unsigned char
 {
 	VerifyChunks,

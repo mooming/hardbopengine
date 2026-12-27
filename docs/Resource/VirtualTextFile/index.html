@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VirtualTextFile — Resource module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a class="current" href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Resource</a> /
+  VirtualTextFile
+</p>
+
+<h1>VirtualTextFile</h1>
+<p class="subtitle">
+  <span class="tag">Engine/Resource/VirtualTextFile.h</span>
+  A lazy line index over a virtual file
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A lazy line index over a <a href="../VirtualFile/index.html"><code>VirtualFile</code></a>.
+  <code>VirtualTextFile</code> reads a file as lines without loading it whole: line start offsets
+  are discovered on demand and recorded, and only the growth is scanned on
+  <a href="refresh.html"><code>Refresh</code></a>. A trailing partial line stays pending until an
+  append completes it, so a live log tails line by line while the index stays exact.
+</p>
+
+<p>
+  The class is designed for monotonic append-only producers — session logs — but
+  <code>VerifyChunks</code> also answers arbitrary external edits by rebuilding the index. The
+  class is not thread-safe. Line content is read through the underlying file's chunk cache, so
+  repeated reads of recent history are served from memory.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not templated.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Name</th><th>Value</th><th>What it decides</th></tr>
+  <tr><td><code>InvalidOffset</code></td><td class="sig">-1</td>
+      <td>The answer for an out-of-range line or an absent pending tail.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Name</th><th>What it does</th></tr>
+  <tr><td><a href="constructors.html"><code>constructors</code></a></td><td>Build an idle text file; move-only.</td></tr>
+  <tr><td><a href="open.html"><code>Open</code></a></td><td>Opens the file and scans the initial index.</td></tr>
+  <tr><td><a href="close.html"><code>Close</code></a></td><td>Closes the file and empties the index.</td></tr>
+  <tr><td><a href="is-open.html"><code>IsOpen</code></a></td><td>Answers whether the file is open.</td></tr>
+  <tr><td><a href="get-size.html"><code>GetSize</code></a></td><td>Answers the file size.</td></tr>
+  <tr><td><a href="get-line-count.html"><code>GetLineCount</code></a></td><td>Answers how many complete lines are discovered.</td></tr>
+  <tr><td><a href="get-line-offset.html"><code>GetLineOffset</code></a></td><td>Answers where a line starts.</td></tr>
+  <tr><td><a href="get-pending-tail-offset.html"><code>GetPendingTailOffset</code></a></td><td>Answers where the partial tail starts, if any.</td></tr>
+  <tr><td><a href="read-line.html"><code>ReadLine</code></a></td><td>Reads one line without its newline.</td></tr>
+  <tr><td><a href="refresh.html"><code>Refresh</code></a></td><td>Detects the writer's change and grows or rebuilds the index.</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None in the public surface. The implementation file keeps the incremental scan in a private
+method; the test harness keeps its raw-file writer in an anonymous namespace.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>This page documents every method the header declares and the class constant. The pending-tail
+semantics and the rebuild behaviour are described on the
+<a href="refresh.html"><code>Refresh</code></a> page.</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; VirtualTextFile</a></span>
+  <span><a href="index.html#methods">All VirtualTextFile methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>
