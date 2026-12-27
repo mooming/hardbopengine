@@ -435,7 +435,7 @@ void ConsoleApp::StoreLine(LogLine&& line)
 	lines.PushBack(std::move(line));
 	typeIndices[static_cast<std::size_t>(lines.Back().type)].PushBack(lineNumber);
 
-	while (lines.Size() > MaxLines)
+	while (static_cast<std::size_t>(lines.Size()) > MaxLines)
 	{
 		if (lines.Front().fromFile)
 		{
@@ -1095,7 +1095,7 @@ const ConsoleApp::LogLine& ConsoleApp::ViewLine(const std::size_t index) const
 {
 	if (activeTab == 0)
 	{
-		return lines[index];
+		return lines[static_cast<Index>(index)];
 	}
 
 	return lines[typeIndices[activeTab - 1][index] - firstLineNumber];
