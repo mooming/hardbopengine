@@ -1,5 +1,32 @@
 # Journal
 
+## 2026-12-28 03:40 - chunk sunset; OS::Network complete
+
+**Sunset logic (owner's idea).** Chunks now record their last-use time. SunsetIdleChunks walks the
+LRU list from its back and unloads clean chunks that sit fully below the file's end and have not
+been touched for the given age, stopping at the first recent one. The console sunsets after five
+idle seconds on every tail tick, so a swept-past log releases its history without waiting for the
+ceiling - LRU answers pressure, the sunset answers idleness. The fix exposed a real LRU defect: the
+not-in-list guard inside UnlinkLru broke the single-element unlink and orphaned the list front; the
+membership check now lives in TouchLru, and the sunset skips not-loaded entries. Testlet TC9 covers
+both directions (idle release, recent survival).
+
+**OS::Network implemented.** The plan's surface with the Java/C# ergonomics: a move-only Socket
+(TCP and UDP over IPv4) in the OSAL handle discipline, CreateSocket as the factory, bind with a
+wildcard and ephemeral ports, listen, accept handing back a connected socket, connect by endpoint
+or by resolved host name, send/receive with an EReceiveResult that separates a peer close from
+would-block, SetBlocking, SetReceiveTimeout (Java's soTimeout), Shutdown's half-close, and
+GetLocalEndpoint for post-bind queries. BSD sockets on Linux and macOS, WinSock2 on Windows with
+WSAStartup at first use. Seven loopback testlets: TCP echo, UDP round trip, would-block, timeout,
+refused connect, resolution, endpoint formatting and move.
+
+**Verification lesson (again).** Rebuilding only the library left the EngineTest binary on the old
+LRU code - the sunset test failed three suite runs against a stale link. Build the test target,
+not just the library, before judging a failure.
+
+**State.** 74 collections / 472 testlets green; 1744 pages, 0 problems; every touched header fully
+documented. Windows real-build verification remains with the owner.
+
 ## 2026-12-28 02:10 - line scrolling; the line limit is gone
 
 **Shift+Up / Shift+Down scroll one line.** EConsoleKey gains LineUp and LineDown. The POSIX
