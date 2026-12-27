@@ -1,5 +1,15 @@
 # Journal
 
+## 2026-12-28 01:10 - the tail render regression
+
+**Owner-reported: the test log never appeared in the console.** The tail rewrite dropped the
+end-of-pass render: TailFile stored every line through StoreLine but called nothing at the end, and
+StoreLine only marks a repaint when the buffer trims. Lines accumulated invisibly until a tab
+switch or a resize forced a full repaint. The earlier PTY checks missed it because their assertions
+looked for the finish line and history-fetched content, both of which render through other paths.
+TailFile now renders the appended count, as the byte-splitter version did, and streaming is
+verified by a capture where content starts arriving long before the finish line.
+
 ## 2026-12-28 00:40 - the backlog render fix, the ladder measured, the String audit
 
 **Backlog render defect (owner-reported).** An adopted console loaded the session log's backlog and
