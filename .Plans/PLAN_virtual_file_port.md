@@ -1,52 +1,74 @@
 # PLAN — VirtualFile concept ported from hsedit into the engine
 
-Status: **DRAFT — awaiting owner approval**
+Status: **DRAFT v2 — awaiting owner approval**
 
 Source concept: `~/atelier/hsedit/src/system/VirtualFile.h` — chunked storage, lazy loading, LRU
-caching — plus the `VirtualTextBuffer` layer reviewed in that repo. The engine ports the
-**concept**, not the code: the engine version sits on the engine's own primitives.
+caching. The engine ports the **concept**, not the code. The engine version is **read-only with
+no write path**: the first consumer is log history access, where the file is append-only and the
+console never writes it. Dirty tracking, flush and write-through are therefore dropped from the
+port entirely.
 
 ## 1. Goal
 
-A file-access layer for the engine that opens large files without loading them whole: content is
-split into chunks, loaded on demand, kept under a memory ceiling by LRU eviction, and written
-back by explicit flush. The first consumer is the engine's own tooling (the console's log tailing
-and session files are a natural fit), and the layer is the base an editor-grade text view can
-stand on later.
+Open large files without loading them whole: content is split into fixed-size chunks, loaded on
+demand, kept under a memory ceiling by LRU eviction. Phase 2 adds a text layer with a lazy line
+index for the log use case, where the file is monotonic append-only.
 
 ## 2. Design decisions
 
 | # | Decision | Choice |
 | --- | --- | --- |
-| D1 | Module | `Engine/Resource/` — the engine's file-content layer (Buffer, BufferInputStream live there). |
-| D2 | Name | `VirtualFile` — the concept's name in hsedit; the engine's virtual-memory work lives in `OS::Memory` under different types, so the confusion risk is accepted and the name stays. |
-| D3 | Chunk policy | Configurable chunk size (default 4 KiB) and cache ceiling (default 16 MiB), exactly the hsedit defaults. Chunks larger than twice the configured size are split. |
-| D4 | Types | Engine types throughout: `hbe::String` for paths, `hbe::HVector`/`hbe::Deque` for tables, `OS::FileHandle` + `OS::Read`/`OS::Write` for I/O, the engine allocators for chunk storage. No std containers in the surface. |
-| D5 | Write model | Explicit: mutations mark chunks dirty; `Flush()` writes dirty chunks back. No hidden write-through. |
-| D6 | Concurrency | Not thread-safe in phase 1 (matches hsedit); a thread-safe wrapper is a later decision. |
-| D7 | Error model | OSAL convention: `false`/failure enum + logger warning, no exceptions. |
+| D1 | Module | `Engine/Resource/` — the engine's file-content layer. |
+| D2 | Name | `VirtualFile` — the concept's name in hsedit; the engine's virtual-memory work lives in `OS::Memory` under different types. |
+| D3 | Read-only | No Write, no Flush, no dirty state. The cache holds only clean chunks. If a future consumer needs mutation, that is a separate plan. |
+| D4 | Chunk policy | Fixed chunk size, default 4 KiB; cache ceiling default 16 MiB. A chunk's content never changes once loaded — the file is append-only, so only its valid-byte extent can grow. |
+| D5 | Partial tail chunk | The last chunk may hold fewer bytes than its size; the chunk tracks its valid-byte extent, and an append fills the rest of the cached buffer without invalidating it. |
+| D6 | Eviction | LRU over loaded chunks; a chunk evicted is simply dropped (clean), reloaded on the next touch. |
+| D7 | Types | Engine types throughout: `hbe::String` for paths, `hbe::HVector`/`hbe::Deque` for tables, `OS::FileHandle` + `OS::Read` for I/O, the engine allocators for chunk storage. |
+| D8 | Concurrency | Not thread-safe in phase 1 (matches hsedit); a thread-safe wrapper is a later decision. |
+| D9 | Error model | OSAL convention: `false`/failure enum + logger warning, no exceptions. |
+| D10 | Truncation | Only the console itself truncates (on `run`), and it already closes and reopens — a full reset, no invalidation machinery needed. |
 
 ## 3. API surface (proposal)
 
+### Phase 1 — VirtualFile (read-only chunked reader)
+
 | Entry | Contract |
 | --- | --- |
-| `VirtualFile` | Move-only; opens/creates a file with a chunk and cache configuration; destructor flushes nothing (explicit `Flush()`), closes the handle. |
-| `bool VirtualFile::Open(const String& path, std::size_t chunkBytes, std::size_t cacheBytes)` | Opens or creates; builds the chunk table from the file size. |
-| `std::size_t VirtualFile::Read(std::size_t offset, void* outBuffer, std::size_t bytes)` | Reads across chunk boundaries; loads missing chunks on demand; answers bytes actually read. |
-| `std::size_t VirtualFile::Write(std::size_t offset, const void* data, std::size_t bytes)` | Writes across chunks; marks touched chunks dirty; grows the file when the write passes its end. |
-| `bool VirtualFile::Flush()` | Writes every dirty chunk back to the file. |
-| `std::size_t VirtualFile::GetSize() const` | The logical file size. |
+| `VirtualFile` | Move-only; opens a file with a chunk and cache configuration; the destructor closes the handle; no flush (read-only). |
+| `bool VirtualFile::Open(const String& path, std::size_t chunkBytes, std::size_t cacheBytes)` | Opens; builds the chunk table from the file size; empty table for an empty file. |
+| `std::size_t VirtualFile::Read(std::size_t offset, void* outBuffer, std::size_t bytes)` | Reads across chunk boundaries; loads missing chunks on demand; answers bytes actually read (short at EOF). |
+| `std::size_t VirtualFile::Refresh()` | Re-reads the file size; grows the chunk table and the tail chunk's valid extent for appends; answers the new size. The caller calls it when it knows the file grew. |
+| `std::size_t VirtualFile::GetSize() const` | The size as last seen by Open/Refresh. |
 | `std::size_t VirtualFile::GetLoadedBytes() const` | The current cache footprint — the test hook for eviction. |
+
+### Phase 2 — VirtualTextFile (lazy line index over an append-only file)
+
+| Entry | Contract |
+| --- | --- |
+| `VirtualTextFile` | Wraps a `VirtualFile`; maintains a lazy line-offset index over a monotonic append-only file. |
+| `std::size_t VirtualTextFile::GetLineCount()` | Lines discovered so far; grows as Refresh discovers new newlines. |
+| `std::size_t VirtualTextFile::GetLineOffset(std::size_t line)` | The byte offset of a discovered line; scanning happens only up to the highest line ever requested. |
+| `std::size_t VirtualTextFile::ReadLine(std::size_t line, void* outBuffer, std::size_t bytes)` | One line's bytes without its newline. |
+| `std::size_t VirtualTextFile::GetPendingTailLine()` | The byte offset of the trailing partial line, or an invalid marker when the file ends with a newline; the offset resolves when an append completes the line. |
+
+### Phase 3 — console history integration
+
+The console's scrollback reads history through a `VirtualTextFile` over the session log, so the
+user can scroll to the very beginning of a large log with only a few chunks resident. The live
+tail stays on the existing adaptive `TailFile` loop. On `run` (truncate) the console resets
+both as it already resets the tail.
 
 ## 4. Work items
 
-1. `Engine/Resource/VirtualFile.h/.cpp` — the class above, comment-free and layout-clean from the start.
-2. `VirtualFileTest` collection: chunk-boundary reads and writes, the lazy-load path (read before load = one chunk), LRU eviction under the ceiling, dirty-chunk flush, split-on-oversize, a growing write past the end.
-3. Docs: the class page + one page per method under `docs/Resource/VirtualFile/`, the module index rows.
-4. Standards gates and the three-configuration build.
+1. Phase 1: `Engine/Resource/VirtualFile.h/.cpp`; `VirtualFileTest` — chunk-boundary reads, lazy load (one chunk on first touch), LRU eviction under the ceiling, partial tail chunk extent growth after Refresh, short read at EOF.
+2. Phase 2: `Engine/Resource/VirtualTextFile.h/.cpp`; `VirtualTextFileTest` — lazy line discovery, append growing the index, pending tail line resolution, line reads across chunk boundaries.
+3. Phase 3: console scrollback through `VirtualTextFile`; the tail loop unchanged.
+4. Docs: class pages + per-method pages under `docs/Resource/`, module index rows.
+5. Standards gates and the three-configuration build.
 
-## 5. Phased, explicitly out of scope for phase 1
+## 5. Out of scope
 
-- The text layer (`VirtualTextBuffer`: line indexing, column access, edit marks) — a second plan once the file layer lands.
-- Memory-mapped chunks (`OS::MapMemory` exists and is the natural upgrade; phase 1 keeps read/write I/O).
+- Write support of any kind (D3) — no mutation, no flush, no editor-grade layer.
+- Memory-mapped chunks (`OS::MapMemory` is the natural upgrade; phase 1 keeps read I/O).
 - A read-ahead policy beyond the LRU's natural behaviour.
