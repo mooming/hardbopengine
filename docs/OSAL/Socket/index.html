@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Socket — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  Socket
+</p>
+
+<h1>Socket</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSNetwork.h</span>
+  A TCP or UDP socket handle over IPv4
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A network socket handle. <code>Socket</code> carries a TCP stream or a UDP datagram pipe over
+  IPv4: create it through <a href="../OSNetwork/create-socket.html"><code>CreateSocket</code></a>,
+  bind it, and either listen-and-accept on the server side or connect on the client side. The
+  handle discipline matches every OSAL resource: move-only, closed on destruction, one owner.
+</p>
+
+<p>
+  Sockets block by default; <a href="set-blocking.html"><code>SetBlocking</code></a> turns a socket
+  into a poller and <a href="set-receive-timeout.html"><code>SetReceiveTimeout</code></a> bounds a
+  blocking wait. Failures answer <code>false</code> or zero and log a warning — no exceptions. The
+  surface follows the shape of Java's <code>Socket</code>/<code>ServerSocket</code> and C#'s
+  <code>TcpClient</code>/<code>UdpClient</code>: accept hands back a connected socket, connect
+  takes a host name, and the local endpoint is queryable after an ephemeral bind.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not templated.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<p>The class declares no constants. Its state is the native handle, the protocol it was created
+for, and whether it ever connected.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Name</th><th>What it does</th></tr>
+  <tr><td><a href="constructors.html"><code>constructors</code></a></td><td>Build an idle socket; move-only.</td></tr>
+  <tr><td><a href="is-valid.html"><code>IsValid</code></a></td><td>Answers whether a handle is held.</td></tr>
+  <tr><td><a href="close.html"><code>Close</code></a></td><td>Closes the handle.</td></tr>
+  <tr><td><a href="get-id.html"><code>GetId</code></a></td><td>Answers the opaque native handle.</td></tr>
+  <tr><td><a href="bind.html"><code>Bind</code></a></td><td>Binds a local endpoint; an empty address is the wildcard.</td></tr>
+  <tr><td><a href="listen.html"><code>Listen</code></a></td><td>Puts a TCP socket into the listening state.</td></tr>
+  <tr><td><a href="connect.html"><code>Connect</code></a></td><td>Connects, by endpoint or by resolved host.</td></tr>
+  <tr><td><a href="accept.html"><code>Accept</code></a></td><td>Takes one pending connection.</td></tr>
+  <tr><td><a href="send.html"><code>Send</code></a></td><td>Sends on a connected socket.</td></tr>
+  <tr><td><a href="send-to.html"><code>SendTo</code></a></td><td>Sends one datagram to an endpoint.</td></tr>
+  <tr><td><a href="receive.html"><code>Receive</code></a></td><td>Receives, with a result code.</td></tr>
+  <tr><td><a href="receive-from.html"><code>ReceiveFrom</code></a></td><td>Receives a datagram and its sender.</td></tr>
+  <tr><td><a href="set-blocking.html"><code>SetBlocking</code></a></td><td>Switches blocking mode.</td></tr>
+  <tr><td><a href="set-receive-timeout.html"><code>SetReceiveTimeout</code></a></td><td>Bounds a blocking receive.</td></tr>
+  <tr><td><a href="shutdown.html"><code>Shutdown</code></a></td><td>Half-closes a TCP stream.</td></tr>
+  <tr><td><a href="get-local-endpoint.html"><code>GetLocalEndpoint</code></a></td><td>Answers the local endpoint.</td></tr>
+  <tr><td><a href="is-connected.html"><code>IsConnected</code></a></td><td>Answers the connection state.</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>
+  <a href="../OSNetwork/create-socket.html"><code>CreateSocket</code></a> builds the socket, and
+  <a href="../OSNetwork/resolve-host.html"><code>ResolveHost</code></a> turns a host name into a
+  <a href="../NetworkEndpoint/index.html"><code>NetworkEndpoint</code></a>.
+</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>This page documents every method the header declares, both overloads per name, and points at the
+two free functions the socket pairs with. The enumerations it uses are documented under
+<a href="../ENetworkProtocol/index.html"><code>ENetworkProtocol</code></a>,
+<a href="../ENetworkAddressFamily/index.html"><code>ENetworkAddressFamily</code></a> and
+<a href="../EReceiveResult/index.html"><code>EReceiveResult</code></a>.</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Socket</a></span>
+  <span><a href="index.html#methods">All Socket methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

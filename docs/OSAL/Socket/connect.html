@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Socket::Connect — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Example</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Socket</a> / Connect
+</p>
+
+<h1><span class="fn">Connect</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Socket</span>
+  <span class="tag">Engine/OSAL/OSNetwork.h</span>
+  reference page
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<p class="sig">bool Connect(const NetworkEndpoint&amp; endpoint) noexcept&lt;br&gt;bool Connect(hbe::StaticString host, uint16_t port) noexcept</p>
+
+<h2 id="description">Description</h2>
+
+Connects a TCP socket, or sets a UDP socket's default peer. The endpoint form takes a parsed address; the host form resolves the name first — the loopback and dotted-quad names need no domain lookup. A refused connection answers false and the socket stays unconnected.
+
+<h2 id="parameters">Parameters</h2>
+
+<dl><dt>endpoint</dt><dd>The remote address and port.</dd><dt>host</dt><dd>A host name or dotted-quad address.</dd><dt>port</dt><dd>The remote port.</dd></dl>
+
+<h2 id="return">Return value</h2>
+
+<code>true</code> when connected; <a href="is-connected.html"><code>IsConnected</code></a> then answers true.
+
+<h2 id="example">Example</h2>
+
+<pre><code>client.Connect("127.0.0.1", port);</code></pre>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Socket</a></span>
+  <span><a href="index.html#methods">All Socket methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

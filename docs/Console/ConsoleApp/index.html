@@ -95,12 +95,12 @@
 
 <table>
   <tr><th>Name</th><th>Value</th><th>What it decides</th></tr>
-  <tr><td><code>MinChunkBytes</code></td><td class="sig">64 * 1024</td>
-      <td>The smallest read chunk the tail loop falls back to when a tick runs long.</td></tr>
-  <tr><td><code>MaxChunkBytes</code></td><td class="sig">1024 * 1024</td>
-      <td>The largest read chunk the tail loop grows to when ticks finish early.</td></tr>
+  <tr><td><code>MaxLineBytes</code></td><td class="sig">8192</td>
+      <td>How much of one log line the pane reads and shows.</td></tr>
   <tr><td><code>TickTarget</code></td><td class="sig">100 ms</td>
-      <td>The budget one tail pass may spend before the loop halves its chunk size.</td></tr>
+      <td>The key-read tick while a session runs.</td></tr>
+  <tr><td><code>SunsetAgeNanoSecs</code></td><td class="sig">5 s</td>
+      <td>How long a log chunk stays cached after the tail has moved past it.</td></tr>
 </table>
 
 <p>The nested types: <code>ELineType</code> (Info, Warn, Error, Console) classes a rendered line

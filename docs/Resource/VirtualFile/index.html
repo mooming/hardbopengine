@@ -101,7 +101,7 @@
 
 <p>The nested types: <code>ChunkIndex</code> and <code>OffsetType</code> name positions in the
 table and the file; <code>ChunkInfo</code> is one table entry — offset, size, loaded and dirty
-flags, and the two LRU links.</p>
+flags, the last-use stamp, and the two LRU links.</p>
 
 <h2 id="methods">Class methods</h2>
 
@@ -120,6 +120,7 @@ flags, and the two LRU links.</p>
   <tr><td><a href="write.html"><code>Write</code></a></td><td>Overwrites and extends; dirty chunks, splits past twice the step.</td></tr>
   <tr><td><a href="flush.html"><code>Flush</code></a></td><td>Writes every dirty chunk back to the disk.</td></tr>
   <tr><td><a href="refresh.html"><code>Refresh</code></a></td><td>Detects external changes; extends or rebuilds per policy.</td></tr>
+  <tr><td><a href="sunset-idle-chunks.html"><code>SunsetIdleChunks</code></a></td><td>Releases clean chunks behind the write range that stayed idle for the age.</td></tr>
 </table>
 
 <h2 id="non-member">Non-member helpers</h2>

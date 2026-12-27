@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EReceiveResult — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  EReceiveResult
+</p>
+
+<h1>EReceiveResult</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/OSNetwork.h</span>
+  reference page
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>OS::EReceiveResult</code> tells the caller how a <a href="../Socket/receive.html"><code>Receive</code></a> or <a href="../Socket/receive-from.html"><code>ReceiveFrom</code></a> ended.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — this is an enumeration, not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<p>None — the enumeration carries no constants of its own.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — an enumeration has no methods.</p>
+
+<table>
+  <tr><th>Value</th><th>Meaning</th></tr>
+  <tr><td><code>Completed</code></td><td>The receive delivered bytes; on UDP a zero answer is an empty datagram.</td></tr>
+  <tr><td><code>Disconnected</code></td><td>The TCP peer closed the stream; a zero answer on TCP means exactly this.</td></tr>
+  <tr><td><code>WouldBlock</code></td><td>Nothing arrived: a non-blocking socket had nothing now, or a receive timeout spent its budget.</td></tr>
+  <tr><td><code>Failed</code></td><td>The call was rejected or the OS reported an error.</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>This page documents every value and the contract each one implies.</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; EReceiveResult</a></span>
+  <span><a href="index.html#methods">All EReceiveResult methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>
