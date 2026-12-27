@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Console::ResetColors — OSAL module — HardBop Engine API reference</title>
+<title>Console::ResetColours — OSAL module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
 </head>
 <body>
@@ -50,10 +50,10 @@
 <p class="breadcrumb">
   <a href="../../index.html">Module Index</a> /
   <a href="../index.html">OSAL</a> /
-  <a href="index.html">Console</a> / ResetColors
+  <a href="index.html">Console</a> / ResetColours
 </p>
 
-<h1><span class="fn">ResetColors</span></h1>
+<h1><span class="fn">ResetColours</span></h1>
 <p class="subtitle">
   <span class="tag">member of hbe::Console</span>
   <span class="tag">Engine/OSAL/OSConsole.h</span>
@@ -64,15 +64,15 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>void ResetColors() noexcept</code></pre>
+<pre><code>void ResetColours() noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
   Returns foreground and background to the terminal's own default — the SGR reset
   <code>ESC[0m</code> on POSIX, the default attribute word on Windows — and sets the engine's record of
-  both colours back to <code>EConsoleColor::Default</code>, so the
-  <a href="get-text-color.html"><code>getters</code></a> agree with the screen again.
+  both colours back to <code>EConsoleColour::Default</code>, so the
+  <a href="get-text-colour.html"><code>getters</code></a> agree with the screen again.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -85,7 +85,7 @@
 
 <h2 id="example">Examples</h2>
 
-<pre><code>	OS::Console::ResetColors();
+<pre><code>	OS::Console::ResetColours();
 	OS::Console::ShowCursor();
 	OS::Console::ExitDrawMode();
 	OS::Console::ExitRawMode();</code></pre>

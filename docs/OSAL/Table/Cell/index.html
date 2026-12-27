@@ -70,7 +70,7 @@
   <a href="../render.html"><code>Render</code></a> fits into the column and the colour it draws it
   under. <code>Default</code> is not a colour but an instruction — render in whatever colour is current
   — which is how a table painted under one
-  <a href="../../Console/set-text-color.html"><code>SetTextColor</code></a> comes out uniformly coloured
+  <a href="../../OSConsole/set-text-colour.html"><code>SetTextColour</code></a> comes out uniformly coloured
   without any cell saying so.
 </p>
 
@@ -85,8 +85,8 @@
   <tr><td><code>std::string text;</code> <span class="badge">public</span></td>
       <td><span class="muted">none in the header</span></td>
       <td>The cell's UTF-8 text, fitted to the column at render time.</td></tr>
-  <tr><td><code>EConsoleColor color = EConsoleColor::Default;</code> <span class="badge">public</span></td>
-      <td><code>EConsoleColor::Default</code></td>
+  <tr><td><code>EConsoleColour color = EConsoleColour::Default;</code> <span class="badge">public</span></td>
+      <td><code>EConsoleColour::Default</code></td>
       <td>The cell's own colour; <code>Default</code> keeps the colour current at render time instead of choosing one.</td></tr>
 </table>
 

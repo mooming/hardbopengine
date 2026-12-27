@@ -84,11 +84,11 @@
 </p>
 
 <pre><code>			const Cell&amp; cell = rows[rowIndex][cellIndex];
-			const EConsoleColor previous = GetTextColor();
+			const EConsoleColour previous = GetTextColour();
 
-			if (cell.color != EConsoleColor::Default)
+			if (cell.color != EConsoleColour::Default)
 			{
-				SetTextColor(cell.color);
+				SetTextColour(cell.color);
 			}</code></pre>
 <p class="meta">From Engine/OSAL/OSConsoleWidgets.cpp, Table::Render() — the restore follows the write, on the else branch of the same test</p>
 
@@ -117,7 +117,7 @@
 <pre><code>		OS::Console::Table table({{"A", 6}, {"B", 6}});
 		table.AddRow({"one", "two"});
 
-		OS::Console::SetTextColor(OS::EConsoleColor::BrightYellow);
+		OS::Console::SetTextColour(OS::EConsoleColour::BrightYellow);
 		table.Render(1, 1);</code></pre>
 <p class="meta">From Engine/OSAL/OSConsole.cpp, hbe::OSConsoleTest::Prepare(), the "Render a table and a window into the capture buffer" test — the test then asserts the verticals of every row sit at the same columns</p>
 <footer class="prevnext">

@@ -105,8 +105,8 @@
   <tr><td><a href="Process/index.html">Process</a></td><td>Class</td><td>OSProcess.h</td><td>A handle to an operating-system process — self or child, spawned, waited on and killed</td></tr>
   <tr><td><a href="ProcessSpawnDesc/index.html">ProcessSpawnDesc</a></td><td>Struct</td><td>OSProcessSpawnDesc.h</td><td>The argument bundle <code>Process::Spawn</code> consumes — path, arguments, and the three standard-stream handles</td></tr>
   <tr><td><a href="EProcessWaitResult/index.html">EProcessWaitResult</a></td><td>Enum class</td><td>OSProcessWaitResult.h</td><td>The three answers <code>Process::WaitForExit</code> can give — <code>Exited</code>, <code>TimedOut</code>, <code>Failed</code></td></tr>
-  <tr><td><a href="Console/index.html">Console</a></td><td>Free functions</td><td>OSConsole.h</td><td>The text-mode terminal surface — cursor, colours, screen, title, size, raw input, and the capture buffer underneath</td></tr>
-  <tr><td><a href="EConsoleColor/index.html">EConsoleColor</a></td><td>Enum class</td><td>OSConsole.h</td><td>The sixteen ANSI colours plus <code>Default</code>, for text and background</td></tr>
+  <tr><td><a href="OSConsole/index.html">Console</a></td><td>Free functions</td><td>OSConsole.h</td><td>The text-mode terminal surface — cursor, colours, screen, title, size, raw input, and the capture buffer underneath</td></tr>
+  <tr><td><a href="EConsoleColour/index.html">EConsoleColour</a></td><td>Enum class</td><td>OSConsole.h</td><td>The sixteen ANSI colours plus <code>Default</code>, for text and background</td></tr>
   <tr><td><a href="EConsoleKey/index.html">EConsoleKey</a></td><td>Enum class</td><td>OSConsole.h</td><td>The keys <code>Console::ReadKey</code> can report</td></tr>
   <tr><td><a href="OSConsoleBuffer/index.html">OSConsoleBuffer</a></td><td>Free functions</td><td>OSConsoleBuffer.h</td><td>The screen text buffer the drawing functions record into, and <code>CaptureScreenText</code> reads back</td></tr>
   <tr><td><a href="TextWindow/index.html">TextWindow</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A bordered window drawn at a fixed place, with a title embedded in the top border</td></tr>
@@ -193,24 +193,24 @@ own page, which lives in the folder of the entry whose header declares it.</p>
 
 <h3>OSConsole (<code>OSConsole.h</code>)</h3>
 
-<p>All in <code>namespace OS::Console</code>, each page in <a href="Console/index.html"><code>Console</code></a>:</p>
+<p>All in <code>namespace OS::Console</code>, each page in <a href="OSConsole/index.html"><code>Console</code></a>:</p>
 
 <table>
   <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
-  <tr><td><a href="Console/is-interactive.html"><code>IsInteractive</code></a></td><td>none</td><td><code>bool</code></td><td>Whether standard input is a terminal — the gate before raw mode or key reading</td></tr>
-  <tr><td><a href="Console/enter-raw-mode.html"><code>EnterRawMode</code></a>, <a href="Console/exit-raw-mode.html"><code>ExitRawMode</code></a></td><td>none</td><td><code>void</code></td><td>Raw input on and off — keys arrive immediately, unechoed; the exit restores what the entry saved</td></tr>
-  <tr><td><a href="Console/hide-cursor.html"><code>HideCursor</code></a>, <a href="Console/show-cursor.html"><code>ShowCursor</code></a></td><td>none</td><td><code>void</code></td><td>The cursor pair, for drawing without a cursor racing the writes</td></tr>
-  <tr><td><a href="Console/clear-screen.html"><code>ClearScreen</code></a></td><td>none</td><td><code>void</code></td><td>Erase, home, and record the clear in the capture buffer</td></tr>
-  <tr><td><a href="Console/enter-draw-mode.html"><code>EnterDrawMode</code></a>, <a href="Console/exit-draw-mode.html"><code>ExitDrawMode</code></a></td><td>none</td><td><code>void</code></td><td>The alternate screen buffer on and off — the full-screen mode</td></tr>
-  <tr><td><a href="Console/set-cursor-position.html"><code>SetCursorPosition</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code></td><td><code>void</code></td><td>1-based coordinates</td></tr>
-  <tr><td><a href="Console/write-at.html"><code>WriteAt</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code>, <code>const char* text</code></td><td><code>void</code></td><td>The one drawing primitive — moves, writes, and records</td></tr>
-  <tr><td><a href="Console/set-title.html"><code>SetTitle</code></a></td><td><code>const char* title</code></td><td><code>void</code></td><td>The terminal window's title</td></tr>
-  <tr><td><a href="Console/set-text-color.html"><code>SetTextColor</code></a>, <a href="Console/set-background-color.html"><code>SetBackgroundColor</code></a>, <a href="Console/reset-colors.html"><code>ResetColors</code></a></td><td>an <code>EConsoleColor</code> / none</td><td><code>void</code></td><td>Foreground, background, and back to the terminal's default — each also updates the engine's record</td></tr>
-  <tr><td><a href="Console/get-text-color.html"><code>GetTextColor</code></a>, <a href="Console/get-background-color.html"><code>GetBackgroundColor</code></a></td><td>none</td><td><code>EConsoleColor</code></td><td>What the engine last set — the terminal is never asked</td></tr>
-  <tr><td><a href="Console/get-text-mode.html"><code>GetTextMode</code></a></td><td><code>uint16_t&amp; columns</code>, <code>uint16_t&amp; rows</code></td><td><code>bool</code></td><td>The terminal's real size in cells; <code>false</code> leaves the out-parameters untouched</td></tr>
-  <tr><td><a href="Console/set-text-mode.html"><code>SetTextMode</code></a></td><td><code>uint16_t columns</code>, <code>uint16_t rows</code></td><td><code>bool</code></td><td>Resize — Windows only; POSIX answers <code>false</code> and changes nothing</td></tr>
-  <tr><td><a href="Console/capture-screen-text.html"><code>CaptureScreenText</code></a>, <a href="Console/save-screen-text.html"><code>SaveScreenText</code></a></td><td><code>std::string&amp;</code> / <code>const char* path</code></td><td><code>bool</code></td><td>The capture buffer as one string, or written to a file</td></tr>
-  <tr><td><a href="Console/read-key.html"><code>ReadKey</code></a></td><td><code>char&amp; character</code>, <code>int32_t timeoutMilliSecs</code></td><td><code>EConsoleKey</code></td><td>One key within a timeout — escape sequences on POSIX, <code>_getch</code> codes on Windows</td></tr>
+  <tr><td><a href="OSConsole/is-interactive.html"><code>IsInteractive</code></a></td><td>none</td><td><code>bool</code></td><td>Whether standard input is a terminal — the gate before raw mode or key reading</td></tr>
+  <tr><td><a href="OSConsole/enter-raw-mode.html"><code>EnterRawMode</code></a>, <a href="OSConsole/exit-raw-mode.html"><code>ExitRawMode</code></a></td><td>none</td><td><code>void</code></td><td>Raw input on and off — keys arrive immediately, unechoed; the exit restores what the entry saved</td></tr>
+  <tr><td><a href="OSConsole/hide-cursor.html"><code>HideCursor</code></a>, <a href="OSConsole/show-cursor.html"><code>ShowCursor</code></a></td><td>none</td><td><code>void</code></td><td>The cursor pair, for drawing without a cursor racing the writes</td></tr>
+  <tr><td><a href="OSConsole/clear-screen.html"><code>ClearScreen</code></a></td><td>none</td><td><code>void</code></td><td>Erase, home, and record the clear in the capture buffer</td></tr>
+  <tr><td><a href="OSConsole/enter-draw-mode.html"><code>EnterDrawMode</code></a>, <a href="OSConsole/exit-draw-mode.html"><code>ExitDrawMode</code></a></td><td>none</td><td><code>void</code></td><td>The alternate screen buffer on and off — the full-screen mode</td></tr>
+  <tr><td><a href="OSConsole/set-cursor-position.html"><code>SetCursorPosition</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code></td><td><code>void</code></td><td>1-based coordinates</td></tr>
+  <tr><td><a href="OSConsole/write-at.html"><code>WriteAt</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code>, <code>const char* text</code></td><td><code>void</code></td><td>The one drawing primitive — moves, writes, and records</td></tr>
+  <tr><td><a href="OSConsole/set-title.html"><code>SetTitle</code></a></td><td><code>const char* title</code></td><td><code>void</code></td><td>The terminal window's title</td></tr>
+  <tr><td><a href="OSConsole/set-text-colour.html"><code>SetTextColour</code></a>, <a href="OSConsole/set-background-colour.html"><code>SetBackgroundColour</code></a>, <a href="OSConsole/reset-colours.html"><code>ResetColours</code></a></td><td>an <code>EConsoleColour</code> / none</td><td><code>void</code></td><td>Foreground, background, and back to the terminal's default — each also updates the engine's record</td></tr>
+  <tr><td><a href="OSConsole/get-text-colour.html"><code>GetTextColour</code></a>, <a href="OSConsole/get-background-colour.html"><code>GetBackgroundColour</code></a></td><td>none</td><td><code>EConsoleColour</code></td><td>What the engine last set — the terminal is never asked</td></tr>
+  <tr><td><a href="OSConsole/get-text-mode.html"><code>GetTextMode</code></a></td><td><code>uint16_t&amp; columns</code>, <code>uint16_t&amp; rows</code></td><td><code>bool</code></td><td>The terminal's real size in cells; <code>false</code> leaves the out-parameters untouched</td></tr>
+  <tr><td><a href="OSConsole/set-text-mode.html"><code>SetTextMode</code></a></td><td><code>uint16_t columns</code>, <code>uint16_t rows</code></td><td><code>bool</code></td><td>Resize — Windows only; POSIX answers <code>false</code> and changes nothing</td></tr>
+  <tr><td><a href="OSConsole/capture-screen-text.html"><code>CaptureScreenText</code></a>, <a href="OSConsole/save-screen-text.html"><code>SaveScreenText</code></a></td><td><code>std::string&amp;</code> / <code>const char* path</code></td><td><code>bool</code></td><td>The capture buffer as one string, or written to a file</td></tr>
+  <tr><td><a href="OSConsole/read-key.html"><code>ReadKey</code></a></td><td><code>char&amp; character</code>, <code>int32_t timeoutMilliSecs</code></td><td><code>EConsoleKey</code></td><td>One key within a timeout — escape sequences on POSIX, <code>_getch</code> codes on Windows</td></tr>
 </table>
 
 <h3>OSConsoleBuffer (<code>OSConsoleBuffer.h</code>)</h3>
@@ -256,7 +256,7 @@ cell means no unit defines the surface on that platform — a call there does no
   <tr><td><a href="OSDebug/index.html">OSDebug</a></td><td>LinuxDebug.cpp</td><td>OSXDebug.cpp</td><td>WindowsDebug.cpp</td></tr>
   <tr><td><a href="OSMemory/index.html">OSMemory</a></td><td>LinuxMemory.cpp</td><td>OSXMemory.cpp</td><td>WindowsMemory.cpp</td></tr>
   <tr><td><a href="OSThread/index.html">OSThread</a></td><td>LinuxThread.cpp</td><td>OSXThread.cpp</td><td>WindowsThread.cpp</td></tr>
-  <tr><td><a href="Console/index.html">Console</a></td><td>LinuxConsole.cpp — ANSI escape sequences</td><td>OSXConsole.cpp — the same ANSI story</td><td>WindowsConsole.cpp — the console API</td></tr>
+  <tr><td><a href="OSConsole/index.html">Console</a></td><td>LinuxConsole.cpp — ANSI escape sequences</td><td>OSXConsole.cpp — the same ANSI story</td><td>WindowsConsole.cpp — the console API</td></tr>
   <tr><td><a href="OSConsoleBuffer/index.html">OSConsoleBuffer</a> and the widgets</td><td>OSConsole.cpp, OSConsoleWidgets.cpp — platform-neutral, one definition on every platform</td><td>same</td><td>same</td></tr>
 </table>
 

@@ -63,7 +63,7 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>void SetCell(uint16_t row, uint16_t column, const char* text, EConsoleColor color = EConsoleColor::Default)</code></pre>
+<pre><code>void SetCell(uint16_t row, uint16_t column, const char* text, EConsoleColour color = EConsoleColour::Default)</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -75,7 +75,7 @@
 <p>
   A <code>row</code> past the last added row or a <code>column</code> past the column count is ignored
   silently — there is no error, no log, and no change. <code>color</code> defaults to
-  <code>EConsoleColor::Default</code>, which means the cell renders in whatever colour is current when
+  <code>EConsoleColour::Default</code>, which means the cell renders in whatever colour is current when
   <a href="render.html"><code>Render</code></a> reaches it; any other value is applied for that cell
   alone and the previous colour restored afterwards.
 </p>
@@ -90,7 +90,7 @@
       <td>0-based column index; past the column count, the call does nothing</td></tr>
   <tr><td><code>text</code></td><td><code>const char*</code></td>
       <td>UTF-8, null-terminated; <code>nullptr</code> means empty</td></tr>
-  <tr><td><code>color</code></td><td><code>EConsoleColor</code></td>
+  <tr><td><code>color</code></td><td><code>EConsoleColour</code></td>
       <td>The cell's colour; <code>Default</code> keeps the colour current at render time</td></tr>
 </table>
 
@@ -103,7 +103,7 @@
 <p class="note">Illustrative — no call site for this exists in the repository.</p>
 
 <pre><code>	table.AddRow({"one", "two"});
-	table.SetCell(0, 1, "two", OS::EConsoleColor::BrightRed);</code></pre>
+	table.SetCell(0, 1, "two", OS::EConsoleColour::BrightRed);</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; Table</a></span>
   <span><a href="index.html#methods">All Table methods</a></span>

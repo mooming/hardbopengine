@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Console::SetTextColor — OSAL module — HardBop Engine API reference</title>
+<title>Console::SetTextColour — OSAL module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
 </head>
 <body>
@@ -50,10 +50,10 @@
 <p class="breadcrumb">
   <a href="../../index.html">Module Index</a> /
   <a href="../index.html">OSAL</a> /
-  <a href="index.html">Console</a> / SetTextColor
+  <a href="index.html">Console</a> / SetTextColour
 </p>
 
-<h1><span class="fn">SetTextColor</span></h1>
+<h1><span class="fn">SetTextColour</span></h1>
 <p class="subtitle">
   <span class="tag">member of hbe::Console</span>
   <span class="tag">Engine/OSAL/OSConsole.h</span>
@@ -64,14 +64,14 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>void SetTextColor(EConsoleColor color) noexcept</code></pre>
+<pre><code>void SetTextColour(EConsoleColour color) noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
   Sets the foreground colour. On POSIX the colour maps to an SGR code — <code>30</code> through
   <code>37</code> for the eight base colours of
-  <a href="../EConsoleColor/index.html"><code>EConsoleColor</code></a>, <code>90</code> through
+  <a href="../EConsoleColour/index.html"><code>EConsoleColour</code></a>, <code>90</code> through
   <code>97</code> for the bright ones, and <code>39</code> for <code>Default</code>. On Windows the
   attribute bits are chosen from the same enumeration — the low three bits pick red, green and blue,
   index 8 and above adds <code>FOREGROUND_INTENSITY</code> — and applied together with the current
@@ -80,7 +80,7 @@
 
 <p>
   The colour is also recorded, which is what
-  <a href="get-text-color.html"><code>GetTextColor</code></a> answers and what
+  <a href="get-text-colour.html"><code>GetTextColour</code></a> answers and what
   <a href="../Table/render.html"><code>Table::Render</code></a> saves and restores around a coloured
   cell.
 </p>
@@ -89,7 +89,7 @@
 
 <table>
   <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
-  <tr><td><code>color</code></td><td><code>EConsoleColor</code></td>
+  <tr><td><code>color</code></td><td><code>EConsoleColour</code></td>
       <td>One of the sixteen colours, or <code>Default</code> for the terminal's own</td></tr>
 </table>
 
@@ -99,8 +99,8 @@
 
 <h2 id="example">Examples</h2>
 
-<pre><code>		OS::Console::SetTextColor(index == activeTab ? OS::EConsoleColor::BrightWhite
-			: OS::EConsoleColor::BrightBlack);
+<pre><code>		OS::Console::SetTextColour(index == activeTab ? OS::EConsoleColour::BrightWhite
+			: OS::EConsoleColour::BrightBlack);
 		OS::Console::WriteAt(column, 2, label.c_str());</code></pre>
 <p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::RenderTabBar()</p>
 <footer class="prevnext">

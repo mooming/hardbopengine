@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Console — OSAL module — HardBop Engine API reference</title>
+<title>OSConsole — OSAL module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
 </head>
 <body>
@@ -54,7 +54,7 @@
   Console
 </p>
 
-<h1>Console</h1>
+<h1>OSConsole</h1>
 <p class="subtitle">
   <span class="tag">Engine/OSAL/OSConsole.h</span>
   <span class="tag">namespace OS::Console</span>
@@ -83,16 +83,16 @@
 
 <div class="note">
   <strong>The colour getters answer the engine's record, not the terminal's state.</strong>
-  <a href="get-text-color.html"><code>GetTextColor</code></a> and
-  <a href="get-background-color.html"><code>GetBackgroundColor</code></a> return what
-  <code>SetTextColor</code> / <code>SetBackgroundColor</code> last set — the terminal itself is never asked,
+  <a href="get-text-colour.html"><code>GetTextColour</code></a> and
+  <a href="get-background-colour.html"><code>GetBackgroundColour</code></a> return what
+  <code>SetTextColour</code> / <code>SetBackgroundColour</code> last set — the terminal itself is never asked,
   and a colour changed from outside the engine is invisible to them.
 </div>
 
 <h2 id="template">Template parameters</h2>
 
 <p>None — the entry declares no class or struct. The two enums it shares its header with,
-<code>EConsoleColor</code> and
+<code>EConsoleColour</code> and
 <code>EConsoleKey</code>, own their own pages.</p>
 
 <h2 id="properties">Class properties</h2>
@@ -138,20 +138,20 @@
   <tr><td><a href="set-title.html"><code>SetTitle</code></a></td>
       <td class="sig">void SetTitle(const char* title) noexcept</td>
       <td>Sets the terminal window's title</td></tr>
-  <tr><td><a href="set-text-color.html"><code>SetTextColor</code></a></td>
-      <td class="sig">void SetTextColor(EConsoleColor color) noexcept</td>
+  <tr><td><a href="set-text-colour.html"><code>SetTextColour</code></a></td>
+      <td class="sig">void SetTextColour(EConsoleColour color) noexcept</td>
       <td>Sets the foreground colour, and remembers it for the getters and <code>Table</code> cells</td></tr>
-  <tr><td><a href="set-background-color.html"><code>SetBackgroundColor</code></a></td>
-      <td class="sig">void SetBackgroundColor(EConsoleColor color) noexcept</td>
-      <td>Sets the background colour, same tracking rule as <code>SetTextColor</code></td></tr>
-  <tr><td><a href="reset-colors.html"><code>ResetColors</code></a></td>
-      <td class="sig">void ResetColors() noexcept</td>
+  <tr><td><a href="set-background-colour.html"><code>SetBackgroundColour</code></a></td>
+      <td class="sig">void SetBackgroundColour(EConsoleColour color) noexcept</td>
+      <td>Sets the background colour, same tracking rule as <code>SetTextColour</code></td></tr>
+  <tr><td><a href="reset-colours.html"><code>ResetColours</code></a></td>
+      <td class="sig">void ResetColours() noexcept</td>
       <td>Returns both colours to the terminal's default and clears the engine's record of them</td></tr>
-  <tr><td><a href="get-text-color.html"><code>GetTextColor</code></a></td>
-      <td class="sig">[[nodiscard]] EConsoleColor GetTextColor() noexcept</td>
+  <tr><td><a href="get-text-colour.html"><code>GetTextColour</code></a></td>
+      <td class="sig">[[nodiscard]] EConsoleColour GetTextColour() noexcept</td>
       <td>The last foreground colour the engine set — not a query of the terminal</td></tr>
-  <tr><td><a href="get-background-color.html"><code>GetBackgroundColor</code></a></td>
-      <td class="sig">[[nodiscard]] EConsoleColor GetBackgroundColor() noexcept</td>
+  <tr><td><a href="get-background-colour.html"><code>GetBackgroundColour</code></a></td>
+      <td class="sig">[[nodiscard]] EConsoleColour GetBackgroundColour() noexcept</td>
       <td>The last background colour the engine set, same rule</td></tr>
   <tr><td><a href="get-text-mode.html"><code>GetTextMode</code></a></td>
       <td class="sig">[[nodiscard]] bool GetTextMode(uint16_t&amp; columns, uint16_t&amp; rows) noexcept</td>

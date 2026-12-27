@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EConsoleColor — OSAL module — HardBop Engine API reference</title>
+<title>EConsoleColour — OSAL module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
 </head>
 <body>
@@ -51,10 +51,10 @@
 <p class="breadcrumb">
   <a href="../../index.html">Module Index</a> /
   <a href="../index.html">OSAL</a> /
-  EConsoleColor
+  EConsoleColour
 </p>
 
-<h1>EConsoleColor</h1>
+<h1>EConsoleColour</h1>
 <p class="subtitle">
   <span class="tag">Engine/OSAL/OSConsole.h</span>
   <span class="tag">enum class</span>
@@ -65,9 +65,9 @@
 <h2 id="description">Class description</h2>
 
 <p>
-  <code>OS::EConsoleColor</code> is the palette
-  <a href="../Console/set-text-color.html"><code>Console::SetTextColor</code></a> and
-  <a href="../Console/set-background-color.html"><code>Console::SetBackgroundColor</code></a> speak:
+  <code>OS::EConsoleColour</code> is the palette
+  <a href="../OSConsole/set-text-colour.html"><code>Console::SetTextColour</code></a> and
+  <a href="../OSConsole/set-background-colour.html"><code>Console::SetBackgroundColour</code></a> speak:
   eight base colours, the same eight at higher intensity, and <code>Default</code>, which means the
   terminal's own colours rather than a chosen one. The mapping is positional —
   <code>index % 8</code> picks the colour, <code>index &gt;= 8</code> adds intensity — so the
@@ -132,7 +132,7 @@
       <td>Bright colour 7 &mdash; all three bits plus intensity.</td></tr>
   <tr><td><code>Default</code> <span class="badge">enumerator</span></td>
       <td><span class="muted">not applicable</span></td>
-      <td>Not a colour but the terminal's own: SGR <code>39</code> foreground and <code>49</code> background; on Windows the console's default attribute word. This is what <code>Console::ResetColors</code> leaves both records at.</td></tr>
+      <td>Not a colour but the terminal's own: SGR <code>39</code> foreground and <code>49</code> background; on Windows the console's default attribute word. This is what <code>Console::ResetColours</code> leaves both records at.</td></tr>
 </table>
 
 <h2 id="methods">Class methods</h2>
@@ -142,7 +142,7 @@
 <h2 id="non-member">Non-member helpers</h2>
 
 <p>None — the enumeration is consumed by the colour functions of
-<a href="../Console/index.html"><code>Console</code></a> and by the cells of
+<a href="../OSConsole/index.html"><code>Console</code></a> and by the cells of
 <a href="../Table/index.html"><code>Table</code></a>, and has no surface of its own.</p>
 
 <h2 id="coverage">Coverage</h2>
@@ -157,8 +157,8 @@
   </tr>
 </table>
 <footer class="prevnext">
-  <span><a href="index.html">&larr; EConsoleColor</a></span>
-  <span><a href="index.html#methods">All EConsoleColor methods</a></span>
+  <span><a href="index.html">&larr; EConsoleColour</a></span>
+  <span><a href="index.html#methods">All EConsoleColour methods</a></span>
 </footer>
 
 </main>

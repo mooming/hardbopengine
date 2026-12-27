@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Console::GetBackgroundColor — OSAL module — HardBop Engine API reference</title>
+<title>Console::GetBackgroundColour — OSAL module — HardBop Engine API reference</title>
 <link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
 </head>
 <body>
@@ -50,28 +50,28 @@
 <p class="breadcrumb">
   <a href="../../index.html">Module Index</a> /
   <a href="../index.html">OSAL</a> /
-  <a href="index.html">Console</a> / GetBackgroundColor
+  <a href="index.html">Console</a> / GetBackgroundColour
 </p>
 
-<h1><span class="fn">GetBackgroundColor</span></h1>
+<h1><span class="fn">GetBackgroundColour</span></h1>
 <p class="subtitle">
   <span class="tag">member of hbe::Console</span>
   <span class="tag">Engine/OSAL/OSConsole.h</span>
   <span class="tag">namespace OS::Console</span>
   <span class="tag">noexcept</span>
-  the last background colour the engine set, same rule as GetTextColor
+  the last background colour the engine set, same rule as GetTextColour
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>[[nodiscard]] EConsoleColor GetBackgroundColor() noexcept</code></pre>
+<pre><code>[[nodiscard]] EConsoleColour GetBackgroundColour() noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
-  Answers the background colour <a href="set-background-color.html"><code>SetBackgroundColor</code></a>
-  last set, or <code>EConsoleColor::Default</code> after
-  <a href="reset-colors.html"><code>ResetColors</code></a>. As with the foreground getter, the terminal
+  Answers the background colour <a href="set-background-colour.html"><code>SetBackgroundColour</code></a>
+  last set, or <code>EConsoleColour::Default</code> after
+  <a href="reset-colours.html"><code>ResetColours</code></a>. As with the foreground getter, the terminal
   is never asked.
 </p>
 
@@ -81,16 +81,16 @@
 
 <h2 id="return">Return value</h2>
 
-<p>The last background colour the engine set, as an <code>EConsoleColor</code>.</p>
+<p>The last background colour the engine set, as an <code>EConsoleColour</code>.</p>
 
 <h2 id="example">Examples</h2>
 
 <p class="note">Illustrative — no call site for this exists in the repository.</p>
 
-<pre><code>	const EConsoleColor background = OS::Console::GetBackgroundColor();
-	OS::Console::SetBackgroundColor(OS::EConsoleColor::BrightBlack);
+<pre><code>	const EConsoleColour background = OS::Console::GetBackgroundColour();
+	OS::Console::SetBackgroundColour(OS::EConsoleColour::BrightBlack);
 	OS::Console::WriteAt(1, 1, " status ");
-	OS::Console::SetBackgroundColor(background);</code></pre>
+	OS::Console::SetBackgroundColour(background);</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; Console</a></span>
   <span><a href="index.html#methods">All Console methods</a></span>
