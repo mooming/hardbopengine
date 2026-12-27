@@ -291,12 +291,22 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 			return EConsoleKey::PageUp;
 		}
 
+		if (special == 83)
+		{
+			return EConsoleKey::Delete;
+		}
+
 		if (special == 81)
 		{
 			return EConsoleKey::PageDown;
 		}
 
 		return EConsoleKey::Unknown;
+	}
+
+	if (c == 8 || c == 127)
+	{
+		return EConsoleKey::Backspace;
 	}
 
 	if (c == '\t')

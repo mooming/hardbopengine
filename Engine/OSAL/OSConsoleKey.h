@@ -20,6 +20,8 @@ enum class EConsoleKey : uint8_t
 	Enter,
 	Escape,
 	Space,
+	Backspace,
+	Delete,
 	Character,
 	Unknown,
 	None

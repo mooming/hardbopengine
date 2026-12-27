@@ -452,7 +452,7 @@ int main(int argc, const char* argv[]) noexcept
 		hbe::Engine consoleEngine;
 		consoleEngine.Initialize(argc, argv);
 
-		hbe::ConsoleApp console(sessionDir);
+		hbe::ConsoleApp console(sessionDir.c_str());
 		console.Run();
 
 		return 0;

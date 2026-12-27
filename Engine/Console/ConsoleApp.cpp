@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 
@@ -13,8 +14,8 @@
 #include <signal.h>
 #endif // PLATFORM_WINDOWS
 #include <filesystem>
-#include <fstream>
 
+#include "Log/Logger.h"
 #include "OSAL/OSConsoleWidgets.h"
 #include "OSAL/OSFileOpenMode.h"
 #include "OSAL/OSInputOutput.h"
@@ -24,7 +25,7 @@
 
 namespace hbe
 {
-ConsoleApp::ConsoleApp(std::string sessionDirectory) noexcept
+ConsoleApp::ConsoleApp(String sessionDirectory) noexcept
 	: sessionDir(std::move(sessionDirectory))
 {
 }
@@ -33,6 +34,8 @@ namespace
 {
 constexpr const char* const TabNames[] = {"ALL", "INFO", "WARN", "ERROR", "CONSOLE"};
 constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn scroll | End follow | Enter run | q quit ";
+constexpr char ConsolePrefix[] = "hbe-console-";
+constexpr Index ConsolePrefixBytes = static_cast<Index>(sizeof(ConsolePrefix)) - 1;
 
 [[nodiscard]] bool IsProcessAlive(const uint32_t pid)
 {
@@ -54,13 +57,15 @@ constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn s
 #endif // PLATFORM_WINDOWS
 }
 
-[[nodiscard]] std::size_t CodePointCount(const std::string& text)
+[[nodiscard]] std::size_t CodePointCount(const String& text)
 {
 	std::size_t count = 0;
+	const char* bytes = text.c_str();
+	const Index length = text.Length();
 
-	for (const char byte : text)
+	for (Index index = 0; index < length; ++index)
 	{
-		if ((static_cast<unsigned char>(byte) & 0xC0) != 0x80)
+		if ((static_cast<unsigned char>(bytes[index]) & 0xC0) != 0x80)
 		{
 			++count;
 		}
@@ -69,14 +74,16 @@ constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn s
 	return count;
 }
 
-[[nodiscard]] std::string Truncate(const std::string& text, const std::size_t codePoints)
+[[nodiscard]] String Truncate(const String& text, const std::size_t codePoints)
 {
 	std::size_t count = 0;
-	std::size_t bytes = 0;
+	Index bytes = 0;
+	const char* raw = text.c_str();
+	const Index length = text.Length();
 
-	while (bytes < text.size())
+	while (bytes < length)
 	{
-		if ((static_cast<unsigned char>(text[bytes]) & 0xC0) != 0x80)
+		if ((static_cast<unsigned char>(raw[bytes]) & 0xC0) != 0x80)
 		{
 			if (count == codePoints)
 			{
@@ -89,26 +96,120 @@ constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn s
 		++bytes;
 	}
 
-	return text.substr(0, bytes);
+	return text.SubString(0, bytes);
 }
 
-[[nodiscard]] std::string Padded(const std::string& text, const std::size_t width)
+[[nodiscard]] String Padded(const String& text, const std::size_t width)
 {
-	std::string fitted = Truncate(text, width);
-	fitted.append(width - CodePointCount(fitted), ' ');
+	String fitted = Truncate(text, width);
+	const std::size_t missing = width - CodePointCount(fitted);
+
+	for (std::size_t index = 0; index < missing; ++index)
+	{
+		fitted.AppendSelf(' ');
+	}
 
 	return fitted;
 }
+
+[[nodiscard]] bool EqualsIgnoreCase(const String& text, const char* lowerName)
+{
+	const Index length = text.Length();
+
+	if (static_cast<std::size_t>(length) != std::strlen(lowerName))
+	{
+		return false;
+	}
+
+	const char* bytes = text.c_str();
+
+	for (Index index = 0; index < length; ++index)
+	{
+		if (std::tolower(static_cast<unsigned char>(bytes[index])) != lowerName[index])
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+[[nodiscard]] String FileNameOf(const String& path)
+{
+	const Index length = path.Length();
+	Index last = -1;
+
+	if (const Index slash = path.FindLast('/'); slash < length)
+	{
+		last = slash;
+	}
+
+	if (const Index backslash = path.FindLast('\\'); backslash < length && backslash > last)
+	{
+		last = backslash;
+	}
+
+	return last < 0 ? path : path.SubString(last + 1, length);
+}
+
+[[nodiscard]] bool ReadWholeFile(const String& path, String& outText)
+{
+	OS::FileHandle handle;
+	OS::FileOpenMode readMode;
+	readMode.SetReadOnly();
+
+	if (!OS::Open(handle, path.c_str(), readMode))
+	{
+		return false;
+	}
+
+	char buffer[1024];
+
+	while (true)
+	{
+		const std::size_t bytesRead = OS::Read(handle, buffer, sizeof(buffer));
+
+		if (bytesRead == 0)
+		{
+			break;
+		}
+
+		char chunk[1025];
+		std::memcpy(chunk, buffer, bytesRead);
+		chunk[bytesRead] = '\0';
+		outText.AppendSelf(chunk);
+	}
+
+	OS::Close(std::move(handle));
+
+	return true;
+}
+
+[[nodiscard]] bool ParseExitCode(const String& text, int& outExitCode)
+{
+	Index end = 0;
+	int exitCode = 0;
+
+	while (end < text.Length() && text.c_str()[end] >= '0' && text.c_str()[end] <= '9')
+	{
+		exitCode = exitCode * 10 + (text.c_str()[end] - '0');
+		++end;
+	}
+
+	outExitCode = exitCode;
+
+	return end > 0;
+}
 } // namespace
 
-ConsoleApp::ELineType ConsoleApp::ClassifyChildLine(const std::string& text)
+ConsoleApp::ELineType ConsoleApp::ClassifyChildLine(const String& text)
 {
-	if (text.find("[Error]") != std::string::npos)
+	if (text.Contains("[Error]"))
 	{
 		return ConsoleApp::ELineType::Error;
 	}
 
-	if (text.find("[Warn") != std::string::npos)
+	if (text.Contains("[Warn"))
 	{
 		return ConsoleApp::ELineType::Warn;
 	}
@@ -137,7 +238,13 @@ void ConsoleApp::DrawLayout()
 	std::fflush(stdout);
 
 	OS::Console::SetTextColour(OS::EConsoleColour::BrightBlack);
-	const std::string separator(columns, '=');
+	String separator;
+
+	for (uint16_t index = 0; index < columns; ++index)
+	{
+		separator.AppendSelf('=');
+	}
+
 	OS::Console::WriteAt(1, static_cast<uint16_t>(rows - 4), separator.c_str());
 	OS::Console::SetTextColour(OS::EConsoleColour::Default);
 
@@ -152,9 +259,9 @@ void ConsoleApp::Run()
 	const OS::Process self = OS::Process::GetCurrentProcess();
 	selfPath = self.GetPath();
 
-	if (selfPath.empty())
+	if (selfPath.IsEmpty())
 	{
-		std::fprintf(stderr, "EngineTest --console: cannot resolve the current process path\n");
+		Logger::Get("ConsoleApp").OutError("EngineTest --console: cannot resolve the current process path");
 
 		return;
 	}
@@ -163,11 +270,14 @@ void ConsoleApp::Run()
 	donePath = sessionDir + "/done";
 
 	{
-		const OS::Process self = OS::Process::GetCurrentProcess();
-		std::string sessionId = std::filesystem::path(sessionDir).filename().string();
-		sessionId.erase(0, std::strlen("hbe-console-"));
+		String sessionId = FileNameOf(sessionDir);
 
-		if (!sessionId.empty() && sessionId != std::to_string(self.GetId()))
+		if (sessionId.StartsWith("hbe-console-"))
+		{
+			sessionId = sessionId.SubString(ConsolePrefixBytes, sessionId.Length());
+		}
+
+		if (!sessionId.IsEmpty() && sessionId != String(self.GetId()))
 		{
 			watchedPid = static_cast<uint32_t>(std::strtoul(sessionId.c_str(), nullptr, 10));
 		}
@@ -175,17 +285,17 @@ void ConsoleApp::Run()
 
 	if (!OS::Console::IsInteractive() || !OS::Console::GetTextMode(columns, rows) || rows < 12 || columns < 40)
 	{
-		std::fprintf(stderr, "EngineTest --console: this mode needs an interactive terminal of at least 40x12\n");
+		Logger::Get("ConsoleApp").OutError("EngineTest --console: this mode needs an interactive terminal of at least 40x12");
 
 		return;
 	}
 
 	{
-		std::ifstream done(donePath);
+		String doneText;
 
-		if (done)
+		if (ReadWholeFile(donePath, doneText))
 		{
-			sessionState = done.peek() == std::ifstream::traits_type::eof() ? ESessionState::Running : ESessionState::Finished;
+			sessionState = doneText.IsEmpty() ? ESessionState::Running : ESessionState::Finished;
 		}
 	}
 
@@ -228,13 +338,13 @@ void ConsoleApp::Run()
 		{
 			TailFile();
 
-			std::ifstream done(donePath);
+			String doneText;
 			int exitCode = 0;
 
-			if (done && done >> exitCode)
+			if (ReadWholeFile(donePath, doneText) && ParseExitCode(doneText, exitCode))
 			{
 				sessionState = ESessionState::Finished;
-				AppendLine(ELineType::Console, "session finished with code " + std::to_string(exitCode));
+				AppendLine(ELineType::Console, String("session finished with code ") + String(exitCode));
 				TailFile();
 				RenderTabBar();
 
@@ -260,17 +370,44 @@ void ConsoleApp::Run()
 
 				if (sessionGone)
 				{
-					AppendLine(ELineType::Console, "the session process is gone; closing the console");
-					quitRequested = true;
+					String finalDoneText;
+					int exitCode = 0;
+
+					if (ReadWholeFile(donePath, finalDoneText) && ParseExitCode(finalDoneText, exitCode))
+					{
+						sessionState = ESessionState::Finished;
+						AppendLine(ELineType::Console, String("session finished with code ") + String(exitCode));
+						TailFile();
+						RenderTabBar();
+					}
+					else
+					{
+						AppendLine(ELineType::Console, "the session process is gone; closing the console");
+						quitRequested = true;
+					}
+
+					const bool readOk = ReadWholeFile(donePath, finalDoneText);
+					const bool parseOk = ParseExitCode(finalDoneText, exitCode);
+
+					if (readOk && parseOk)
+					{
+						sessionState = ESessionState::Finished;
+						AppendLine(ELineType::Console, String("session finished with code ") + String(exitCode));
+						TailFile();
+						RenderTabBar();
+					}
+					else
+					{
+						AppendLine(ELineType::Console, "the session process is gone; closing the console");
+						quitRequested = true;
+					}
 				}
 			}
 		}
 
 		if (watchedPid != 0 && sessionState != ESessionState::None)
 		{
-			std::ifstream stop(sessionDir + "/stop");
-
-			if (stop)
+			if (OS::Exist(sessionDir + "/stop"))
 			{
 				AppendLineQuiet(ELineType::Console, "the session asked this console to close");
 				quitRequested = true;
@@ -285,27 +422,27 @@ void ConsoleApp::Run()
 	OS::Console::ExitRawMode();
 }
 
-void ConsoleApp::AppendLine(const ELineType type, std::string text)
+void ConsoleApp::AppendLine(const ELineType type, String text)
 {
 	AppendLineQuiet(type, std::move(text));
 	RenderAppends(1);
 }
 
-void ConsoleApp::AppendLineQuiet(const ELineType type, std::string text)
+void ConsoleApp::AppendLineQuiet(const ELineType type, String text)
 {
-	lines.push_back(LogLine{type, std::move(text)});
-	typeIndices[static_cast<std::size_t>(type)].push_back(firstLineNumber + lines.size() - 1);
+	lines.PushBack(LogLine{type, std::move(text)});
+	typeIndices[static_cast<std::size_t>(type)].PushBack(firstLineNumber + lines.Size() - 1);
 
-	while (lines.size() > MaxLines)
+	while (lines.Size() > MaxLines)
 	{
-		lines.pop_front();
+		lines.PopFront();
 		++firstLineNumber;
 
 		for (auto& indices : typeIndices)
 		{
-			while (!indices.empty() && indices.front() < firstLineNumber)
+			while (!indices.IsEmpty() && indices.Front() < firstLineNumber)
 			{
-				indices.pop_front();
+				indices.PopFront();
 			}
 		}
 
@@ -363,18 +500,19 @@ void ConsoleApp::RenderAppends(const std::size_t count)
 	logFull = renderedRows >= height;
 }
 
-bool ConsoleApp::AppendChildLine(const std::string& raw)
+bool ConsoleApp::AppendChildLine(const String& raw)
 {
-	std::string text;
-	text.reserve(raw.size());
+	const char* bytes = raw.c_str();
+	const Index length = raw.Length();
+	String text;
 
-	for (std::size_t index = 0; index < raw.size(); ++index)
+	for (Index index = 0; index < length; ++index)
 	{
-		if (raw[index] == '\033')
+		if (bytes[index] == '\033')
 		{
-			while (index < raw.size() && raw[index] != 'm' && raw[index] != 'H' && raw[index] != 'J'
-				&& raw[index] != 'K' && raw[index] != 'r' && raw[index] != 'A' && raw[index] != 'B'
-				&& raw[index] != 'C' && raw[index] != 'D' && raw[index] != 'f')
+			while (index < length && bytes[index] != 'm' && bytes[index] != 'H' && bytes[index] != 'J'
+				&& bytes[index] != 'K' && bytes[index] != 'r' && bytes[index] != 'A' && bytes[index] != 'B'
+				&& bytes[index] != 'C' && bytes[index] != 'D' && bytes[index] != 'f')
 			{
 				++index;
 			}
@@ -382,15 +520,22 @@ bool ConsoleApp::AppendChildLine(const std::string& raw)
 			continue;
 		}
 
-		text.push_back(raw[index]);
+		text.AppendSelf(bytes[index]);
 	}
 
-	while (!text.empty() && (text.back() == '\r' || text.back() == ' '))
+	while (!text.IsEmpty())
 	{
-		text.pop_back();
+		const char last = text.c_str()[text.Length() - 1];
+
+		if (last != '\r' && last != ' ')
+		{
+			break;
+		}
+
+		text = text.SubString(0, text.Length() - 1);
 	}
 
-	if (text.empty())
+	if (text.IsEmpty())
 	{
 		return false;
 	}
@@ -420,6 +565,20 @@ void ConsoleApp::TailFile()
 		}
 
 		std::size_t start = 0;
+		HVector<char> scratch;
+
+		const auto appendRange = [this, &scratch](const char* data, const std::size_t count)
+		{
+			if (count == 0)
+			{
+				return;
+			}
+
+			scratch.resize(count + 1);
+			std::memcpy(scratch.data(), data, count);
+			scratch[count] = '\0';
+			pendingBytes.AppendSelf(scratch.data());
+		};
 
 		for (std::size_t index = 0; index < bytesRead; ++index)
 		{
@@ -428,18 +587,18 @@ void ConsoleApp::TailFile()
 				continue;
 			}
 
-			pendingBytes.append(readBuffer.data() + start, index - start);
+			appendRange(readBuffer.data() + start, index - start);
 
 			if (AppendChildLine(pendingBytes))
 			{
 				++appended;
 			}
 
-			pendingBytes.clear();
+			pendingBytes = String();
 			start = index + 1;
 		}
 
-		pendingBytes.append(readBuffer.data() + start, bytesRead - start);
+		appendRange(readBuffer.data() + start, bytesRead - start);
 
 		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
 			std::chrono::steady_clock::now() - tickStart);
@@ -470,21 +629,38 @@ void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 	switch (key)
 	{
 	case OS::EConsoleKey::Character:
-		if (character == 'q' && input.empty())
+		if (character == 'q' && input.IsEmpty())
 		{
 			quitRequested = true;
 
 			return;
 		}
 
-		input += character;
+		input.AppendSelf(character);
 		RenderInput();
 
 		return;
 	case OS::EConsoleKey::Space:
-		input += ' ';
+		input.AppendSelf(' ');
 		RenderInput();
 
+		return;
+	case OS::EConsoleKey::Backspace:
+		while (!input.IsEmpty())
+		{
+			const char last = input.c_str()[input.Length() - 1];
+			input = input.SubString(0, input.Length() - 1);
+
+			if ((static_cast<unsigned char>(last) & 0xC0) != 0x80)
+			{
+				break;
+			}
+		}
+
+		RenderInput();
+
+		return;
+	case OS::EConsoleKey::Delete:
 		return;
 	case OS::EConsoleKey::Escape:
 		quitRequested = true;
@@ -509,7 +685,7 @@ void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 		}
 
 		historyIndex = historyIndex == 0 ? history.size() - 1 : historyIndex - 1;
-		input = history[historyIndex];
+		input = history[historyIndex].Clone();
 		RenderInput();
 
 		return;
@@ -523,11 +699,11 @@ void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 
 		if (historyIndex >= history.size())
 		{
-			input.clear();
+			input = String();
 		}
 		else
 		{
-			input = history[historyIndex];
+			input = history[historyIndex].Clone();
 		}
 
 		RenderInput();
@@ -559,40 +735,45 @@ void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 
 void ConsoleApp::ExecuteCommand()
 {
-	if (input.empty())
+	if (input.IsEmpty())
 	{
 		return;
 	}
 
-	const std::string command = input;
-	input.clear();
+	const String command = input;
+	input = String();
 	history.push_back(command);
 	historyIndex = history.size();
 
-	AppendLine(ELineType::Console, "> " + command);
+	AppendLine(ELineType::Console, String("> ") + command);
 
-	const std::size_t space = command.find(' ');
-	const std::string head = command.substr(0, space);
-	const std::string rest = space == std::string::npos ? "" : command.substr(space + 1);
+	const Index space = command.Find(' ');
+	const bool hasSpace = space < command.Length();
+	const String head = hasSpace ? command.SubString(0, space) : command;
+	const String rest = hasSpace ? command.SubString(space + 1, command.Length()) : String();
 
 	if (head == "run")
 	{
-		std::string name = rest;
-		constexpr std::string_view CollectionPrefix = "--collection ";
+		String name = rest;
+		constexpr const char* const CollectionPrefix = "--collection ";
 
-		if (name.starts_with(CollectionPrefix))
+		if (name.StartsWith(CollectionPrefix))
 		{
-			name.erase(0, CollectionPrefix.size());
+			name = name.SubString(std::strlen(CollectionPrefix));
 		}
 
-		std::string sessionId = std::filesystem::path(sessionDir).filename().string();
-		sessionId.erase(0, std::strlen("hbe-console-"));
+		String sessionId = FileNameOf(sessionDir);
 
-		std::vector<std::string> owned;
+		if (sessionId.StartsWith("hbe-console-"))
+		{
+			sessionId = sessionId.SubString(ConsolePrefixBytes, sessionId.Length());
+		}
+
+		HVector<String> owned;
 		owned.push_back("--adopt");
-		owned.push_back("--session=" + sessionId);
+		owned.push_back(String("--session=") + sessionId);
 
-		if (name.empty())
+		if (name.IsEmpty())
 		{
 			owned.push_back("--all");
 		}
@@ -602,7 +783,7 @@ void ConsoleApp::ExecuteCommand()
 			owned.push_back(name);
 		}
 
-		std::vector<const char*> arguments;
+		HVector<const char*> arguments;
 
 		for (const auto& argument : owned)
 		{
@@ -614,8 +795,19 @@ void ConsoleApp::ExecuteCommand()
 			OS::Close(std::move(logRead));
 		}
 
-		std::filesystem::create_directories(sessionDir);
-		std::ofstream(donePath, std::ios::trunc);
+		std::filesystem::create_directories(sessionDir.c_str());
+		{
+			OS::FileHandle doneTruncate;
+			OS::FileOpenMode truncateMode;
+			truncateMode.SetWriteOnly();
+			truncateMode.SetCreate();
+			truncateMode.SetTruncate();
+
+			if (OS::Open(doneTruncate, donePath.c_str(), truncateMode))
+			{
+				OS::Close(std::move(doneTruncate));
+			}
+		}
 		{
 			OS::FileHandle logWrite;
 			OS::FileOpenMode truncateMode;
@@ -664,48 +856,34 @@ void ConsoleApp::ExecuteCommand()
 
 		if (!OS::Open(logRead, logPath.c_str(), readMode))
 		{
-			AppendLine(ELineType::Console, "cannot read the session log " + logPath);
+			AppendLine(ELineType::Console, String("cannot read the session log ") + logPath);
 			RenderInput();
 
 			return;
 		}
 
 		sessionState = ESessionState::Running;
-		AppendLine(ELineType::Console, name.empty() ? "session started: the whole suite runs here"
-			: "session started: " + name);
+		AppendLine(ELineType::Console, name.IsEmpty() ? String("session started: the whole suite runs here")
+			: String("session started: ") + name);
 		RenderTabBar();
 	}
 	else if (head == "list")
 	{
 		const auto& testEnv = TestEnv::GetEnv();
-		AppendLine(ELineType::Console, std::to_string(testEnv.GetCollectionCount()) + " collections");
+		AppendLine(ELineType::Console, String(testEnv.GetCollectionCount()) + " collections");
 
 		for (std::size_t index = 0; index < testEnv.GetCollectionCount(); ++index)
 		{
 			const auto& collection = testEnv.GetCollection(index);
-			AppendLine(ELineType::Console, std::string("  ") + collection.GetName() + " ("
-				+ std::to_string(collection.GetTestCount()) + ")");
+			AppendLine(ELineType::Console, String("  ") + collection.GetName() + " ("
+				+ String(collection.GetTestCount()) + ")");
 		}
 	}
 	else if (head == "tab")
 	{
-		std::string lower = rest;
-
-		for (char& character : lower)
-		{
-			character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-		}
-
 		for (std::size_t index = 0; index < 5; ++index)
 		{
-			std::string name = TabNames[index];
-
-			for (char& character : name)
-			{
-				character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-			}
-
-			if (lower == name)
+			if (EqualsIgnoreCase(rest, TabNames[index]))
 			{
 				activeTab = static_cast<uint8_t>(index);
 				followTail = true;
@@ -717,15 +895,15 @@ void ConsoleApp::ExecuteCommand()
 			}
 		}
 
-		AppendLine(ELineType::Console, "unknown tab '" + rest + "' (all, info, warn, error, console)");
+		AppendLine(ELineType::Console, String("unknown tab '") + rest + "' (all, info, warn, error, console)");
 	}
 	else if (head == "clear")
 	{
-		lines.clear();
+		lines.Clear();
 
 		for (auto& indices : typeIndices)
 		{
-			indices.clear();
+			indices.Clear();
 		}
 
 		firstLineNumber = 0;
@@ -747,7 +925,7 @@ void ConsoleApp::ExecuteCommand()
 	}
 	else
 	{
-		AppendLine(ELineType::Console, "unknown command '" + head + "' (try help)");
+		AppendLine(ELineType::Console, String("unknown command '") + head + "' (try help)");
 	}
 
 	RenderInput();
@@ -766,7 +944,7 @@ void ConsoleApp::RenderLogFull()
 		if (viewIndex >= viewCount)
 		{
 			OS::Console::WriteAt(2, static_cast<uint16_t>(logTop + row),
-				Padded("", columns - 3).c_str());
+				Padded(String(), columns - 3).c_str());
 
 			continue;
 		}
@@ -785,11 +963,11 @@ void ConsoleApp::RenderTabBar()
 
 	for (std::size_t index = 0; index < 5; ++index)
 	{
-		const std::string label = std::string("[") + TabNames[index] + "] ";
+		const String label = String("[") + TabNames[index] + "] ";
 		OS::Console::SetTextColour(index == activeTab ? OS::EConsoleColour::BrightWhite
 			: OS::EConsoleColour::BrightBlack);
 		OS::Console::WriteAt(column, 2, label.c_str());
-		column = static_cast<uint16_t>(column + label.size());
+		column = static_cast<uint16_t>(column + label.Length());
 	}
 
 	const char* status = nullptr;
@@ -801,12 +979,12 @@ void ConsoleApp::RenderTabBar()
 		default: status = "session: none    "; break;
 	}
 
-	const std::string statusText = status;
+	const String statusText = status;
 
 	if (statusText != lastStatus)
 	{
 		OS::Console::SetTextColour(OS::EConsoleColour::BrightCyan);
-		OS::Console::WriteAt(static_cast<uint16_t>(columns - statusText.size() - 1), 2, statusText.c_str());
+		OS::Console::WriteAt(static_cast<uint16_t>(columns - statusText.Length() - 1), 2, statusText.c_str());
 		lastStatus = statusText;
 	}
 
@@ -816,8 +994,8 @@ void ConsoleApp::RenderTabBar()
 void ConsoleApp::RenderInput()
 {
 	OS::Console::SetTextColour(OS::EConsoleColour::BrightWhite);
-	OS::Console::WriteAt(2, static_cast<uint16_t>(rows - 2), Padded("> " + input, columns - 3).c_str());
-	OS::Console::SetCursorPosition(static_cast<uint16_t>(3 + input.size()), static_cast<uint16_t>(rows - 2));
+	OS::Console::WriteAt(2, static_cast<uint16_t>(rows - 2), Padded(String("> ") + input, columns - 3).c_str());
+	OS::Console::SetCursorPosition(static_cast<uint16_t>(3 + input.Length()), static_cast<uint16_t>(rows - 2));
 	OS::Console::SetTextColour(OS::EConsoleColour::Default);
 }
 
@@ -845,7 +1023,7 @@ void ConsoleApp::ApplyScroll(const int direction)
 
 std::size_t ConsoleApp::ViewCount() const
 {
-	return activeTab == 0 ? lines.size() : typeIndices[activeTab - 1].size();
+	return activeTab == 0 ? lines.Size() : typeIndices[activeTab - 1].Size();
 }
 
 const ConsoleApp::LogLine& ConsoleApp::ViewLine(const std::size_t index) const

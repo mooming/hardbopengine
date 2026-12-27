@@ -4,17 +4,18 @@
 
 #include <chrono>
 #include <cstdint>
-#include <deque>
-#include <string>
-#include <vector>
 
+#include "Container/Deque.h"
+#include "HSTL/HVector.h"
 #include "OSAL/OSConsole.h"
 #include "OSAL/OSFileHandle.h"
 #include "OSAL/OSProcess.h"
+#include "String/String.h"
 
 
 namespace hbe
 {
+/// API reference: docs/Console/ConsoleApp/index.html
 class ConsoleApp final
 {
 public:
@@ -26,13 +27,13 @@ public:
 		Console
 	};
 
-	explicit ConsoleApp(std::string sessionDirectory) noexcept;
+	explicit ConsoleApp(String sessionDirectory) noexcept;
 
 private:
 	struct LogLine
 	{
 		ELineType type;
-		std::string text;
+		String text;
 	};
 
 	static constexpr std::size_t MaxLines = 5000;
@@ -40,16 +41,16 @@ private:
 	static constexpr std::size_t MaxChunkBytes = 1024 * 1024;
 	static constexpr std::chrono::milliseconds TickTarget {100};
 
-	std::deque<LogLine> lines;
-	std::deque<uint64_t> typeIndices[4];
+	Deque<LogLine> lines;
+	Deque<uint64_t> typeIndices[4];
 	uint64_t firstLineNumber = 0;
 
 	uint8_t activeTab = 0;
 	bool followTail = true;
 	uint64_t scrollPosition = 0;
 
-	std::string input;
-	std::vector<std::string> history;
+	String input;
+	HVector<String> history;
 	std::size_t historyIndex = 0;
 
 	enum class ESessionState : uint8_t
@@ -60,14 +61,14 @@ private:
 	};
 
 	ESessionState sessionState = ESessionState::None;
-	std::string sessionDir;
-	std::string donePath;
+	String sessionDir;
+	String donePath;
 	OS::Process sessionProcess;
 	uint32_t watchedPid = 0;
-	std::string selfPath;
-	std::string logPath;
+	String selfPath;
+	String logPath;
 	OS::FileHandle logRead;
-	std::string pendingBytes;
+	String pendingBytes;
 	std::size_t chunkBytes = MinChunkBytes;
 
 	uint16_t columns = 0;
@@ -77,19 +78,19 @@ private:
 	uint16_t renderedRows = 0;
 	bool logFull = false;
 	bool repaintNeeded = false;
-	std::string lastStatus;
+	String lastStatus;
 	bool quitRequested = false;
-	std::vector<char> readBuffer;
+	HVector<char> readBuffer;
 
 public:
 	void DrawLayout();
 	void Run();
 
 private:
-	[[nodiscard]] static ELineType ClassifyChildLine(const std::string& text);
-	void AppendLine(ELineType type, std::string text);
-	void AppendLineQuiet(ELineType type, std::string text);
-	bool AppendChildLine(const std::string& raw);
+	[[nodiscard]] static ELineType ClassifyChildLine(const String& text);
+	void AppendLine(ELineType type, String text);
+	void AppendLineQuiet(ELineType type, String text);
+	bool AppendChildLine(const String& raw);
 	void TailFile();
 	void HandleKey(OS::EConsoleKey key, char character);
 	void ExecuteCommand();

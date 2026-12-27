@@ -253,6 +253,11 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 				return EConsoleKey::Home;
 			}
 
+			if (value == 3)
+			{
+				return EConsoleKey::Delete;
+			}
+
 			if (value == 4)
 			{
 				return EConsoleKey::End;
@@ -270,6 +275,11 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 		}
 
 		return EConsoleKey::Unknown;
+	}
+
+	if (c == 127 || c == 8)
+	{
+		return EConsoleKey::Backspace;
 	}
 
 	if (c == '\t')
