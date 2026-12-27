@@ -2,14 +2,14 @@
 
 #include "VirtualFile.h"
 
+#include <algorithm>
+#include <cstring>
+
 #include "Core/CommonMacros.h"
 #include "Log/Logger.h"
 #include "OSAL/OSFileOpenMode.h"
 #include "OSAL/OSInputOutput.h"
 #include "String/StringUtil.h"
-
-#include <algorithm>
-#include <cstring>
 
 
 namespace
