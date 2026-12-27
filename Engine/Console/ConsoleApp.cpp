@@ -561,6 +561,8 @@ void ConsoleApp::TailFile()
 			AppendFileLine(line);
 		}
 
+		RenderLogFull();
+
 		return;
 	}
 
