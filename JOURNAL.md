@@ -1,5 +1,36 @@
 # Journal
 
+## 2026-12-27 23:50 - the virtual file, the text index and the console scroll bar
+
+**VirtualFile (Engine/Resource).** The original hsedit design restored and ported onto the engine's
+own types: variable-size chunks (extend to twice the ladder step, split past it, no merge), a chunk
+size ladder keyed to the file size (4K through 4M, step = smallest ladder value at or above
+fileSize/1024), table rebuild when the step changes, LRU eviction that pins dirty chunks, WriteAt
+and Flush. External changes are detected by size plus modification time: VerifyChunks rebuilds,
+AssumeAppend extends the tail only. The OSAL gained positional reads and writes (pread/pwrite,
+overlapped on Windows) and a modification-time query on all three platforms.
+
+**VirtualTextFile.** A lazy line index over a VirtualFile: line offsets discovered on demand, only
+the growth scanned on refresh, a pending tail that resolves on the next append, rebuild on shrink
+or in-place edit.
+
+**Console.** The log pane now tails and fetches history through the virtual text file - the
+console's own byte splitter is retired, the backlog loads for adopted sessions, and scrolling past
+the 5000-line buffer pulls older lines from the log. The pane gained a proportional scroll
+indicator (bright thumb over a dim track in the column inside the right border).
+
+**Defects found on the way.** (1) UnlinkLru corrupted the LRU ends when handed a chunk that was not
+in the list - every second touch destroyed the list. (2) Open's cacheBytes parameter shadowed the
+member, so the ceiling never applied and nothing ever evicted. (3) Parallel testlets sharing one
+temp file deleted each other's files - per-testlet paths fixed it and surfaced a latent SIGBUS in
+the memory-mapping testlet. (4) The comparison that chose the ladder over fixed 4K chunks is in
+.Plans/COMPARE_virtual_file_chunking.md: the table for a 1 GB file costs 10.5 MB fixed versus 40 KB
+laddered.
+
+**State.** 73 collections / 463 testlets green. htmlcheck 1713 pages, 0 problems; both Resource
+headers and the Console header fully documented. Linux and Windows syntax gates clean; the Windows
+build stays with the owner.
+
 ## 2026-12-27 21:40 - console docs complete; two plans drafted
 
 **Console reference.** The ConsoleApp class page, seventeen method pages (including constructors)

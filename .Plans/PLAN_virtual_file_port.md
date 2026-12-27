@@ -1,6 +1,8 @@
 # PLAN — VirtualFile concept ported from hsedit into the engine
 
-Status: **DRAFT v4 — awaiting owner approval**
+Status: **IMPLEMENTED** — phase 1 (VirtualFile) and phase 2 (VirtualTextFile) are in the engine
+with their test collections; phase 3 (console history and the scroll bar) shipped with them. The
+chunking comparison that chose this design lives in .Plans/COMPARE_virtual_file_chunking.md.
 
 Source concept: `~/atelier/hsedit/src/system/VirtualFile.h` — chunked storage, lazy loading, LRU
 caching. The engine ports the **concept**, not the code. The engine version is **read-only with
