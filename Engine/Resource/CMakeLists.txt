@@ -40,6 +40,7 @@ add_library (Resource STATIC
  BufferUtil.cpp
  Resource.cpp
  ResourceManager.cpp
+ VirtualFile.cpp
  Buffer.h
  BufferInputStream.h
  BufferOutputStream.h
@@ -47,6 +48,7 @@ add_library (Resource STATIC
  BufferUtil.h
  Resource.h
  ResourceManager.h
+ VirtualFile.h
 ${PLATFORM_SOURCES}
 )
 

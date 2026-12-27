@@ -210,6 +210,117 @@ size_t Write(const FileHandle& handle, void* buffer, size_t size) noexcept
 	return writtenBytes;
 }
 
+size_t ReadAt(const FileHandle& handle, void* buffer, size_t size, size_t offset) noexcept
+{
+	using namespace hbe;
+	using namespace StringUtil;
+	static auto log = Logger::Get(ToFunctionName(__FUNCSIG__));
+
+	if (unlikely(!handle.IsValid()))
+	{
+		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+		return 0;
+	}
+
+	if (unlikely(buffer == nullptr))
+	{
+		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+		return 0;
+	}
+
+	if (unlikely(size == 0))
+	{
+		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+		return 0;
+	}
+
+	OVERLAPPED overlapped {};
+	overlapped.Offset = static_cast<DWORD>(offset & 0xFFFFFFFFull);
+	overlapped.OffsetHigh = static_cast<DWORD>(offset >> 32);
+
+	DWORD readBytes = 0;
+	BOOL result = ReadFile(static_cast<HANDLE>(handle.data), buffer, static_cast<DWORD>(size), &readBytes, &overlapped);
+
+	if (unlikely(result == FALSE))
+	{
+		log.OutWarning([size, offset](auto& ls)
+		{ ls << "ReadAt failed at offset " << offset << ". " << size << " is expected. Reason(" << GetLastError() << ')'; });
+
+		return 0;
+	}
+
+	return readBytes;
+}
+
+size_t WriteAt(const FileHandle& handle, const void* buffer, size_t size, size_t offset) noexcept
+{
+	using namespace hbe;
+	using namespace StringUtil;
+	static auto log = Logger::Get(ToFunctionName(__FUNCSIG__));
+
+	if (unlikely(!handle.IsValid()))
+	{
+		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+		return 0;
+	}
+
+	if (unlikely(buffer == nullptr))
+	{
+		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+		return 0;
+	}
+
+	if (unlikely(size == 0))
+	{
+		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+		return 0;
+	}
+
+	OVERLAPPED overlapped {};
+	overlapped.Offset = static_cast<DWORD>(offset & 0xFFFFFFFFull);
+	overlapped.OffsetHigh = static_cast<DWORD>(offset >> 32);
+
+	DWORD writtenBytes = 0;
+	BOOL result = WriteFile(static_cast<HANDLE>(handle.data), buffer, static_cast<DWORD>(size), &writtenBytes, &overlapped);
+
+	if (unlikely(result == FALSE))
+	{
+		log.OutWarning([size, offset](auto& ls)
+		{ ls << "WriteAt failed at offset " << offset << ". " << size << " is expected. Reason(" << GetLastError() << ')'; });
+
+		return 0;
+	}
+
+	return writtenBytes;
+}
+
+bool GetModificationTime(const FileHandle& handle, uint64_t& outNanoSecs) noexcept
+{
+	using namespace hbe;
+	using namespace StringUtil;
+	static auto log = Logger::Get(ToFunctionName(__FUNCSIG__));
+
+	if (unlikely(!handle.IsValid()))
+	{
+		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+		return false;
+	}
+
+	FILETIME fileTime {};
+	if (unlikely(GetFileTime(static_cast<HANDLE>(handle.data), nullptr, nullptr, &fileTime) == FALSE))
+	{
+		log.OutWarning([](auto& ls)
+		{ ls << "GetModificationTime failed. Reason(" << GetLastError() << ')'; });
+
+		return false;
+	}
+
+	const ULARGE_INTEGER fileTimeValue {fileTime.dwLowDateTime, fileTime.dwHighDateTime};
+	outNanoSecs = static_cast<uint64_t>(fileTimeValue.QuadPart) * 100ull;
+
+	return true;
+}
+
 bool Truncate(const FileHandle& handle, size_t size) noexcept
 {
 	using namespace hbe;

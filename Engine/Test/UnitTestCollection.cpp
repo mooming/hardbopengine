@@ -74,6 +74,7 @@
 #include "Resource/Buffer.h"
 #include "Resource/BufferInputStream.h"
 #include "Resource/BufferOutputStream.h"
+#include "Resource/VirtualFile.h"
 #include "RingBufferPerf.h"
 #include "String/InlineStringBuilder.h"
 #include "String/StaticString.h"
@@ -164,6 +165,7 @@ void RegisterSuite()
 	testEnv.AddTestCollection<GlobalAllocationTest>("Global allocation counting and tracking");
 	testEnv.AddTestCollection<OSDebugTest>("OS debug helpers and diagnostics output");
 	testEnv.AddTestCollection<OSInputOutputTest>("File open, read, write and mapping round trips");
+	testEnv.AddTestCollection<VirtualFileTest>("Chunked virtual file with the ladder, LRU and refresh");
 	testEnv.AddTestCollection<OSProcessTest>("Process spawn, wait, kill and self-spawn probe");
 	testEnv.AddTestCollection<OSConsoleTest>("Terminal control and the windowed console demo");
 	testEnv.AddTestCollection<OSThreadTest>("Thread lifecycle, sleep and timing helpers");

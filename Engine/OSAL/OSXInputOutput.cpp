@@ -230,6 +230,124 @@ size_t Write(const FileHandle& handle, void* buffer, size_t size) noexcept
 	return result;
 }
 
+size_t ReadAt(const FileHandle& handle, void* buffer, size_t size, size_t offset) noexcept
+{
+	using namespace hbe;
+	using namespace StringUtil;
+
+	static auto log = Logger::Get(ToFunctionName(__PRETTY_FUNCTION__));
+
+	int fd = handle.fd;
+	if (unlikely(fd < 0))
+	{
+		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
+
+		return 0;
+	}
+
+	if (unlikely(buffer == nullptr))
+	{
+		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+
+		return 0;
+	}
+
+	if (unlikely(size == 0))
+	{
+		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+
+		return 0;
+	}
+
+	const ssize_t bytesRead = pread(fd, buffer, size, static_cast<off_t>(offset));
+	if (unlikely(bytesRead < 0))
+	{
+		log.OutWarning([size, offset](auto& ls)
+		{
+			ls << "ReadAt failed at offset " << offset << ". " << size << " is expected. Reason("
+			   << std::strerror(errno) << ')';
+		});
+
+		return 0;
+	}
+
+	return static_cast<size_t>(bytesRead);
+}
+
+size_t WriteAt(const FileHandle& handle, const void* buffer, size_t size, size_t offset) noexcept
+{
+	using namespace hbe;
+	using namespace StringUtil;
+
+	static auto log = Logger::Get(ToFunctionName(__PRETTY_FUNCTION__));
+
+	int fd = handle.fd;
+	if (unlikely(fd < 0))
+	{
+		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
+
+		return 0;
+	}
+
+	if (unlikely(buffer == nullptr))
+	{
+		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+
+		return 0;
+	}
+
+	if (unlikely(size == 0))
+	{
+		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+
+		return 0;
+	}
+
+	const ssize_t bytesWritten = pwrite(fd, buffer, size, static_cast<off_t>(offset));
+	if (unlikely(bytesWritten < 0))
+	{
+		log.OutWarning([size, offset](auto& ls)
+		{
+			ls << "WriteAt failed at offset " << offset << ". " << size << " is expected. Reason("
+			   << std::strerror(errno) << ')';
+		});
+
+		return 0;
+	}
+
+	return static_cast<size_t>(bytesWritten);
+}
+
+bool GetModificationTime(const FileHandle& handle, uint64_t& outNanoSecs) noexcept
+{
+	using namespace hbe;
+	using namespace StringUtil;
+
+	static auto log = Logger::Get(ToFunctionName(__PRETTY_FUNCTION__));
+
+	int fd = handle.fd;
+	if (unlikely(fd < 0))
+	{
+		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
+
+		return false;
+	}
+
+	struct stat fileStat {};
+	if (unlikely(fstat(fd, &fileStat) < 0))
+	{
+		log.OutWarning([fd](auto& ls)
+		{ ls << "GetModificationTime failed for fd " << fd << ". Reason(" << std::strerror(errno) << ')'; });
+
+		return false;
+	}
+
+	outNanoSecs = static_cast<uint64_t>(fileStat.st_mtimespec.tv_sec) * 1000000000ull
+		+ static_cast<uint64_t>(fileStat.st_mtimespec.tv_nsec);
+
+	return true;
+}
+
 bool Truncate(const FileHandle& handle, size_t size) noexcept
 {
 	using namespace hbe;
