@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsoleApp::Handle key — Console module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Console/index.html">Console</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Example</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Console</a> /
+  <a href="index.html">ConsoleApp</a> / Handle key
+</p>
+
+<h1><span class="fn">Handle key</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::ConsoleApp</span>
+  <span class="tag">Engine/Console/ConsoleApp.h</span>
+  Dispatches one decoded key.
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<p class="sig">void HandleKey(OS::EConsoleKey key, char character)</p>
+
+<h2 id="description">Description</h2>
+
+<p>Printable characters and space append to the input line; <code>q</code> quits while the input is empty; <code>Escape</code> quits unconditionally; <code>Backspace</code> drops one UTF-8 code point; <code>Delete</code> is consumed with no effect at the end-of-line cursor; <code>Tab</code> cycles the five tabs; <code>Enter</code> submits the command line; <code>Up</code> and <code>Down</code> walk the history cyclically; <code>PageUp</code> and <code>PageDown</code> scroll a page; <code>Home</code> pins the view to the top, <code>End</code> resumes following the tail.</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<dl><dt>key</dt><dd>The decoded key.</dd><dt>character</dt><dd>The key's byte for <code>Character</code>, otherwise undefined.</dd></dl>
+
+<h2 id="return">Return value</h2>
+
+<p>Nothing.</p>
+
+<h2 id="example">Example</h2>
+
+<pre><code>HandleKey(OS::EConsoleKey::Enter, '\0');</code></pre>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; ConsoleApp</a></span>
+  <span><a href="index.html#methods">All ConsoleApp methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

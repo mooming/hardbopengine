@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsoleApp::Append line quiet — Console module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Console/index.html">Console</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Example</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Console</a> /
+  <a href="index.html">ConsoleApp</a> / Append line quiet
+</p>
+
+<h1><span class="fn">Append line quiet</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::ConsoleApp</span>
+  <span class="tag">Engine/Console/ConsoleApp.h</span>
+  Buffers one line without rendering it.
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<p class="sig">void AppendLineQuiet(ELineType type, String text)</p>
+
+<h2 id="description">Description</h2>
+
+<p>The line is stored and its index recorded in its tab. When the buffer exceeds <code>MaxLines</code>, the oldest line is dropped, the first line number advances, and every tab index below it is discarded — the next render is a full repaint. Callers that want the line visible immediately use <a href="append-line.html"><code>AppendLine</code></a>; the tail loop uses this form and renders in batches.</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<dl><dt>type</dt><dd>The tab the line belongs to.</dd><dt>text</dt><dd>The line's text; taken by move.</dd></dl>
+
+<h2 id="return">Return value</h2>
+
+<p>Nothing.</p>
+
+<h2 id="example">Example</h2>
+
+<pre><code>AppendLineQuiet(ELineType::Console, "buffered for the next render");</code></pre>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; ConsoleApp</a></span>
+  <span><a href="index.html#methods">All ConsoleApp methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

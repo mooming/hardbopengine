@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../Config/index.html">Config</a></li>
+    <li><a href="../Container/index.html">Container</a></li>
+    <li><a class="current" href="../Console/index.html">Console</a></li>
+    <li><a href="../Core/index.html">Core</a></li>
+    <li><a href="../Engine/index.html">Engine</a></li>
+    <li><a href="../HSTL/index.html">HSTL</a></li>
+    <li><a href="../Log/index.html">Log</a></li>
+    <li><a href="../Math/index.html">Math</a></li>
+    <li><a href="../Memory/index.html">Memory</a></li>
+    <li><a href="../OSAL/index.html">OSAL</a></li>
+    <li><a href="../Renderer/index.html">Renderer</a></li>
+    <li><a href="../Resource/index.html">Resource</a></li>
+    <li><a href="../String/index.html">String</a></li>
+    <li><a href="../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This module</h3>
+  <ul>
+    <li><a href="#description">Module description</a></li>
+    <li><a href="#classes">Module classes</a></li>
+    <li><a href="#variables">Module variables</a></li>
+    <li><a href="#functions">Module functions</a></li>
+    <li><a href="#usage">Usage in the engine</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+
+  <h3>Design documents</h3>
+  <ul>
+    <li><a href="../BuildSystem.md">Build system</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb"><a href="../index.html">Module Index</a> / Console</p>
+
+<h1>Console</h1>
+<p class="subtitle">
+  <span class="tag">namespace hbe</span>
+  <span class="tag">Engine/Console</span>
+  1 header, 1 source — the interactive terminal front end: a full-screen console app that tails a test session and accepts commands from the keyboard
+</p>
+
+<h2 id="description">Module description</h2>
+
+<p>
+  The Console module holds one entry, <a href="ConsoleApp/index.html"><code>ConsoleApp</code></a>: the
+  full-screen terminal application <code>EngineTest --console</code> runs. It draws a bordered log pane and a
+  command line, tails the session's log file into it with severity tabs (ALL / INFO / WARN / ERROR / CONSOLE),
+  watches whether the test session is alive, and re-spawns the engine as a child session on demand. It is
+  built on the <a href="../OSAL/index.html">OSAL</a> console surface — raw key input, colours, text windows —
+  and depends on the <a href="../Test/index.html">Test</a> module's <code>TestEnv</code> for the
+  <code>list</code> command.
+</p>
+
+<h2 id="classes">Module classes</h2>
+
+<table>
+  <tr><th>Name</th><th>Kind</th><th>Header</th><th>Role</th></tr>
+  <tr id="consoleapp"><td><a href="ConsoleApp/index.html">ConsoleApp</a></td><td>Class, final</td><td>ConsoleApp.h</td><td>The terminal console app — session log tail, severity tabs, command line, session liveness, terminal restore on exit</td></tr>
+</table>
+
+<h2 id="variables">Module variables</h2>
+
+<p>None exposed.</p>
+
+<h2 id="functions">Module functions</h2>
+
+<p>None. The module is one class; everything it does is a member of <a href="ConsoleApp/index.html"><code>ConsoleApp</code></a>.</p>
+
+<h2 id="usage">Usage in the engine</h2>
+
+<table>
+  <tr><th>Entry</th><th>Instantiated</th><th>Where</th></tr>
+  <tr><td><a href="ConsoleApp/index.html"><code>ConsoleApp</code></a></td><td>Yes — once</td><td><code>Applications/EngineTest/TestMain.cpp</code>, the <code>--console</code> mode: the app is constructed with the session directory and <a href="ConsoleApp/run.html"><code>Run</code></a> is called, blocking until the console quits</td></tr>
+</table>
+
+<p>No other target in <code>Engine/</code> or <code>Applications/</code> constructs it. Every method page of this
+class therefore quotes its call site from inside <code>Engine/Console/ConsoleApp.cpp</code> or from
+<code>TestMain.cpp</code>, and the per-page notes stay short.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Gap</th><th>Detail</th></tr>
+  <tr>
+    <td>None</td>
+    <td>The module holds one entry, and its page documents every declared member: the constructor, the four constants, the nested types, and all sixteen methods. The session-directory file protocol (<code>log</code>, <code>done</code>, <code>stop</code>, <code>console.pid</code>) is a Test-module convention; <code>Applications/EngineTest/TestMain.cpp</code> is its owner.</td>
+  </tr>
+</table>
+
+<footer class="prevnext">
+  <span><a href="../Container/index.html">← Container</a></span>
+  <span><a href="../index.html">Module Index</a></span>
+  <span><a href="../Core/index.html">Core →</a></span>
+</footer>
+
+</main>
+</body>
+</html>

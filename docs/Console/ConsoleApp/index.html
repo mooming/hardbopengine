@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsoleApp — Console module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Console/index.html">Console</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Console</a> /
+  ConsoleApp
+</p>
+
+<h1>ConsoleApp</h1>
+<p class="subtitle">
+  <span class="tag">Engine/Console/ConsoleApp.h</span>
+  Tails a test session's log into a severity-tabbed pane with a command line, watches session liveness, restores the terminal on exit
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A terminal console application for a test session. <code>ConsoleApp</code> tails the session's
+  log file into a scrollable log pane, filters it through five severity tabs (ALL, INFO, WARN,
+  ERROR, CONSOLE), and drives a one-line command input with history. It watches the session's
+  liveness — through an owned child process or a watched parent pid — and closes itself when the
+  session ends, either through the done file or the stop request the session parent leaves behind.
+</p>
+
+<p>
+  The app owns the terminal for its lifetime: raw mode, the alternate draw buffer, a hidden cursor
+  and a scroll region are all entered by <a href="run.html"><code>Run</code></a> and restored on
+  every exit path, including a session that dies under it. Rendering goes through
+  <code>OS::Console</code> and the widget set, so the app never assumes a terminal size larger
+  than 40x12 and redraws completely when the window is resized.
+</p>
+
+<p>
+  The class is not thread-safe and has exactly one entry point:
+  <a href="run.html"><code>Run</code></a> blocks until the user quits or the session ends. A
+  standalone console (no <code>--session</code>) owns its own session directory and can start new
+  sessions with the <code>run</code> command; a console spawned by a session parent watches that
+  parent and honours the parent's stop request.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not templated.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Name</th><th>Value</th><th>What it decides</th></tr>
+  <tr><td><code>MaxLines</code></td><td class="sig">5000</td>
+      <td>The log pane keeps at most this many lines; older lines are dropped with their tab indices.</td></tr>
+  <tr><td><code>MinChunkBytes</code></td><td class="sig">64 * 1024</td>
+      <td>The smallest read chunk the tail loop falls back to when a tick runs long.</td></tr>
+  <tr><td><code>MaxChunkBytes</code></td><td class="sig">1024 * 1024</td>
+      <td>The largest read chunk the tail loop grows to when ticks finish early.</td></tr>
+  <tr><td><code>TickTarget</code></td><td class="sig">100 ms</td>
+      <td>The budget one tail pass may spend before the loop halves its chunk size.</td></tr>
+</table>
+
+<p>The nested types: <code>ELineType</code> (Info, Warn, Error, Console) classes a rendered line
+into a tab; <code>LogLine</code> pairs a type with its text; <code>ESessionState</code> (None,
+Running, Finished) tracks the watched session.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Name</th><th>What it does</th></tr>
+  <tr><td><a href="run.html"><code>Run</code></a></td><td>The whole application loop: liveness, tailing, keys, resize — until quit.</td></tr>
+  <tr><td><a href="draw-layout.html"><code>DrawLayout</code></a></td><td>Draws the frame: log window, separator, command window, tab bar, full repaint.</td></tr>
+  <tr><td><a href="classify-child-line.html"><code>ClassifyChildLine</code></a></td><td>Maps a streamed line to its severity tab.</td></tr>
+  <tr><td><a href="append-line.html"><code>AppendLine</code></a></td><td>Buffers a line and renders the append immediately.</td></tr>
+  <tr><td><a href="append-line-quiet.html"><code>AppendLineQuiet</code></a></td><td>Buffers a line without rendering; the next render picks it up.</td></tr>
+  <tr><td><a href="append-child-line.html"><code>AppendChildLine</code></a></td><td>Strips escape sequences and trailing fill, then buffers a child line.</td></tr>
+  <tr><td><a href="tail-file.html"><code>TailFile</code></a></td><td>Reads newly arrived log bytes, splits lines, adapts the chunk size to the tick budget.</td></tr>
+  <tr><td><a href="handle-key.html"><code>HandleKey</code></a></td><td>Dispatches one decoded key: input, history, tabs, scrolling, quit.</td></tr>
+  <tr><td><a href="execute-command.html"><code>ExecuteCommand</code></a></td><td>Runs the submitted command line (run, list, tab, clear, help, quit).</td></tr>
+  <tr><td><a href="render-appends.html"><code>RenderAppends</code></a></td><td>Renders recently appended lines cheaply, or falls back to a full repaint.</td></tr>
+  <tr><td><a href="render-log-full.html"><code>RenderLogFull</code></a></td><td>Repaints the whole log pane from the current view.</td></tr>
+  <tr><td><a href="render-tab-bar.html"><code>RenderTabBar</code></a></td><td>Repaints the five tabs and the session status.</td></tr>
+  <tr><td><a href="render-input.html"><code>RenderInput</code></a></td><td>Repaints the command line and places the cursor after the text.</td></tr>
+  <tr><td><a href="apply-scroll.html"><code>ApplyScroll</code></a></td><td>Moves the viewport a page up or down and releases follow-the-tail.</td></tr>
+  <tr><td><a href="view-count.html"><code>ViewCount</code></a></td><td>Answers how many lines the active tab shows.</td></tr>
+  <tr><td><a href="view-line.html"><code>ViewLine</code></a></td><td>Answers the line the active tab shows at a view index.</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None in the public surface. The implementation file keeps anonymous-namespace helpers (process
+liveness, UTF-8-aware padding and truncation, whole-file reads, exit-code parsing, file-name
+extraction) that are not part of the contract.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>This page documents every method the header declares and the class constants and nested types.
+The session-file protocol (log, pick.result, done, stop, console.pid) is described on the
+<code>run</code> and <code>tail-file</code> pages where the app consumes it.</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; ConsoleApp</a></span>
+  <span><a href="index.html#methods">All ConsoleApp methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

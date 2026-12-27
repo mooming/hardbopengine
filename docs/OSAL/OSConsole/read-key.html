@@ -85,16 +85,18 @@
   <code>1</code> to <code>Home</code>, <code>4</code> to <code>End</code>, <code>5</code> to
   <code>PageUp</code> and <code>6</code> to <code>PageDown</code>. A number not terminated by
   <code>~</code>, or one with no mapping, is <code>Unknown</code>. Carriage return and line feed are
-  <code>Enter</code>, space is <code>Space</code>, tab is <code>Tab</code>, and a printable byte sets
-  <code>character</code> and answers <code>Character</code>.
+  <code>Enter</code>, space is <code>Space</code>, tab is <code>Tab</code>, byte <code>127</code> or
+  <code>8</code> is <code>Backspace</code>, the <code>3 ~</code> sequence is <code>Delete</code>, and a
+  printable byte sets <code>character</code> and answers <code>Character</code>.
 </p>
 
 <p>
   <strong>The Windows mapping is the <code>_getch</code> codes</strong>: a <code>0</code> or
   <code>0xE0</code> prefix introduces a special key — <code>72</code> <code>Up</code>,
   <code>80</code> <code>Down</code>, <code>71</code> <code>Home</code>, <code>79</code> <code>End</code>,
-  <code>73</code> <code>PageUp</code>, <code>81</code> <code>PageDown</code> — and <code>27</code> is
-  <code>Escape</code>. The <code>Enter</code>, <code>Space</code> and <code>Character</code> rules are
+  <code>73</code> <code>PageUp</code>, <code>81</code> <code>PageDown</code>,
+  <code>83</code> <code>Delete</code> — and <code>27</code> is <code>Escape</code>; byte
+  <code>8</code> or <code>127</code> is <code>Backspace</code>. The <code>Enter</code>, <code>Space</code> and <code>Character</code> rules are
   the same as POSIX.
 </p>
 
