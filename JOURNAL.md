@@ -1,5 +1,16 @@
 # Journal
 
+## 2026-12-27 21:40 - console docs complete; two plans drafted
+
+**Console reference.** The ConsoleApp class page, seventeen method pages (including constructors)
+and the Console module page are written and gated: 1665 pages checked, 0 problems; the header is
+fully addressed.
+
+**Plans awaiting approval.** .Plans/PLAN_os_network.md (TCP/UDP OSAL on the three platforms,
+Socket as a move-only handle class, loopback-tested) and .Plans/PLAN_virtual_file_port.md (the
+hsedit VirtualFile concept - chunked, lazy, LRU-cached - ported onto the engine's own types
+under Engine/Resource).
+
 ## 2026-12-27 21:00 - the console app on engine types; three String landmines
 
 **Console.** ConsoleApp now builds on String, Deque and HVector, reads session files through the
