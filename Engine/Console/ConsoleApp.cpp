@@ -555,6 +555,7 @@ void ConsoleApp::TailFile()
 		AppendFileLine(line);
 	}
 
+	logFile.SunsetIdleChunks(SunsetAgeNanoSecs);
 	RenderAppends(logFile.GetLineCount() - known);
 }
 

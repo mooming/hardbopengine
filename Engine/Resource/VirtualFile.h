@@ -32,6 +32,7 @@ public:
 		OffsetType size = 0;
 		bool isLoaded = false;
 		bool isDirty = false;
+		uint64_t lastUsedNanoSecs = 0;
 		ChunkIndex lruPrev = InvalidChunkIndex;
 		ChunkIndex lruNext = InvalidChunkIndex;
 	};
@@ -78,6 +79,7 @@ public:
 	size_t Write(OffsetType offset, const void* data, size_t bytes);
 	bool Flush();
 	size_t Refresh(ERefreshPolicy policy);
+	std::size_t SunsetIdleChunks(uint64_t idleNanoSecs);
 
 private:
 	void BuildTable();
@@ -86,6 +88,7 @@ private:
 	void LoadChunk(ChunkIndex index);
 	void UnloadChunk(ChunkIndex index) noexcept;
 	[[nodiscard]] bool EvictLruBack() noexcept;
+	[[nodiscard]] uint64_t NowNanoSecs() const noexcept;
 	void TouchLru(ChunkIndex index) noexcept;
 	void UnlinkLru(ChunkIndex index) noexcept;
 	void ExtendToFit(OffsetType requiredSize);

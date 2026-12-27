@@ -43,6 +43,7 @@ private:
 
 	static constexpr std::size_t MaxLineBytes = 8192;
 	static constexpr std::chrono::milliseconds TickTarget {100};
+	static constexpr uint64_t SunsetAgeNanoSecs = 5'000'000'000ull;
 
 	Deque<LogLine> lines;
 	Deque<int64_t> typeIndices[4];

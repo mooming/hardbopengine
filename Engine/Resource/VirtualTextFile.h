@@ -42,6 +42,7 @@ public:
 
 	size_t ReadLine(size_t line, void* outBuffer, size_t bytes);
 	size_t Refresh(ERefreshPolicy policy);
+	std::size_t SunsetIdleChunks(uint64_t idleNanoSecs);
 
 private:
 	void ScanFrom(size_t start);

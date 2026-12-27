@@ -3,6 +3,9 @@
 #include "VirtualFile.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <thread>
 #include <cstring>
 
 #include "Core/CommonMacros.h"
@@ -307,6 +310,35 @@ bool VirtualFile::Flush()
 	return success;
 }
 
+size_t VirtualFile::SunsetIdleChunks(uint64_t idleNanoSecs)
+{
+	const uint64_t now = NowNanoSecs();
+	std::size_t released = 0;
+	ChunkIndex index = lruBack;
+
+	while (index != InvalidChunkIndex)
+	{
+		const ChunkInfo& chunk = chunks[index];
+
+		if (now - chunk.lastUsedNanoSecs < idleNanoSecs)
+		{
+			break;
+		}
+
+		const ChunkIndex previous = chunk.lruPrev;
+
+		if (chunk.isLoaded && !chunk.isDirty && chunk.offset + chunk.size <= fileSize)
+		{
+			UnloadChunk(index);
+			++released;
+		}
+
+		index = previous;
+	}
+
+	return released;
+}
+
 size_t VirtualFile::Refresh(ERefreshPolicy policy)
 {
 	if (!IsOpen())
@@ -468,16 +500,27 @@ bool VirtualFile::EvictLruBack() noexcept
 	return false;
 }
 
+uint64_t VirtualFile::NowNanoSecs() const noexcept
+{
+	return static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+}
+
 void VirtualFile::TouchLru(ChunkIndex index) noexcept
 {
+	chunks[index].lastUsedNanoSecs = NowNanoSecs();
+
 	if (lruFront == index)
 	{
 		return;
 	}
 
-	UnlinkLru(index);
-
 	ChunkInfo& chunk = chunks[index];
+
+	if (lruBack == index || chunk.lruPrev != InvalidChunkIndex || chunk.lruNext != InvalidChunkIndex)
+	{
+		UnlinkLru(index);
+	}
+
 	chunk.lruPrev = InvalidChunkIndex;
 	chunk.lruNext = lruFront;
 
@@ -497,11 +540,6 @@ void VirtualFile::TouchLru(ChunkIndex index) noexcept
 void VirtualFile::UnlinkLru(ChunkIndex index) noexcept
 {
 	ChunkInfo& chunk = chunks[index];
-
-	if (chunk.lruPrev == InvalidChunkIndex && chunk.lruNext == InvalidChunkIndex)
-	{
-		return;
-	}
 
 	if (chunk.lruPrev != InvalidChunkIndex)
 	{
@@ -1320,6 +1358,94 @@ void VirtualFileTest::Prepare()
 					std::chrono::steady_clock::now() - start).count();
 				ls << "Append refresh: 100 rounds in " << microseconds << " us ("
 				   << microseconds / 100 << " us each)" << lf;
+			}
+		}
+
+
+		OS::Delete(path);
+	});
+
+	AddTest("Sunset the idle chunks behind the write range", [&, this](auto& ls)
+	{
+		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		ClearTestFile(path.c_str());
+		{
+			VirtualFile file;
+			if (!file.Open(path, TestChunkBytes, 16 * TestChunkBytes))
+			{
+				ls << "Open failed." << lferr;
+				return;
+			}
+
+			char block[TestChunkBytes];
+			for (size_t chunk = 0; chunk < 3; ++chunk)
+			{
+				std::memset(block, static_cast<int>(chunk) + 1, sizeof(block));
+				file.Write(chunk * TestChunkBytes, block, sizeof(block));
+			}
+
+			file.Flush();
+			file.Close();
+		}
+		{
+			VirtualFile file;
+			if (!file.Open(path, TestChunkBytes, 16 * TestChunkBytes))
+			{
+				ls << "Reopen failed." << lferr;
+				return;
+			}
+
+			char buffer[TestChunkBytes];
+
+			for (size_t chunk = 0; chunk < 3; ++chunk)
+			{
+				file.Read(chunk * TestChunkBytes, buffer, sizeof(buffer));
+			}
+
+			if (file.GetLoadedBytes() != 3 * TestChunkBytes)
+			{
+				ls << "The warm-up did not load three chunks." << lferr;
+				return;
+			}
+
+			std::this_thread::sleep_for(std::chrono::milliseconds(150));
+
+			if (file.SunsetIdleChunks(100'000'000ull) != 3)
+			{
+				ls << "The sunset released " << 3 - file.GetLoadedBytes() / TestChunkBytes
+				   << " of three idle chunks." << lferr;
+				return;
+			}
+
+			if (file.GetLoadedBytes() != 0)
+			{
+				ls << "The sunset left " << file.GetLoadedBytes() << " bytes loaded." << lferr;
+				return;
+			}
+
+			file.Read(0, buffer, sizeof(buffer));
+			file.Read(TestChunkBytes, buffer, sizeof(buffer));
+			std::this_thread::sleep_for(std::chrono::milliseconds(150));
+			file.Read(TestChunkBytes, buffer, sizeof(buffer));
+
+			if (file.SunsetIdleChunks(100'000'000ull) != 1)
+			{
+				ls << "The sunset did not keep the recently used chunk." << lferr;
+				return;
+			}
+
+			if (file.GetLoadedBytes() != TestChunkBytes)
+			{
+				ls << "Loaded bytes are " << file.GetLoadedBytes() << ", but one chunk is expected." << lferr;
+				return;
+			}
+
+			file.Read(TestChunkBytes, buffer, sizeof(buffer));
+
+			if (buffer[0] != 2)
+			{
+				ls << "The surviving chunk lost its pattern." << lferr;
+				return;
 			}
 		}
 

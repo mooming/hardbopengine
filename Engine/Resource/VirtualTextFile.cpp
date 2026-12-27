@@ -150,6 +150,11 @@ size_t VirtualTextFile::Refresh(ERefreshPolicy policy)
 	return newSize;
 }
 
+std::size_t VirtualTextFile::SunsetIdleChunks(uint64_t idleNanoSecs)
+{
+	return file.SunsetIdleChunks(idleNanoSecs);
+}
+
 void VirtualTextFile::ScanFrom(size_t start)
 {
 	char buffer[4096];
