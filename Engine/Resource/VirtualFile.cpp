@@ -1213,6 +1213,116 @@ void VirtualFileTest::Prepare()
 			}
 		}
 
+
+		OS::Delete(path);
+	});
+
+	AddTest("Measure the ladder's behaviour", [&, this](auto& ls)
+	{
+		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		ClearTestFile(path.c_str());
+		constexpr size_t FileBytes = 16 * 1024 * 1024;
+		{
+			VirtualFile file;
+			if (!file.Open(path, TestChunkBytes, VirtualFile::DefaultCacheBytes))
+			{
+				ls << "Open failed." << lferr;
+				return;
+			}
+
+			char block[64 * 1024];
+			std::memset(block, 7, sizeof(block));
+
+			for (size_t offset = 0; offset < FileBytes; offset += sizeof(block))
+			{
+				file.Write(offset, block, sizeof(block));
+			}
+
+			file.Flush();
+			file.Close();
+		}
+		{
+			VirtualFile file;
+			if (!file.Open(path, TestChunkBytes, VirtualFile::DefaultCacheBytes))
+			{
+				ls << "Reopen failed." << lferr;
+				return;
+			}
+			{
+				const auto start = std::chrono::steady_clock::now();
+				char block[64 * 1024];
+
+				for (size_t offset = 0; offset < FileBytes; offset += sizeof(block))
+				{
+					file.Read(offset, block, sizeof(block));
+				}
+
+				const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
+					std::chrono::steady_clock::now() - start).count();
+				const auto mibs = microseconds > 0 ? FileBytes * 1000000uz / (1024 * 1024) / microseconds : 0;
+				ls << "Sequential: " << (FileBytes / (1024 * 1024)) << " MiB in " << microseconds << " us ("
+				   << mibs << " MiB/s)" << lf;
+			}
+			{
+				const auto start = std::chrono::steady_clock::now();
+				size_t checksum = 0;
+				char page[4096];
+
+				for (size_t probe = 0; probe < 2000; ++probe)
+				{
+					const size_t offset = (probe * 2654435761uz) % (FileBytes - sizeof(page));
+					file.Read(offset, page, sizeof(page));
+					checksum += page[0];
+				}
+
+				const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
+					std::chrono::steady_clock::now() - start).count();
+				ls << "Random: 2000 x 4 KiB touches in " << microseconds << " us, checksum " << checksum << lf;
+			}
+			{
+				const size_t tableBytes = file.GetChunkCount() * sizeof(VirtualFile::ChunkInfo);
+				ls << "Table: " << file.GetChunkCount() << " chunks, " << tableBytes
+				   << " bytes for " << (FileBytes / (1024 * 1024)) << " MiB" << lf;
+
+				if (file.GetChunkCount() != 1024)
+				{
+					ls << "A 16 MiB file should tile into 1024 chunks of 16K, not " << file.GetChunkCount()
+					   << "." << lferr;
+					return;
+				}
+			}
+			{
+				const auto start = std::chrono::steady_clock::now();
+				char line[4096];
+
+				for (size_t round = 0; round < 100; ++round)
+				{
+					std::memset(line, 9, sizeof(line));
+					{
+						FileHandle raw;
+						FileOpenMode openMode;
+						openMode.SetReadWrite();
+
+						if (!Open(raw, path, openMode))
+						{
+							ls << "The raw open failed." << lferr;
+							return;
+						}
+
+						WriteAt(raw, line, sizeof(line), file.GetSize());
+						Close(std::move(raw));
+					}
+
+					file.Refresh(ERefreshPolicy::AssumeAppend);
+				}
+
+				const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
+					std::chrono::steady_clock::now() - start).count();
+				ls << "Append refresh: 100 rounds in " << microseconds << " us ("
+				   << microseconds / 100 << " us each)" << lf;
+			}
+		}
+
 		OS::Delete(path);
 	});
 }
