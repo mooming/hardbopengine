@@ -1,5 +1,30 @@
 # Journal
 
+## 2026-12-27 21:00 - the console app on engine types; three String landmines
+
+**Console.** ConsoleApp now builds on String, Deque and HVector, reads session files through the
+OSAL, and logs through the engine logger. Backspace and Delete joined EConsoleKey, decoded on all
+three platforms; backspace drops a whole UTF-8 code point. Verified by PTY: list, tab, history
+recall, backspace editing, and the full adoption flow ending in "session finished with code 0".
+
+**Defects found on the way, all root-caused with probe programs.**
+1. String::AppendSelf(char) grew the buffer one byte too many and wrote past the NUL - content
+   never changed while the length doubled. Fixed in the engine.
+2. sizeof on a `const char* const` constant is the pointer's size (8), not the literal's (13), so
+   the session-id prefix length was 7 and the console sent its session a corrupted id. Fixed by
+   making the constant a char array.
+3. `String + int` compiles and silently degrades to pointer arithmetic through the implicit
+   `operator const char*`; +0 dropped the number entirely. Callers must wrap integers in
+   String(...) explicitly. Recorded as an API hazard; the engine-wide audit is open.
+4. Find/FindLast return Length() when not found, not an invalid index - the not-found convention
+   is "past the end", and callers must compare against Length().
+
+**Adoption race.** A session that terminated but left a done file now reads as finished, not
+gone - the console re-reads done when it notices the process is gone.
+
+**Pending.** The docs pages for ConsoleApp (class + method pages + the Console module page) are
+authored next; the header's API-reference pointer is already in place.
+
 ## 2026-12-26 09:30 - the multi-process runner, the console module, British colours
 
 **Runner.** EngineTest now spawns one child per testlet, N = hardware threads at a time, with a
