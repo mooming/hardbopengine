@@ -1,5 +1,27 @@
 # Journal
 
+## 2026-12-28 00:40 - the backlog render fix, the ladder measured, the String audit
+
+**Backlog render defect (owner-reported).** An adopted console loaded the session log's backlog and
+returned without rendering: the ALL tab stayed blank and live lines filled from the top until a tab
+switch forced a full repaint. The backlog load now repaints before returning; PTY-verified on a
+real adoption (content renders immediately, thumb at the bottom).
+
+**The ladder measured (the plan's empirical gate).** A 16 MiB file tiles into 1024 chunks of 16K
+with a 40 KB table, exactly the rule's prediction. Sequential reads through the cache run at about
+5.6 GiB/s, 2000 scattered 4 KiB touches take 0.7 ms, and an AssumeAppend refresh costs about 18
+microseconds. The numbers live in the new "Measure the ladder's behaviour" testlet.
+
+**String + integer audit.** The hazard: String's implicit `operator const char*` turns
+`stringExpr + intExpr` into pointer arithmetic — +0 drops the number, +N shifts into the text. A
+pattern sweep over Engine and Applications found no live sites beyond the three already fixed; the
+remaining hits are raw-buffer arithmetic and std::string expressions, which are fine. The root
+enabler stays: the conversion operator is implicit (String.h line 135). Making it explicit or
+removing it is an API decision for the owner — it would ripple through logger and test code.
+
+**CI retired from the loop.** The owner verifies Windows on a Windows PC; CI is no longer watched.
+The last CI-caught defects (two signed/unsigned narrowings) are fixed on master.
+
 ## 2026-12-27 23:50 - the virtual file, the text index and the console scroll bar
 
 **VirtualFile (Engine/Resource).** The original hsedit design restored and ported onto the engine's
