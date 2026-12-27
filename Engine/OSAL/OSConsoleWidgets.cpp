@@ -217,20 +217,20 @@ void Table::AddRow(std::initializer_list<const char*> cells)
 
 	for (const char* cell : cells)
 	{
-		row.push_back(Cell{cell ? cell : "", EConsoleColor::Default});
+		row.push_back(Cell{cell ? cell : "", EConsoleColour::Default});
 	}
 
 	rows.push_back(std::move(row));
 }
 
-void Table::SetCell(const uint16_t row, const uint16_t column, const char* text, const EConsoleColor color)
+void Table::SetCell(const uint16_t row, const uint16_t column, const char* text, const EConsoleColour colour)
 {
 	if (row >= rows.size() || column >= columns.size())
 	{
 		return;
 	}
 
-	rows[row][column] = Cell{text ? text : "", color};
+	rows[row][column] = Cell{text ? text : "", colour};
 }
 
 void Table::Render(const uint16_t column, const uint16_t row) const
@@ -298,11 +298,11 @@ void Table::Render(const uint16_t column, const uint16_t row) const
 		for (std::size_t cellIndex = 0; cellIndex < columns.size(); ++cellIndex)
 		{
 			const Cell& cell = rows[rowIndex][cellIndex];
-			const EConsoleColor previous = GetTextColor();
+			const EConsoleColour previous = GetTextColour();
 
-			if (cell.color != EConsoleColor::Default)
+			if (cell.colour != EConsoleColour::Default)
 			{
-				SetTextColor(cell.color);
+				SetTextColour(cell.colour);
 			}
 
 			const std::string fitted = " " + FitText(cell.text,
@@ -310,9 +310,9 @@ void Table::Render(const uint16_t column, const uint16_t row) const
 
 			WriteAt(static_cast<uint16_t>(column + columnOffsets[cellIndex] + 1), line, fitted.c_str());
 
-			if (cell.color != EConsoleColor::Default)
+			if (cell.colour != EConsoleColour::Default)
 			{
-				SetTextColor(previous);
+				SetTextColour(previous);
 			}
 
 			WriteAt(static_cast<uint16_t>(column + columnOffsets[cellIndex]), line, glyphs.vertical);

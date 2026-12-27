@@ -32,6 +32,7 @@ include_directories ( ${CMAKE_SOURCE_DIR}
  ${CMAKE_SOURCE_DIR}/Engine/Renderer
  )
 add_subdirectory (Config)
+add_subdirectory (Console)
 add_subdirectory (Container)
 add_subdirectory (Core)
 add_subdirectory (Engine)

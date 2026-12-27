@@ -298,7 +298,7 @@ void OSConsoleTest::Prepare()
 		OS::Console::Table table({{"A", 6}, {"B", 6}});
 		table.AddRow({"one", "two"});
 
-		OS::Console::SetTextColor(OS::EConsoleColor::BrightYellow);
+		OS::Console::SetTextColour(OS::EConsoleColour::BrightYellow);
 		table.Render(1, 1);
 
 		OS::Console::TextWindow window(20, 1, 12, 5, OS::Console::TextWindow::EBorder::Double);

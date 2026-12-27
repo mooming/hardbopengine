@@ -5,51 +5,15 @@
 #include <cstdint>
 #include <string>
 
+#include "OSConsoleColour.h"
+#include "OSConsoleKey.h"
+
 
 namespace OS
 {
-/// API reference: docs/OSAL/EConsoleColor/index.html
-enum class EConsoleColor : uint8_t
-{
-	Black,
-	Red,
-	Green,
-	Yellow,
-	Blue,
-	Magenta,
-	Cyan,
-	White,
-	BrightBlack,
-	BrightRed,
-	BrightGreen,
-	BrightYellow,
-	BrightBlue,
-	BrightMagenta,
-	BrightCyan,
-	BrightWhite,
-	Default
-};
-
-/// API reference: docs/OSAL/EConsoleKey/index.html
-enum class EConsoleKey : uint8_t
-{
-	Up,
-	Down,
-	PageUp,
-	PageDown,
-	Home,
-	End,
-	Tab,
-	Enter,
-	Escape,
-	Space,
-	Character,
-	Unknown,
-	None
-};
-
 namespace Console
 {
+/// API reference: docs/OSAL/OSConsole/index.html
 [[nodiscard]] bool IsInteractive() noexcept;
 
 void EnterRawMode() noexcept;
@@ -66,12 +30,12 @@ void WriteAt(uint16_t column, uint16_t row, const char* text) noexcept;
 
 void SetTitle(const char* title) noexcept;
 
-void SetTextColor(EConsoleColor color) noexcept;
-void SetBackgroundColor(EConsoleColor color) noexcept;
-void ResetColors() noexcept;
+void SetTextColour(EConsoleColour colour) noexcept;
+void SetBackgroundColour(EConsoleColour colour) noexcept;
+void ResetColours() noexcept;
 
-[[nodiscard]] EConsoleColor GetTextColor() noexcept;
-[[nodiscard]] EConsoleColor GetBackgroundColor() noexcept;
+[[nodiscard]] EConsoleColour GetTextColour() noexcept;
+[[nodiscard]] EConsoleColour GetBackgroundColour() noexcept;
 
 [[nodiscard]] bool GetTextMode(uint16_t& columns, uint16_t& rows) noexcept;
 bool SetTextMode(uint16_t columns, uint16_t rows) noexcept;

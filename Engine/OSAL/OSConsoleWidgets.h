@@ -67,7 +67,7 @@ public:
 	struct Cell
 	{
 		std::string text;
-		EConsoleColor color = EConsoleColor::Default;
+		EConsoleColour colour = EConsoleColour::Default;
 	};
 
 	struct Column
@@ -87,7 +87,7 @@ public:
 
 	void SetBorder(EBorder border) noexcept;
 	void AddRow(std::initializer_list<const char*> cells);
-	void SetCell(uint16_t row, uint16_t column, const char* text, EConsoleColor color = EConsoleColor::Default);
+	void SetCell(uint16_t row, uint16_t column, const char* text, EConsoleColour colour = EConsoleColour::Default);
 
 	void Render(uint16_t column, uint16_t row) const;
 

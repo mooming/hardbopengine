@@ -136,10 +136,10 @@ void ConsoleApp::DrawLayout()
 	std::printf("\033[%u;%ur", logTop, logBottom);
 	std::fflush(stdout);
 
-	OS::Console::SetTextColor(OS::EConsoleColor::BrightBlack);
+	OS::Console::SetTextColour(OS::EConsoleColour::BrightBlack);
 	const std::string separator(columns, '=');
 	OS::Console::WriteAt(1, static_cast<uint16_t>(rows - 4), separator.c_str());
-	OS::Console::SetTextColor(OS::EConsoleColor::Default);
+	OS::Console::SetTextColour(OS::EConsoleColour::Default);
 
 	OS::Console::WriteAt(2, static_cast<uint16_t>(rows - 1), HintLine);
 	RenderTabBar();
@@ -786,8 +786,8 @@ void ConsoleApp::RenderTabBar()
 	for (std::size_t index = 0; index < 5; ++index)
 	{
 		const std::string label = std::string("[") + TabNames[index] + "] ";
-		OS::Console::SetTextColor(index == activeTab ? OS::EConsoleColor::BrightWhite
-			: OS::EConsoleColor::BrightBlack);
+		OS::Console::SetTextColour(index == activeTab ? OS::EConsoleColour::BrightWhite
+			: OS::EConsoleColour::BrightBlack);
 		OS::Console::WriteAt(column, 2, label.c_str());
 		column = static_cast<uint16_t>(column + label.size());
 	}
@@ -805,20 +805,20 @@ void ConsoleApp::RenderTabBar()
 
 	if (statusText != lastStatus)
 	{
-		OS::Console::SetTextColor(OS::EConsoleColor::BrightCyan);
+		OS::Console::SetTextColour(OS::EConsoleColour::BrightCyan);
 		OS::Console::WriteAt(static_cast<uint16_t>(columns - statusText.size() - 1), 2, statusText.c_str());
 		lastStatus = statusText;
 	}
 
-	OS::Console::SetTextColor(OS::EConsoleColor::Default);
+	OS::Console::SetTextColour(OS::EConsoleColour::Default);
 }
 
 void ConsoleApp::RenderInput()
 {
-	OS::Console::SetTextColor(OS::EConsoleColor::BrightWhite);
+	OS::Console::SetTextColour(OS::EConsoleColour::BrightWhite);
 	OS::Console::WriteAt(2, static_cast<uint16_t>(rows - 2), Padded("> " + input, columns - 3).c_str());
 	OS::Console::SetCursorPosition(static_cast<uint16_t>(3 + input.size()), static_cast<uint16_t>(rows - 2));
-	OS::Console::SetTextColor(OS::EConsoleColor::Default);
+	OS::Console::SetTextColour(OS::EConsoleColour::Default);
 }
 
 void ConsoleApp::ApplyScroll(const int direction)

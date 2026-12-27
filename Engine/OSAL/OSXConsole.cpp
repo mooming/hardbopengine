@@ -17,8 +17,8 @@ namespace
 {
 termios originalTermios {};
 bool rawModeEntered = false;
-EConsoleColor textColor = EConsoleColor::Default;
-EConsoleColor backgroundColor = EConsoleColor::Default;
+EConsoleColour textColour = EConsoleColour::Default;
+EConsoleColour backgroundColour = EConsoleColour::Default;
 
 [[nodiscard]] int ReadByte()
 {
@@ -28,16 +28,16 @@ EConsoleColor backgroundColor = EConsoleColor::Default;
 	return bytesRead == 1 ? c : -1;
 }
 
-[[nodiscard]] int ToAnsiCode(const EConsoleColor color, const bool isBackground)
+[[nodiscard]] int ToAnsiCode(const EConsoleColour colour, const bool isBackground)
 {
 	const int base = isBackground ? 40 : 30;
 
-	if (color == EConsoleColor::Default)
+	if (colour == EConsoleColour::Default)
 	{
 		return base + 9;
 	}
 
-	const auto index = static_cast<int>(color);
+	const auto index = static_cast<int>(colour);
 	const bool isBright = index >= 8;
 
 	return base + (index % 8) + (isBright ? 60 : 0);
@@ -123,36 +123,36 @@ void SetTitle(const char* title) noexcept
 	std::fflush(stdout);
 }
 
-void SetTextColor(const EConsoleColor color) noexcept
+void SetTextColour(const EConsoleColour colour) noexcept
 {
-	textColor = color;
-	std::printf("\033[%dm", ToAnsiCode(color, false));
+	textColour = colour;
+	std::printf("\033[%dm", ToAnsiCode(colour, false));
 	std::fflush(stdout);
 }
 
-void SetBackgroundColor(const EConsoleColor color) noexcept
+void SetBackgroundColour(const EConsoleColour colour) noexcept
 {
-	backgroundColor = color;
-	std::printf("\033[%dm", ToAnsiCode(color, true));
+	backgroundColour = colour;
+	std::printf("\033[%dm", ToAnsiCode(colour, true));
 	std::fflush(stdout);
 }
 
-void ResetColors() noexcept
+void ResetColours() noexcept
 {
-	textColor = EConsoleColor::Default;
-	backgroundColor = EConsoleColor::Default;
+	textColour = EConsoleColour::Default;
+	backgroundColour = EConsoleColour::Default;
 	std::fputs("\033[0m", stdout);
 	std::fflush(stdout);
 }
 
-EConsoleColor GetTextColor() noexcept
+EConsoleColour GetTextColour() noexcept
 {
-	return textColor;
+	return textColour;
 }
 
-EConsoleColor GetBackgroundColor() noexcept
+EConsoleColour GetBackgroundColour() noexcept
 {
-	return backgroundColor;
+	return backgroundColour;
 }
 
 bool GetTextMode(uint16_t& columns, uint16_t& rows) noexcept

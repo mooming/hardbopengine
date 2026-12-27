@@ -21,7 +21,7 @@
 #include <unistd.h>
 #endif // PLATFORM_WINDOWS
 
-#include "ConsoleApp.h"
+#include "Console/ConsoleApp.h"
 #include "ConsoleDemo.h"
 #include "Engine/Engine.h"
 #include "Memory/MemoryManager.h"
