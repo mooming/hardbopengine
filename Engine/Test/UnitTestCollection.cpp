@@ -66,6 +66,7 @@
 #include "OSAL/OSConsole.h"
 #include "OSAL/OSDebug.h"
 #include "OSAL/OSInputOutput.h"
+#include "OSAL/OSNetwork.h"
 #include "OSAL/OSProcess.h"
 #include "OSAL/OSThread.h"
 #include "OSAL/Window.h"
@@ -166,6 +167,7 @@ void RegisterSuite()
 	testEnv.AddTestCollection<GlobalAllocationTest>("Global allocation counting and tracking");
 	testEnv.AddTestCollection<OSDebugTest>("OS debug helpers and diagnostics output");
 	testEnv.AddTestCollection<OSInputOutputTest>("File open, read, write and mapping round trips");
+	testEnv.AddTestCollection<OSNetworkTest>("Socket TCP and UDP round trips on the loopback");
 	testEnv.AddTestCollection<VirtualFileTest>("Chunked virtual file with the ladder, LRU and refresh");
 	testEnv.AddTestCollection<VirtualTextFileTest>("Lazy line index over a virtual file");
 	testEnv.AddTestCollection<OSProcessTest>("Process spawn, wait, kill and self-spawn probe");

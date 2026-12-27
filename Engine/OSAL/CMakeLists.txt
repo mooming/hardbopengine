@@ -48,6 +48,7 @@ add_library (OSAL STATIC
  LinuxInputOutput.cpp
  LinuxMapSyncMode.cpp
  LinuxMemory.cpp
+ LinuxNetwork.cpp
  LinuxProcess.cpp
  LinuxProtectionMode.cpp
  LinuxThread.cpp
@@ -57,6 +58,7 @@ add_library (OSAL STATIC
  OSConsoleWidgets.cpp
  OSDebug.cpp
  OSInputOutput.cpp
+ OSNetwork.cpp
  OSMemory.cpp
  OSProcess.cpp
  OSThread.cpp
@@ -67,6 +69,7 @@ add_library (OSAL STATIC
  OSXInputOutput.cpp
  OSXMapSyncMode.cpp
  OSXMemory.cpp
+ OSXNetwork.cpp
  OSXProcess.cpp
  OSXProtectionMode.cpp
  OSXThread.cpp
@@ -81,6 +84,7 @@ add_library (OSAL STATIC
  WindowsInputOutput.cpp
  WindowsMapSyncMode.cpp
  WindowsMemory.cpp
+ WindowsNetwork.cpp
  WindowsProcess.cpp
  WindowsProtectionMode.cpp
  WindowsThread.cpp
@@ -99,6 +103,7 @@ add_library (OSAL STATIC
  OSInputOutput.h
  OSMapSyncMode.h
  OSMemory.h
+ OSNetwork.h
  OSProcess.h
  OSProcessSpawnDesc.h
  OSProcessWaitResult.h
@@ -127,7 +132,7 @@ install (TARGETS OSAL DESTINATION ${CMAKE_SOURCE_DIR}/lib)
 
 
 if (WIN32)
-	target_link_libraries (OSAL winmm)
+	target_link_libraries (OSAL winmm ws2_32)
 endif (WIN32)
 if (UNIX AND NOT APPLE)
 	target_link_libraries (OSAL X11)
