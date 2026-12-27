@@ -39,11 +39,8 @@ private:
 	{
 		ELineType type;
 		String text;
-		uint64_t fileLine = 0;
-		bool fromFile = false;
 	};
 
-	static constexpr std::size_t MaxLines = 5000;
 	static constexpr std::size_t MaxLineBytes = 8192;
 	static constexpr std::chrono::milliseconds TickTarget {100};
 
@@ -67,7 +64,6 @@ private:
 	String selfPath;
 	String logPath;
 	VirtualTextFile logFile;
-	uint64_t oldestFileLine = 0;
 	bool backlogLoaded = false;
 
 	uint16_t columns = 0;
@@ -93,7 +89,6 @@ private:
 	void AppendLine(ELineType type, String text);
 	void AppendLineQuiet(ELineType type, String text);
 	void TailFile();
-	void FetchHistory(std::size_t count);
 	void AppendFileLine(std::size_t line);
 	void StoreLine(LogLine&& line);
 	void HandleKey(OS::EConsoleKey key, char character);
@@ -103,7 +98,7 @@ private:
 	void RenderTabBar();
 	void RenderInput();
 	void RenderScrollBar();
-	void ApplyScroll(int direction);
+	void ApplyScroll(int direction, std::size_t step);
 	[[nodiscard]] std::size_t ViewCount() const;
 	[[nodiscard]] const LogLine& ViewLine(std::size_t index) const;
 };

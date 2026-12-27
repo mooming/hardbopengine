@@ -33,7 +33,7 @@ ConsoleApp::ConsoleApp(String sessionDirectory) noexcept
 namespace
 {
 constexpr const char* const TabNames[] = {"ALL", "INFO", "WARN", "ERROR", "CONSOLE"};
-constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn scroll | End follow | Enter run | q quit ";
+constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn page | Sh+Up/Dn line | End follow | Enter run | q quit ";
 constexpr char ConsolePrefix[] = "hbe-console-";
 constexpr Index ConsolePrefixBytes = static_cast<Index>(sizeof(ConsolePrefix)) - 1;
 
@@ -426,7 +426,7 @@ void ConsoleApp::AppendLine(const ELineType type, String text)
 
 void ConsoleApp::AppendLineQuiet(const ELineType type, String text)
 {
-	StoreLine(LogLine{type, std::move(text), 0, false});
+	StoreLine(LogLine{type, std::move(text)});
 }
 
 void ConsoleApp::StoreLine(LogLine&& line)
@@ -434,27 +434,6 @@ void ConsoleApp::StoreLine(LogLine&& line)
 	const auto lineNumber = static_cast<int64_t>(firstLineNumber + lines.Size());
 	lines.PushBack(std::move(line));
 	typeIndices[static_cast<std::size_t>(lines.Back().type)].PushBack(lineNumber);
-
-	while (static_cast<std::size_t>(lines.Size()) > MaxLines)
-	{
-		if (lines.Front().fromFile)
-		{
-			oldestFileLine = lines.Front().fileLine + 1;
-		}
-
-		lines.PopFront();
-		++firstLineNumber;
-
-		for (auto& indices : typeIndices)
-		{
-			while (!indices.IsEmpty() && indices.Front() < firstLineNumber)
-			{
-				indices.PopFront();
-			}
-		}
-
-		repaintNeeded = true;
-	}
 }
 
 void ConsoleApp::RenderAppends(const std::size_t count)
@@ -603,55 +582,9 @@ void ConsoleApp::AppendFileLine(const std::size_t line)
 		return;
 	}
 
-	StoreLine(LogLine{ClassifyChildLine(text), std::move(text), line, true});
+	StoreLine(LogLine{ClassifyChildLine(text), std::move(text)});
 }
 
-void ConsoleApp::FetchHistory(const std::size_t count)
-{
-	if (!logFile.IsOpen() || count == 0)
-	{
-		return;
-	}
-
-	std::size_t fetched = 0;
-	uint64_t fileLine = oldestFileLine;
-
-	while (fetched < count && fileLine > 0)
-	{
-		--fileLine;
-
-		const size_t start = logFile.GetLineOffset(fileLine);
-		const size_t end = logFile.GetLineOffset(fileLine + 1);
-
-		if (start == VirtualTextFile::InvalidOffset || end == VirtualTextFile::InvalidOffset)
-		{
-			break;
-		}
-
-		char buffer[MaxLineBytes];
-		const size_t contentBytes = std::min(end - start - 1, sizeof(buffer) - 1);
-		logFile.ReadLine(fileLine, buffer, contentBytes);
-		buffer[contentBytes] = '\0';
-
-		String text;
-		text.AppendSelf(buffer);
-		text = CleanChildLine(text);
-
-		--firstLineNumber;
-
-		if (!text.IsEmpty())
-		{
-			const auto type = ClassifyChildLine(text);
-			lines.PushFront(LogLine{type, std::move(text), fileLine, true});
-			typeIndices[static_cast<std::size_t>(type)].PushFront(firstLineNumber);
-			++fetched;
-		}
-
-		oldestFileLine = fileLine;
-	}
-
-	repaintNeeded = true;
-}
 void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 {
 	switch (key)
@@ -738,11 +671,19 @@ void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 
 		return;
 	case OS::EConsoleKey::PageUp:
-		ApplyScroll(-1);
+		ApplyScroll(-1, logBottom - logTop + 1);
 
 		return;
 	case OS::EConsoleKey::PageDown:
-		ApplyScroll(1);
+		ApplyScroll(1, logBottom - logTop + 1);
+
+		return;
+	case OS::EConsoleKey::LineUp:
+		ApplyScroll(-1, 1);
+
+		return;
+	case OS::EConsoleKey::LineDown:
+		ApplyScroll(1, 1);
 
 		return;
 	case OS::EConsoleKey::Home:
@@ -819,13 +760,7 @@ void ConsoleApp::ExecuteCommand()
 		}
 
 		logFile.Close();
-		oldestFileLine = 0;
 		backlogLoaded = true;
-
-		for (auto& line : lines)
-		{
-			line.fromFile = false;
-		}
 
 		std::filesystem::create_directories(sessionDir.c_str());
 		{
@@ -1060,26 +995,24 @@ void ConsoleApp::RenderInput()
 	OS::Console::SetTextColour(OS::EConsoleColour::Default);
 }
 
-void ConsoleApp::ApplyScroll(const int direction)
+void ConsoleApp::ApplyScroll(const int direction, const std::size_t step)
 {
 	const auto height = static_cast<uint64_t>(logBottom - logTop + 1);
 
 	if (direction < 0)
 	{
-		followTail = false;
+		if (followTail)
+		{
+			const auto viewCount = static_cast<uint64_t>(ViewCount());
+			scrollPosition = viewCount > height ? viewCount - height : 0;
+			followTail = false;
+		}
 
-		if (scrollPosition == 0)
-		{
-			FetchHistory(height);
-		}
-		else
-		{
-			scrollPosition = scrollPosition > height ? scrollPosition - height : 0;
-		}
+		scrollPosition = scrollPosition > step ? scrollPosition - step : 0;
 	}
 	else if (!followTail)
 	{
-		scrollPosition += height;
+		scrollPosition += step;
 
 		if (scrollPosition + height >= ViewCount())
 		{

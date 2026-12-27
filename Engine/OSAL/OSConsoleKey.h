@@ -14,6 +14,8 @@ enum class EConsoleKey : uint8_t
 	Down,
 	PageUp,
 	PageDown,
+	LineUp,
+	LineDown,
 	Home,
 	End,
 	Tab,

@@ -235,12 +235,34 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 		if (code >= '0' && code <= '9')
 		{
 			int value = code - '0';
+			int modifier = 0;
 			int digit = ReadByte();
 
 			while (digit >= '0' && digit <= '9')
 			{
 				value = value * 10 + (digit - '0');
 				digit = ReadByte();
+			}
+
+			if (digit == ';')
+			{
+				digit = ReadByte();
+
+				while (digit >= '0' && digit <= '9')
+				{
+					modifier = modifier * 10 + (digit - '0');
+					digit = ReadByte();
+				}
+			}
+
+			if (digit == 'A')
+			{
+				return modifier == 2 ? EConsoleKey::LineUp : EConsoleKey::Up;
+			}
+
+			if (digit == 'B')
+			{
+				return modifier == 2 ? EConsoleKey::LineDown : EConsoleKey::Down;
 			}
 
 			if (digit != '~')

@@ -266,14 +266,16 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 	{
 		const int special = _getch();
 
+		const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+
 		if (special == 72)
 		{
-			return EConsoleKey::Up;
+			return shift ? EConsoleKey::LineUp : EConsoleKey::Up;
 		}
 
 		if (special == 80)
 		{
-			return EConsoleKey::Down;
+			return shift ? EConsoleKey::LineDown : EConsoleKey::Down;
 		}
 
 		if (special == 71)
