@@ -1428,9 +1428,12 @@ void VirtualFileTest::Prepare()
 			std::this_thread::sleep_for(std::chrono::milliseconds(150));
 			file.Read(TestChunkBytes, buffer, sizeof(buffer));
 
-			if (file.SunsetIdleChunks(100'000'000ull) != 1)
+			const std::size_t released = file.SunsetIdleChunks(100'000'000ull);
+
+			if (released != 1)
 			{
-				ls << "The sunset did not keep the recently used chunk." << lferr;
+				ls << "The sunset released " << released << " and left " << file.GetLoadedBytes()
+				   << " bytes loaded; the recently used chunk did not survive." << lferr;
 				return;
 			}
 
