@@ -591,11 +591,10 @@ String String::Append(const String& string) const noexcept
 
 void String::AppendSelf(const TChar letter) noexcept
 {
-	auto& buf = buffer.Get();
-	const auto index = buf.size();
-	buf.resize(index + 2);
-	buf.data()[index] = letter;
-	buf.data()[index + 1] = '\0';
+	const auto length = Length();
+	buffer->resize(length + 2);
+	buffer->data()[length] = letter;
+	buffer->data()[length + 1] = '\0';
 }
 
 void String::AppendSelf(const int value) noexcept
