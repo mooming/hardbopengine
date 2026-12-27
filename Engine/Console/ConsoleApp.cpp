@@ -1093,11 +1093,13 @@ std::size_t ConsoleApp::ViewCount() const
 
 const ConsoleApp::LogLine& ConsoleApp::ViewLine(const std::size_t index) const
 {
+	const auto line = static_cast<int>(index);
+
 	if (activeTab == 0)
 	{
-		return lines[static_cast<Index>(index)];
+		return lines[line];
 	}
 
-	return lines[typeIndices[activeTab - 1][index] - firstLineNumber];
+	return lines[static_cast<int>(typeIndices[activeTab - 1][line] - firstLineNumber)];
 }
 } // namespace hbe
