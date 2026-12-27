@@ -58,7 +58,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::ConsoleApp</span>
   <span class="tag">Engine/Console/ConsoleApp.h</span>
-  Buffers one line without rendering it.
+  reference page
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -67,7 +67,7 @@
 
 <h2 id="description">Description</h2>
 
-<p>The line is stored and its index recorded in its tab. When the buffer exceeds <code>MaxLines</code>, the oldest line is dropped, the first line number advances, and every tab index below it is discarded — the next render is a full repaint. Callers that want the line visible immediately use <a href="append-line.html"><code>AppendLine</code></a>; the tail loop uses this form and renders in batches.</p>
+Buffers one line without rendering it. The line is stored and its index recorded in its tab; the buffer keeps every line of the session, so nothing is ever dropped. Callers that want the line visible immediately use <a href="append-line.html"><code>AppendLine</code></a>; the tail loop uses this form and renders in batches.
 
 <h2 id="parameters">Parameters</h2>
 
@@ -75,7 +75,7 @@
 
 <h2 id="return">Return value</h2>
 
-<p>Nothing.</p>
+Nothing.
 
 <h2 id="example">Example</h2>
 

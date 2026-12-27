@@ -67,7 +67,7 @@
 
 <h2 id="description">Description</h2>
 
-Brings the log pane up to date with the session log through the virtual text file. The first call for an adopted session loads the whole backlog; later calls refresh the index under <code>AssumeAppend</code> and store only newly discovered lines, so a live session streams line by line. A closed file reopens on the next tick, which also covers a session started by <code>run</code>.
+Brings the log pane up to date with the session log through the virtual text file. The first call for an adopted session loads the whole backlog; later calls refresh the index under <code>AssumeAppend</code> and store only newly discovered lines, rendering what arrived. A closed file reopens on the next tick, which also covers a session started by <code>run</code>.
 
 <h2 id="parameters">Parameters</h2>
 

@@ -95,8 +95,6 @@
 
 <table>
   <tr><th>Name</th><th>Value</th><th>What it decides</th></tr>
-  <tr><td><code>MaxLines</code></td><td class="sig">5000</td>
-      <td>The log pane keeps at most this many lines; older lines are dropped with their tab indices.</td></tr>
   <tr><td><code>MinChunkBytes</code></td><td class="sig">64 * 1024</td>
       <td>The smallest read chunk the tail loop falls back to when a tick runs long.</td></tr>
   <tr><td><code>MaxChunkBytes</code></td><td class="sig">1024 * 1024</td>
@@ -117,9 +115,8 @@ Running, Finished) tracks the watched session.</p>
   <tr><td><a href="draw-layout.html"><code>DrawLayout</code></a></td><td>Draws the frame: log window, separator, command window, tab bar, full repaint.</td></tr>
   <tr><td><a href="classify-child-line.html"><code>ClassifyChildLine</code></a></td><td>Maps a streamed line to its severity tab.</td></tr>
   <tr><td><a href="clean-child-line.html"><code>CleanChildLine</code></a></td><td>Strips escapes and trailing fill from a raw line.</td></tr>
-  <tr><td><a href="store-line.html"><code>StoreLine</code></a></td><td>The one door every line passes; eviction lives here.</td></tr>
-  <tr><td><a href="append-file-line.html"><code>AppendFileLine</code></a></td><td>Stores one line read from the session log.</td></tr>
-  <tr><td><a href="fetch-history.html"><code>FetchHistory</code></a></td><td>Pulls older lines from the log when scrolling past the buffer.</td></tr>
+  <tr><td><a href="store-line.html"><code>StoreLine</code></a></td><td>The one door every line passes; the buffer keeps every line.</td></tr>
+  <tr><td><a href="append-file-line.html"><code>AppendFileLine</code></a></td><td>Reads one line of the session log into the pane.</td></tr>
   <tr><td><a href="append-line.html"><code>AppendLine</code></a></td><td>Buffers a line and renders the append immediately.</td></tr>
   <tr><td><a href="append-line-quiet.html"><code>AppendLineQuiet</code></a></td><td>Buffers a line without rendering; the next render picks it up.</td></tr>
   <tr><td><a href="tail-file.html"><code>TailFile</code></a></td><td>Reads newly arrived log bytes, splits lines, adapts the chunk size to the tick budget.</td></tr>

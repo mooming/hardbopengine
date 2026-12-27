@@ -58,28 +58,28 @@
 <p class="subtitle">
   <span class="tag">member of hbe::ConsoleApp</span>
   <span class="tag">Engine/Console/ConsoleApp.h</span>
-  Moves the viewport one page up or down.
+  reference page
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<p class="sig">void ApplyScroll(int direction)</p>
+<p class="sig">void ApplyScroll(int direction, std::size_t step)</p>
 
 <h2 id="description">Description</h2>
 
-<p>A negative direction scrolls up and releases follow-the-tail; a positive direction scrolls down until the view reaches the end, where following resumes. The pane is repainted through <a href="render-log-full.html"><code>RenderLogFull</code></a>.</p>
+Moves the viewport <code>step</code> lines up or down. A negative direction releases follow-the-tail — the first scroll from the tail pins the view one step above the bottom — and the view then stays put no matter how fast the session logs, because the buffer never shifts its lines. A positive direction moves down; reaching the end resumes following. The pane is repainted through <a href="render-log-full.html"><code>RenderLogFull</code></a>.
 
 <h2 id="parameters">Parameters</h2>
 
-<dl><dt>direction</dt><dd>Negative scrolls up, positive scrolls down.</dd></dl>
+<dl><dt>direction</dt><dd>Negative scrolls up, positive scrolls down.</dd><dt>step</dt><dd>How many lines to move; a page for PageUp and PageDown, one line for Shift+Up and Shift+Down.</dd></dl>
 
 <h2 id="return">Return value</h2>
 
-<p>Nothing.</p>
+Nothing.
 
 <h2 id="example">Example</h2>
 
-<pre><code>ApplyScroll(-1); // one page up</code></pre>
+<pre><code>ApplyScroll(-1, 1); // one line up</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; ConsoleApp</a></span>
   <span><a href="index.html#methods">All ConsoleApp methods</a></span>
