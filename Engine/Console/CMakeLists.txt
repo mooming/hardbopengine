@@ -43,4 +43,8 @@ if (APPLE)
 	include_directories ( /System/Library/Frameworks )
 endif (APPLE)
 
+target_link_libraries (Console OSAL Resource)
+
+add_dependencies (Console OSAL Resource)
+
 install (TARGETS Console DESTINATION ${CMAKE_SOURCE_DIR}/lib)

@@ -301,12 +301,8 @@ void ConsoleApp::Run()
 
 	if (sessionState != ESessionState::None)
 	{
-		OS::FileOpenMode readMode;
-		readMode.SetReadOnly();
-		OS::Open(logRead, logPath.c_str(), readMode);
+		logFile.Open(logPath.c_str());
 	}
-
-	readBuffer.resize(MaxChunkBytes);
 
 	OS::Console::EnterRawMode();
 	OS::Console::EnterDrawMode();
@@ -430,11 +426,22 @@ void ConsoleApp::AppendLine(const ELineType type, String text)
 
 void ConsoleApp::AppendLineQuiet(const ELineType type, String text)
 {
-	lines.PushBack(LogLine{type, std::move(text)});
-	typeIndices[static_cast<std::size_t>(type)].PushBack(firstLineNumber + lines.Size() - 1);
+	StoreLine(LogLine{type, std::move(text), 0, false});
+}
+
+void ConsoleApp::StoreLine(LogLine&& line)
+{
+	const auto lineNumber = static_cast<int64_t>(firstLineNumber + lines.Size());
+	lines.PushBack(std::move(line));
+	typeIndices[static_cast<std::size_t>(lines.Back().type)].PushBack(lineNumber);
 
 	while (lines.Size() > MaxLines)
 	{
+		if (lines.Front().fromFile)
+		{
+			oldestFileLine = lines.Front().fileLine + 1;
+		}
+
 		lines.PopFront();
 		++firstLineNumber;
 
@@ -500,7 +507,7 @@ void ConsoleApp::RenderAppends(const std::size_t count)
 	logFull = renderedRows >= height;
 }
 
-bool ConsoleApp::AppendChildLine(const String& raw)
+String ConsoleApp::CleanChildLine(const String& raw)
 {
 	const char* bytes = raw.c_str();
 	const Index length = raw.Length();
@@ -535,95 +542,112 @@ bool ConsoleApp::AppendChildLine(const String& raw)
 		text = text.SubString(0, text.Length() - 1);
 	}
 
-	if (text.IsEmpty())
-	{
-		return false;
-	}
-
-	AppendLineQuiet(ClassifyChildLine(text), std::move(text));
-
-	return true;
+	return text;
 }
 
 void ConsoleApp::TailFile()
 {
-	if (!logRead.IsValid())
+	if (!logFile.IsOpen() && !logFile.Open(logPath.c_str()))
 	{
 		return;
 	}
 
-	const auto tickStart = std::chrono::steady_clock::now();
-	std::size_t appended = 0;
-
-	while (true)
+	if (!backlogLoaded && lines.IsEmpty() && logFile.GetLineCount() > 0)
 	{
-		const auto bytesRead = OS::Read(logRead, readBuffer.data(), chunkBytes);
+		backlogLoaded = true;
 
-		if (bytesRead == 0)
+		for (std::size_t line = 0; line < logFile.GetLineCount(); ++line)
 		{
-			break;
+			AppendFileLine(line);
 		}
 
-		std::size_t start = 0;
-		HVector<char> scratch;
-
-		const auto appendRange = [this, &scratch](const char* data, const std::size_t count)
-		{
-			if (count == 0)
-			{
-				return;
-			}
-
-			scratch.resize(count + 1);
-			std::memcpy(scratch.data(), data, count);
-			scratch[count] = '\0';
-			pendingBytes.AppendSelf(scratch.data());
-		};
-
-		for (std::size_t index = 0; index < bytesRead; ++index)
-		{
-			if (readBuffer[index] != '\n')
-			{
-				continue;
-			}
-
-			appendRange(readBuffer.data() + start, index - start);
-
-			if (AppendChildLine(pendingBytes))
-			{
-				++appended;
-			}
-
-			pendingBytes = String();
-			start = index + 1;
-		}
-
-		appendRange(readBuffer.data() + start, bytesRead - start);
-
-		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-			std::chrono::steady_clock::now() - tickStart);
-
-		if (bytesRead < chunkBytes)
-		{
-			break;
-		}
-
-		if (elapsed >= TickTarget)
-		{
-			chunkBytes = std::max(chunkBytes / 2, MinChunkBytes);
-
-			break;
-		}
-
-		if (elapsed < TickTarget / 2)
-		{
-			chunkBytes = std::min(chunkBytes * 2, MaxChunkBytes);
-		}
+		return;
 	}
 
-	RenderAppends(appended);
+	backlogLoaded = true;
+
+	const std::size_t known = logFile.GetLineCount();
+	logFile.Refresh(ERefreshPolicy::AssumeAppend);
+
+	for (std::size_t line = known; line < logFile.GetLineCount(); ++line)
+	{
+		AppendFileLine(line);
+	}
 }
 
+void ConsoleApp::AppendFileLine(const std::size_t line)
+{
+	const size_t start = logFile.GetLineOffset(line);
+	const size_t end = logFile.GetLineOffset(line + 1);
+
+	if (start == VirtualTextFile::InvalidOffset || end == VirtualTextFile::InvalidOffset || end <= start + 1)
+	{
+		return;
+	}
+
+	char buffer[MaxLineBytes];
+	const size_t contentBytes = std::min(end - start - 1, sizeof(buffer) - 1);
+	logFile.ReadLine(line, buffer, contentBytes);
+	buffer[contentBytes] = '\0';
+
+	String text;
+	text.AppendSelf(buffer);
+	text = CleanChildLine(text);
+
+	if (text.IsEmpty())
+	{
+		return;
+	}
+
+	StoreLine(LogLine{ClassifyChildLine(text), std::move(text), line, true});
+}
+
+void ConsoleApp::FetchHistory(const std::size_t count)
+{
+	if (!logFile.IsOpen() || count == 0)
+	{
+		return;
+	}
+
+	std::size_t fetched = 0;
+	uint64_t fileLine = oldestFileLine;
+
+	while (fetched < count && fileLine > 0)
+	{
+		--fileLine;
+
+		const size_t start = logFile.GetLineOffset(fileLine);
+		const size_t end = logFile.GetLineOffset(fileLine + 1);
+
+		if (start == VirtualTextFile::InvalidOffset || end == VirtualTextFile::InvalidOffset)
+		{
+			break;
+		}
+
+		char buffer[MaxLineBytes];
+		const size_t contentBytes = std::min(end - start - 1, sizeof(buffer) - 1);
+		logFile.ReadLine(fileLine, buffer, contentBytes);
+		buffer[contentBytes] = '\0';
+
+		String text;
+		text.AppendSelf(buffer);
+		text = CleanChildLine(text);
+
+		--firstLineNumber;
+
+		if (!text.IsEmpty())
+		{
+			const auto type = ClassifyChildLine(text);
+			lines.PushFront(LogLine{type, std::move(text), fileLine, true});
+			typeIndices[static_cast<std::size_t>(type)].PushFront(firstLineNumber);
+			++fetched;
+		}
+
+		oldestFileLine = fileLine;
+	}
+
+	repaintNeeded = true;
+}
 void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 {
 	switch (key)
@@ -790,9 +814,13 @@ void ConsoleApp::ExecuteCommand()
 			arguments.push_back(argument.c_str());
 		}
 
-		if (logRead.IsValid())
+		logFile.Close();
+		oldestFileLine = 0;
+		backlogLoaded = true;
+
+		for (auto& line : lines)
 		{
-			OS::Close(std::move(logRead));
+			line.fromFile = false;
 		}
 
 		std::filesystem::create_directories(sessionDir.c_str());
@@ -851,17 +879,6 @@ void ConsoleApp::ExecuteCommand()
 			return;
 		}
 
-		OS::FileOpenMode readMode;
-		readMode.SetReadOnly();
-
-		if (!OS::Open(logRead, logPath.c_str(), readMode))
-		{
-			AppendLine(ELineType::Console, String("cannot read the session log ") + logPath);
-			RenderInput();
-
-			return;
-		}
-
 		sessionState = ESessionState::Running;
 		AppendLine(ELineType::Console, name.IsEmpty() ? String("session started: the whole suite runs here")
 			: String("session started: ") + name);
@@ -900,6 +917,7 @@ void ConsoleApp::ExecuteCommand()
 	else if (head == "clear")
 	{
 		lines.Clear();
+		backlogLoaded = true;
 
 		for (auto& indices : typeIndices)
 		{
@@ -955,6 +973,45 @@ void ConsoleApp::RenderLogFull()
 
 	renderedRows = static_cast<uint16_t>(firstVisible < viewCount ? std::min(viewCount - firstVisible, height) : 0);
 	logFull = firstVisible + height >= viewCount;
+
+	RenderScrollBar();
+}
+
+void ConsoleApp::RenderScrollBar()
+{
+	const auto trackHeight = static_cast<std::size_t>(logBottom - logTop + 1);
+	const std::size_t viewTotal = ViewCount();
+
+	if (viewTotal <= trackHeight)
+	{
+		if (scrollBarVisible)
+		{
+			scrollBarVisible = false;
+
+			for (std::size_t row = 0; row < trackHeight; ++row)
+			{
+				OS::Console::WriteAt(static_cast<uint16_t>(columns - 1), static_cast<uint16_t>(logTop + row), " ");
+			}
+		}
+
+		return;
+	}
+
+	const std::size_t visibleTop = followTail ? viewTotal - trackHeight : scrollPosition;
+	const std::size_t thumbRows = std::max(trackHeight * trackHeight / viewTotal, static_cast<std::size_t>(1));
+	const std::size_t scrollable = viewTotal - trackHeight;
+	const std::size_t thumbTop = visibleTop * (trackHeight - thumbRows) / scrollable;
+
+	for (std::size_t row = 0; row < trackHeight; ++row)
+	{
+		const bool onThumb = row >= thumbTop && row < thumbTop + thumbRows;
+		OS::Console::SetTextColour(onThumb ? OS::EConsoleColour::BrightWhite : OS::EConsoleColour::BrightBlack);
+		OS::Console::WriteAt(static_cast<uint16_t>(columns - 1), static_cast<uint16_t>(logTop + row),
+			onThumb ? "\xE2\x96\x88" : "\xE2\x96\x91");
+	}
+
+	OS::Console::SetTextColour(OS::EConsoleColour::Default);
+	scrollBarVisible = true;
 }
 
 void ConsoleApp::RenderTabBar()
@@ -1006,7 +1063,15 @@ void ConsoleApp::ApplyScroll(const int direction)
 	if (direction < 0)
 	{
 		followTail = false;
-		scrollPosition = scrollPosition > height ? scrollPosition - height : 0;
+
+		if (scrollPosition == 0)
+		{
+			FetchHistory(height);
+		}
+		else
+		{
+			scrollPosition = scrollPosition > height ? scrollPosition - height : 0;
+		}
 	}
 	else if (!followTail)
 	{
