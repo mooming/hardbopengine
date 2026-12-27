@@ -20,11 +20,12 @@ TestCollection::LogFlush::LogFlush(const char* name, ELogLevel level, TLogBuffer
 {
 }
 
-TestCollection::TestCollection(const char* inTitle)
+TestCollection::TestCollection(const char* inTitle, const bool soleByDefault)
 	: lf(inTitle, ELogLevel::Info, nullptr)
 	, lfwarn(inTitle, ELogLevel::Warning, &warningMessages)
 	, lferr(inTitle, ELogLevel::Error, &errorMessages)
 	, title(inTitle)
+	, defaultSole(soleByDefault)
 	, isDone(false)
 	, isSuccess(false)
 {

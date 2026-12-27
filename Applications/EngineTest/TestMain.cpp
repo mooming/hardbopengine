@@ -28,11 +28,43 @@
 #include "OSAL/OSProcess.h"
 #include "Test/TestEnv.h"
 #include "Test/UnitTestCollection.h"
+#include "TestRunner.h"
 #include "TestSelector.h"
 
 
 namespace
 {
+	constexpr auto BaseStreamPassBudget = std::chrono::duration<double>(0.001);
+
+	int RunChildTestlet(const int argc, const char* argv[], hbe::TestEnv& testEnv, const std::size_t testletIndex)
+	{
+		hbe::Engine childEngine;
+		childEngine.Initialize(argc, argv);
+
+		if (!testEnv.SelectTestlets({testletIndex}))
+		{
+			return 2;
+		}
+
+		childEngine.GetTaskSystem().GetStream(hbe::TaskSystem::GetBaseTaskStreamIndex())
+			.ConfigureBudget(BaseStreamPassBudget);
+
+		hbe::Test::ScheduleSuiteOnBaseStream();
+
+		childEngine.Run();
+
+		const int recorded = testEnv.GetTestletResult(testletIndex);
+
+		if (recorded < 0)
+		{
+			std::cerr << "EngineTest: the child testlet " << testletIndex << " never recorded a result" << std::endl;
+
+			return 1;
+		}
+
+		return recorded == 1 ? 0 : 1;
+	}
+
 	int DuplicateStdout(int fd)
 	{
 #if PLATFORM_WINDOWS
@@ -185,6 +217,8 @@ int main(int argc, const char* argv[]) noexcept
 	bool wantConsole = false;
 	bool wantPick = false;
 	bool wantAdopt = false;
+	bool isChildTestlet = false;
+	std::size_t childTestletIndex = 0;
 	std::string sessionArg;
 
 	for (int i = 1; i < argc; ++i)
@@ -226,6 +260,7 @@ int main(int argc, const char* argv[]) noexcept
 					  << "Both flags also accept an =value form: --collection=OSMemoryTest, --testlet=7.\n"
 					  << "The picker keys: up/down move, space ticks, a ticks all or none, enter runs, q quits.\n"
 					  << "--process-probe=<code> is internal: the self-spawn test's child exits <code> immediately."
+					  << " --child-testlet=<index> is internal: the runner's child runs one testlet and exits with its result."
 					  << std::endl;
 
 			return 0;
@@ -297,6 +332,26 @@ int main(int argc, const char* argv[]) noexcept
 			continue;
 		}
 
+		constexpr std::string_view ChildTestletPrefix = "--child-testlet=";
+		if (arg.starts_with(ChildTestletPrefix))
+		{
+			const std::string text(arg.substr(ChildTestletPrefix.size()));
+			char* parseEnd = nullptr;
+			const unsigned long long index = std::strtoull(text.c_str(), &parseEnd, 10);
+
+			if (parseEnd == text.c_str())
+			{
+				std::cerr << "EngineTest: '" << text << "' is not a testlet index" << std::endl;
+
+				return 1;
+			}
+
+			childTestletIndex = static_cast<std::size_t>(index);
+			isChildTestlet = true;
+
+			continue;
+		}
+
 		if (arg == "--testlet" && i + 1 < argc)
 		{
 			char* parseEnd = nullptr;
@@ -337,6 +392,11 @@ int main(int argc, const char* argv[]) noexcept
 	hbe::Test::RegisterSuite();
 
 	auto& testEnv = hbe::TestEnv::GetEnv();
+
+	if (isChildTestlet)
+	{
+		return RunChildTestlet(argc, argv, testEnv, childTestletIndex);
+	}
 
 	const bool childConsole = wantConsole;
 	const bool adoptConsole = wantAdopt && !childConsole;
@@ -446,8 +506,6 @@ int main(int argc, const char* argv[]) noexcept
 #endif // PLATFORM_WINDOWS
 		}
 	}
-
-	constexpr auto BaseStreamPassBudget = std::chrono::duration<double>(0.001);
 
 	hbe::Engine hengine;
 	hengine.Initialize(argc, argv);
@@ -608,10 +666,9 @@ int main(int argc, const char* argv[]) noexcept
 				  << "and --testlet <index> run a subset, --help shows everything." << std::endl;
 	}
 
-	hengine.GetTaskSystem().GetStream(hbe::TaskSystem::GetBaseTaskStreamIndex()).ConfigureBudget(BaseStreamPassBudget);
+	hbe::RunTestletsAsProcesses(selfPath, testEnv);
 
-	hbe::Test::ScheduleSuiteOnBaseStream();
-
+	hengine.ShutDown();
 	hengine.Run();
 
 	int exitCode = 0;
@@ -631,21 +688,12 @@ int main(int argc, const char* argv[]) noexcept
 	{
 		const unsigned int failures = testEnv.GetFailureCount();
 
-		std::cout << "EngineTest: global heap over testlet bodies " << testEnv.GetGlobalAllocationCount()
-				  << " cumulative requests, " << testEnv.GetGlobalAllocationBytes() << " cumulative bytes requested, over "
-				  << testEnv.GetTestletCountWithGlobalAllocations() << " of " << testEnv.GetExecutedTestletCount()
-				  << " testlets; whole process " << hbe::MemoryManager::GetGlobalAllocationCount()
-				  << " cumulative requests, " << hbe::MemoryManager::GetGlobalAllocationBytes()
-				  << " cumulative bytes requested, of which OS-image " << hbe::MemoryManager::GetOSAllocationCount()
-				  << " cumulative requests, " << hbe::MemoryManager::GetOSAllocationBytes() << " cumulative bytes requested"
-				  << std::endl;
-
 		if (failures > 0)
 		{
-			std::cerr << "EngineTest: " << failures << " test collection(s) FAILED" << std::endl;
+			std::cerr << "EngineTest: " << failures << " testlet(s) FAILED" << std::endl;
 
 			exitCode = 1;
-			summaryLine = "EngineTest: " + std::to_string(failures) + " test collection(s) FAILED";
+			summaryLine = "EngineTest: " + std::to_string(failures) + " testlet(s) FAILED";
 		}
 		else
 		{

@@ -38,7 +38,7 @@ link_directories (${CMAKE_SOURCE_DIR}/lib
 add_executable (EngineTest
  TestMain.cpp
  TestSelector.cpp
- ConsoleApp.cpp
+ TestRunner.cpp
  ConsoleDemo.cpp
 ${PLATFORM_SOURCES}
 )
@@ -52,10 +52,11 @@ endif (APPLE)
 install (TARGETS EngineTest DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 
-target_link_libraries (EngineTest HEngine Config Container HSTL Log Math Memory OSAL Renderer Resource String Core Test External)
+target_link_libraries (EngineTest HEngine Config Console Container HSTL Log Math Memory OSAL Renderer Resource String Core Test External)
 
 add_dependencies (EngineTest HEngine)
 add_dependencies (EngineTest Config)
+add_dependencies (EngineTest Console)
 add_dependencies (EngineTest Container)
 add_dependencies (EngineTest HSTL)
 add_dependencies (EngineTest Log)

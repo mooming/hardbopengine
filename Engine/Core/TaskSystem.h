@@ -132,7 +132,7 @@ class TaskSystemTest : public TestCollection
 {
 public:
 	TaskSystemTest()
-		: TestCollection("TaskSystemTest")
+		: TestCollection("TaskSystemTest", true)
 	{
 	}
 

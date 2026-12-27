@@ -16,6 +16,14 @@
 
 namespace hbe
 {
+/// API reference: docs/Test/EExpectedOutcome/index.html
+enum class EExpectedOutcome : unsigned char
+{
+	Success,
+	Crash,
+	Timeout
+};
+
 /// API reference: docs/Test/TestletDispatch/index.html
 struct TestletDispatch
 {
@@ -42,14 +50,28 @@ private:
 	char name[MaxNameBytes];
 	const TestletDispatch* dispatch;
 	std::size_t maxRetainedGlobalBytes;
+	bool sole;
+	EExpectedOutcome expectedOutcome;
+	std::uint32_t timeoutMilliSecs;
 	alignas(alignof(std::max_align_t)) std::byte storage[TClosureBytes];
 
 public:
 	template <size_t TNameBytes, typename TClosure>
 		requires(!std::same_as<std::remove_cvref_t<TClosure>, Testlet>)
 	Testlet(const char (&testName)[TNameBytes], std::size_t retainedByteCeiling, TClosure&& closure)
+		: Testlet(testName, retainedByteCeiling, false, EExpectedOutcome::Success, 0, std::forward<TClosure>(closure))
+	{
+	}
+
+	template <size_t TNameBytes, typename TClosure>
+		requires(!std::same_as<std::remove_cvref_t<TClosure>, Testlet>)
+	Testlet(const char (&testName)[TNameBytes], std::size_t retainedByteCeiling, bool isSole,
+		EExpectedOutcome expected, std::uint32_t timeoutMs, TClosure&& closure)
 		: dispatch(&GetDispatch<std::remove_cvref_t<TClosure>>())
 		, maxRetainedGlobalBytes(retainedByteCeiling)
+		, sole(isSole)
+		, expectedOutcome(expected)
+		, timeoutMilliSecs(timeoutMs)
 	{
 		static_assert(TNameBytes <= MaxNameBytes,
 					  "A test's name does not fit Testlet::MaxNameBytes. The buffer is inline so that naming a test "
@@ -76,6 +98,9 @@ public:
 	Testlet(Testlet&& other) noexcept
 		: dispatch(other.dispatch)
 		, maxRetainedGlobalBytes(other.maxRetainedGlobalBytes)
+		, sole(other.sole)
+		, expectedOutcome(other.expectedOutcome)
+		, timeoutMilliSecs(other.timeoutMilliSecs)
 	{
 		std::memcpy(name, other.name, MaxNameBytes);
 		if (other.dispatch != nullptr)
@@ -115,6 +140,21 @@ public:
 	[[nodiscard]] const char* GetName() const noexcept
 	{
 		return name;
+	}
+
+	[[nodiscard]] bool IsSole() const noexcept
+	{
+		return sole;
+	}
+
+	[[nodiscard]] EExpectedOutcome GetExpectedOutcome() const noexcept
+	{
+		return expectedOutcome;
+	}
+
+	[[nodiscard]] std::uint32_t GetTimeoutMilliSecs() const noexcept
+	{
+		return timeoutMilliSecs;
 	}
 
 	[[nodiscard]] std::size_t GetMaxRetainedGlobalBytes() const noexcept

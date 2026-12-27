@@ -2,6 +2,9 @@
 
 #ifdef TEST_ENABLED
 
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include <vector>
 
 #include "UnitTestCollection.h"
@@ -223,7 +226,29 @@ void RegisterSuite()
 	testEnv.AddTestCollection<TaskSystemTest>("Task system streams and scheduling");
 	testEnv.AddTestCollection<RHICapabilitiesTest>("RHI capability queries");
 
+	testEnv.AddTestCollection<RunnerFaultTest>("Crash and hang fault injection the runner must survive");
+
 	testEnv.PrepareTestlets();
+}
+
+void RunnerFaultTest::Prepare()
+{
+	AddTest("Abort the child process", false, EExpectedOutcome::Crash, 0, [](TLogOut& ls)
+	{
+		ls << "This testlet aborts its child process on purpose; the runner records the crash." << std::endl;
+
+		std::abort();
+	});
+
+	AddTest("Hang until the runner kills it", false, EExpectedOutcome::Timeout, 2000, [](TLogOut& ls)
+	{
+		ls << "This testlet hangs on purpose; the runner kills it at its deadline." << std::endl;
+
+		while (true)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		}
+	});
 }
 
 void RegisterPerfBenchmarkSuite()

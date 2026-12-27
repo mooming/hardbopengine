@@ -92,6 +92,9 @@ void TestEnv::PrepareTestlets()
 			std::stringstream label;
 			label << test->GetName() << " TC" << testIndex << '.' << test->GetTestName(testIndex);
 			testletLabels.push_back(label.str());
+			testletSole.push_back(test->IsTestSole(testIndex));
+			testletExpected.push_back(test->GetTestExpectedOutcome(testIndex));
+			testletTimeoutMs.push_back(test->GetTestTimeoutMilliSecs(testIndex));
 		}
 
 		runningTotal += test->GetTestCount();
@@ -99,6 +102,8 @@ void TestEnv::PrepareTestlets()
 	}
 
 	testletRunCounts.assign(testletLabels.size(), 0);
+	testletResults.assign(testletLabels.size(), -1);
+	collectionPassedCounts.assign(tests.size(), 0);
 }
 
 const char* TestEnv::GetTestletLabel(const std::size_t testletIndex) const
@@ -136,12 +141,68 @@ void TestEnv::RunTestlet(const std::size_t testletIndex)
 		NoteTestletRepeated(testletIndex);
 	}
 
-	testCollection.RunTestAt(testletIndex - firstTestletOfCollection);
+	const bool passed = testCollection.RunTestAt(testletIndex - firstTestletOfCollection);
+	testletResults[testletIndex] = passed ? 1 : 0;
 	++executedTestletCount;
 
 	if (testletIndex + 1 == collectionOffsets[collectionIndex])
 	{
 		FinalizeCollection(testCollection);
+	}
+}
+
+std::size_t TestEnv::CollectionIndexFor(const std::size_t testletIndex) const noexcept
+{
+	std::size_t collectionIndex = 0;
+	while (collectionIndex + 1 < collectionOffsets.size() && testletIndex >= collectionOffsets[collectionIndex])
+	{
+		++collectionIndex;
+	}
+
+	return collectionIndex;
+}
+
+void TestEnv::NoteChildResult(const std::size_t testletIndex, const ETestletResult result)
+{
+	if (testletIndex >= testletLabels.size())
+	{
+		std::cerr << "TestEnv: testlet index " << testletIndex << " is past the " << testletLabels.size()
+				  << " testlets the suite registered, so the child result is refused" << std::endl;
+
+		return;
+	}
+
+	++executedTestletCount;
+
+	switch (result)
+	{
+		case ETestletResult::Passed:
+		{
+			const std::size_t collectionIndex = CollectionIndexFor(testletIndex);
+			const std::size_t firstTestletOfCollection =
+					collectionIndex == 0 ? 0 : collectionOffsets[collectionIndex - 1];
+
+			++collectionPassedCounts[collectionIndex];
+
+			if (collectionPassedCounts[collectionIndex] == collectionOffsets[collectionIndex] - firstTestletOfCollection)
+			{
+				++passCount;
+			}
+
+			break;
+		}
+		case ETestletResult::Failed:
+			failedTests.push_back(std::string(GetTestletLabel(testletIndex)) + " failed in its child process");
+			break;
+		case ETestletResult::Crashed:
+			failedTests.push_back(std::string(GetTestletLabel(testletIndex)) + " crashed");
+			break;
+		case ETestletResult::TimedOut:
+			failedTests.push_back(std::string(GetTestletLabel(testletIndex)) + " timed out and was killed");
+			break;
+		case ETestletResult::SpawnFailed:
+			failedTests.push_back(std::string(GetTestletLabel(testletIndex)) + " could not spawn a child process");
+			break;
 	}
 }
 

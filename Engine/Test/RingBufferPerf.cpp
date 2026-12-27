@@ -436,7 +436,7 @@ void RunCell(std::ostream& ioOut, const PerfShape& inShape, const ECellKind inKi
 } // namespace
 
 RingBufferPerfTest::RingBufferPerfTest()
-	: TestCollection("RingBufferPerfTest")
+	: TestCollection("RingBufferPerfTest", true)
 {
 }
 

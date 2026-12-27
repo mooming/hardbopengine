@@ -13,6 +13,16 @@
 
 namespace hbe
 {
+/// API reference: docs/Test/ETestletResult/index.html
+enum class ETestletResult : unsigned char
+{
+	Passed,
+	Failed,
+	Crashed,
+	TimedOut,
+	SpawnFailed
+};
+
 /// API reference: docs/Test/TestEnv/index.html
 class TestEnv final
 {
@@ -23,6 +33,11 @@ private:
 	std::vector<std::string> collectionDescriptions;
 	std::vector<std::size_t> collectionOffsets;
 	std::vector<std::string> testletLabels;
+	std::vector<bool> testletSole;
+	std::vector<EExpectedOutcome> testletExpected;
+	std::vector<std::uint32_t> testletTimeoutMs;
+	std::vector<signed char> testletResults;
+	std::vector<std::size_t> collectionPassedCounts;
 	std::vector<std::size_t> selectedTestlets;
 	std::vector<std::string> invalidTests;
 	std::vector<std::string> failedTests;
@@ -77,6 +92,28 @@ public:
 
 	[[nodiscard]] const char* GetTestletLabel(std::size_t testletIndex) const;
 
+	[[nodiscard]] bool IsTestletSole(std::size_t testletIndex) const noexcept
+	{
+		return testletIndex < testletSole.size() && testletSole[testletIndex];
+	}
+
+	[[nodiscard]] EExpectedOutcome GetTestletExpectedOutcome(std::size_t testletIndex) const noexcept
+	{
+		return testletIndex < testletExpected.size() ? testletExpected[testletIndex] : EExpectedOutcome::Success;
+	}
+
+	[[nodiscard]] std::uint32_t GetTestletTimeoutMilliSecs(std::size_t testletIndex) const noexcept
+	{
+		return testletIndex < testletTimeoutMs.size() ? testletTimeoutMs[testletIndex] : 0;
+	}
+
+	[[nodiscard]] int GetTestletResult(std::size_t testletIndex) const noexcept
+	{
+		return testletIndex < testletResults.size() ? testletResults[testletIndex] : -1;
+	}
+
+	void NoteChildResult(std::size_t testletIndex, ETestletResult result);
+
 	void RunTestlet(std::size_t testletIndex);
 
 	void Finalize();
@@ -123,6 +160,7 @@ public:
 
 private:
 	void FinalizeCollection(TestCollection& testCollection);
+	[[nodiscard]] std::size_t CollectionIndexFor(std::size_t testletIndex) const noexcept;
 	void Report();
 };
 } // namespace hbe

@@ -13,10 +13,21 @@ template class AABB<TFloat3>;
 
 void hbe::AABBTest::Prepare() noexcept
 {
-	static AABB3 bbox;
-
-	AddTest("Default Constructor", [&, this](auto& ls)
+	const auto unitBox = []()
 	{
+		AABB3 bbox;
+		bbox.Add(TFloat3::Zero);
+		bbox.Add(TFloat3::Forward);
+		bbox.Add(TFloat3::Right);
+		bbox.Add(TFloat3::Up);
+
+		return bbox;
+	};
+
+	AddTest("Default Constructor", [this](auto& ls)
+	{
+		const AABB3 bbox;
+
 		ls << bbox << lf;
 
 		if (bbox.IsEmpty())
@@ -27,12 +38,9 @@ void hbe::AABBTest::Prepare() noexcept
 		ls << "AABB created with default constructor should be empty." << lferr;
 	});
 
-	AddTest("Add Points", [&, this](auto& ls)
+	AddTest("Add Points", [this, &unitBox](auto& ls)
 	{
-		bbox.Add(TFloat3::Zero);
-		bbox.Add(TFloat3::Forward);
-		bbox.Add(TFloat3::Right);
-		bbox.Add(TFloat3::Up);
+		const AABB3 bbox = unitBox();
 
 		ls << bbox << lf;
 
@@ -42,35 +50,40 @@ void hbe::AABBTest::Prepare() noexcept
 		}
 	});
 
-	AddTest("Self Containing", [&, this](auto& ls)
+	AddTest("Self Containing", [this, &unitBox](auto& ls)
 	{
+		const AABB3 bbox = unitBox();
+
 		if (!bbox.IsContaining(bbox))
 		{
 			ls << "AABB should contain itself! " << bbox << lferr;
 		}
 	});
 
-	AddTest("Self Equality", [&, this](auto& ls)
+	AddTest("Self Equality", [this, &unitBox](auto& ls)
 	{
+		const AABB3 bbox = unitBox();
+
 		if (bbox != bbox)
 		{
 			ls << "AABB should match itself! " << bbox << lferr;
 		}
 	});
 
-	AddTest("Self Intersection", [&, this](auto& ls)
+	AddTest("Self Intersection", [this, &unitBox](auto& ls)
 	{
+		const AABB3 bbox = unitBox();
+
 		if (bbox.Intersection(bbox) != bbox)
 		{
 			ls << "Self intersection of AABB should match itself! " << bbox << lferr;
 		}
 	});
 
-	static AABB3 bbox2;
-
-	AddTest("Clone", [&, this](auto& ls)
+	AddTest("Clone", [this, &unitBox](auto& ls)
 	{
-		bbox2 = bbox;
+		const AABB3 bbox = unitBox();
+		const AABB3 bbox2 = bbox;
 
 		if (bbox != bbox2)
 		{
@@ -78,8 +91,10 @@ void hbe::AABBTest::Prepare() noexcept
 		}
 	});
 
-	AddTest("Containing", [&, this](auto& ls)
+	AddTest("Containing", [this, &unitBox](auto& ls)
 	{
+		const AABB3 bbox = unitBox();
+		AABB3 bbox2 = bbox;
 		bbox2.max *= 2.0f;
 		ls << "bbox2 = " << bbox2;
 
@@ -95,11 +110,12 @@ void hbe::AABBTest::Prepare() noexcept
 		}
 	});
 
-	static AABB3 bbox3;
-
-	AddTest("Intersection", [&, this](auto& ls)
+	AddTest("Intersection", [this, &unitBox](auto& ls)
 	{
-		bbox3 = bbox2;
+		const AABB3 bbox = unitBox();
+		AABB3 bbox2 = bbox;
+		bbox2.max *= 2.0f;
+		AABB3 bbox3 = bbox2;
 		ls << "bbox3 = " << bbox3 << lf;
 
 		bbox3.Translate(-TFloat3::Unity);

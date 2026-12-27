@@ -73,11 +73,12 @@ protected:
 
 private:
 	std::string title;
+	bool defaultSole;
 	bool isDone;
 	bool isSuccess;
 
 public:
-	explicit TestCollection(const char* title);
+	explicit TestCollection(const char* title, bool soleByDefault = false);
 	virtual ~TestCollection() = default;
 
 	void PrepareTests();
@@ -89,11 +90,31 @@ public:
 	template <size_t TNameLength, typename TClosure>
 	void AddTest(const char (&testName)[TNameLength], TClosure&& testCase)
 	{
-		AddTest(testName, MaxRetainedGlobalBytes, std::forward<TClosure>(testCase));
+		AddTest(testName, MaxRetainedGlobalBytes, defaultSole, EExpectedOutcome::Success, 0, std::forward<TClosure>(testCase));
 	}
 
 	template <size_t TNameLength, typename TClosure>
 	void AddTest(const char (&testName)[TNameLength], std::size_t maxRetainedGlobalBytes, TClosure&& testCase)
+	{
+		AddTest(testName, maxRetainedGlobalBytes, defaultSole, EExpectedOutcome::Success, 0, std::forward<TClosure>(testCase));
+	}
+
+	template <size_t TNameLength, typename TClosure>
+	void AddTest(const char (&testName)[TNameLength], bool sole, TClosure&& testCase)
+	{
+		AddTest(testName, MaxRetainedGlobalBytes, sole, EExpectedOutcome::Success, 0, std::forward<TClosure>(testCase));
+	}
+
+	template <size_t TNameLength, typename TClosure>
+	void AddTest(const char (&testName)[TNameLength], bool sole, EExpectedOutcome expected,
+		std::uint32_t timeoutMilliSecs, TClosure&& testCase)
+	{
+		AddTest(testName, MaxRetainedGlobalBytes, sole, expected, timeoutMilliSecs, std::forward<TClosure>(testCase));
+	}
+
+	template <size_t TNameLength, typename TClosure>
+	void AddTest(const char (&testName)[TNameLength], std::size_t maxRetainedGlobalBytes, bool sole,
+		EExpectedOutcome expected, std::uint32_t timeoutMilliSecs, TClosure&& testCase)
 	{
 		using TClosureType = std::remove_cvref_t<TClosure>;
 		if constexpr (std::is_pointer_v<TClosureType>)
@@ -106,12 +127,27 @@ public:
 			}
 		}
 
-		tests.emplace_back(testName, maxRetainedGlobalBytes, std::forward<TClosure>(testCase));
+		tests.emplace_back(testName, maxRetainedGlobalBytes, sole, expected, timeoutMilliSecs, std::forward<TClosure>(testCase));
 	}
 
 	[[nodiscard]] std::size_t GetTestCount() const noexcept
 	{
 		return tests.size();
+	}
+
+	[[nodiscard]] bool IsTestSole(std::size_t testIndex) const noexcept
+	{
+		return tests[testIndex].IsSole();
+	}
+
+	[[nodiscard]] EExpectedOutcome GetTestExpectedOutcome(std::size_t testIndex) const noexcept
+	{
+		return tests[testIndex].GetExpectedOutcome();
+	}
+
+	[[nodiscard]] std::uint32_t GetTestTimeoutMilliSecs(std::size_t testIndex) const noexcept
+	{
+		return tests[testIndex].GetTimeoutMilliSecs();
 	}
 
 	[[nodiscard]] const char* GetTestName(std::size_t testIndex) const noexcept;

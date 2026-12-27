@@ -51,7 +51,7 @@ class CPUBudgetTest final : public TestCollection
 {
 public:
 	CPUBudgetTest()
-		: TestCollection("CPUBudgetTest")
+		: TestCollection("CPUBudgetTest", true)
 	{
 	}
 

@@ -86,7 +86,7 @@ class ThreadSafeMultiPoolAllocatorTest : public TestCollection
 {
 public:
 	ThreadSafeMultiPoolAllocatorTest()
-		: TestCollection("ThreadSafeMultiPoolAllocatorTest")
+		: TestCollection("ThreadSafeMultiPoolAllocatorTest", true)
 	{
 	}
 
