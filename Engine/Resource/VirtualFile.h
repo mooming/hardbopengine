@@ -49,6 +49,7 @@ private:
 	OffsetType fileSize;
 	uint64_t modificationTime;
 	size_t loadedBytes;
+	bool rebuilt;
 	ChunkIndex lruFront;
 	ChunkIndex lruBack;
 	HVector<ChunkInfo> chunks;
@@ -70,6 +71,7 @@ public:
 	[[nodiscard]] size_t GetLoadedBytes() const noexcept;
 	[[nodiscard]] size_t GetChunkSize() const noexcept;
 	[[nodiscard]] size_t GetChunkCount() const noexcept;
+	[[nodiscard]] bool WasRebuilt() const noexcept;
 
 	size_t Read(OffsetType offset, void* outBuffer, size_t bytes);
 	size_t Write(OffsetType offset, const void* data, size_t bytes);

@@ -7,6 +7,7 @@
 #include "OSFileOpenMode.h"
 #include "OSMapSyncMode.h"
 #include "OSProtectionMode.h"
+#include "String/String.h"
 #include "String/StringUtil.h"
 #include "Test/TestCollection.h"
 
@@ -20,10 +21,10 @@ OSInputOutputTest::OSInputOutputTest() noexcept
 void OSInputOutputTest::Prepare()
 {
 	using namespace OS;
-	static const StaticString path("Test.data");
 
 	AddTest("Open/Close/Delete", [&, this](auto& ls)
 	{
+		const StaticString path((String("Test.data.") + String(static_cast<int>(lf.testIndex))).c_str());
 		FileHandle fh;
 		FileOpenMode openMode;
 
@@ -65,7 +66,7 @@ void OSInputOutputTest::Prepare()
 			ls << "File close failed. path = " << path << lferr;
 		}
 
-		if (Delete(path))
+		if (OS::Delete(path))
 		{
 			ls << "File removal succeeded. path = " << path << lf;
 		}
@@ -77,6 +78,7 @@ void OSInputOutputTest::Prepare()
 
 	AddTest("MapMemory", [&, this](auto& ls)
 	{
+		const StaticString path((String("Test.data.") + String(static_cast<int>(lf.testIndex))).c_str());
 		constexpr int TestSize = 256;
 		{
 			FileHandle fh;
@@ -109,7 +111,7 @@ void OSInputOutputTest::Prepare()
 			if (ptr == nullptr)
 			{
 				Close(std::move(fh));
-				Delete(path);
+				OS::Delete(path);
 
 				ls << "Memory Map failed." << path << lferr;
 
@@ -147,7 +149,7 @@ void OSInputOutputTest::Prepare()
 
 			if (!Open(fh, path, openMode))
 			{
-				Delete(path);
+				OS::Delete(path);
 				ls << "File open failed. path = " << path << lferr;
 
 				return;
@@ -166,7 +168,7 @@ void OSInputOutputTest::Prepare()
 			if (readBytes != TestSize)
 			{
 				Close(std::move(fh));
-				Delete(path);
+				OS::Delete(path);
 
 				ls << "File read failed. Returned Size = " << readBytes << ", but " << TestSize << " is expected."
 				   << lferr;
@@ -188,7 +190,7 @@ void OSInputOutputTest::Prepare()
 			}
 
 			Close(std::move(fh));
-			Delete(path);
+			OS::Delete(path);
 		}
 	});
 }

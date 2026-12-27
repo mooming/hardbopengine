@@ -46,6 +46,7 @@ VirtualFile::VirtualFile() noexcept
 	, fileSize(0)
 	, modificationTime(0)
 	, loadedBytes(0)
+	, rebuilt(false)
 	, lruFront(InvalidChunkIndex)
 	, lruBack(InvalidChunkIndex)
 	, chunks()
@@ -72,6 +73,7 @@ VirtualFile::VirtualFile(VirtualFile&& rhs) noexcept
 	rhs.fileSize = 0;
 	rhs.modificationTime = 0;
 	rhs.loadedBytes = 0;
+	rhs.rebuilt = false;
 	rhs.lruFront = InvalidChunkIndex;
 	rhs.lruBack = InvalidChunkIndex;
 }
@@ -92,6 +94,7 @@ VirtualFile& VirtualFile::operator=(VirtualFile&& rhs) noexcept
 	fileSize = rhs.fileSize;
 	modificationTime = rhs.modificationTime;
 	loadedBytes = rhs.loadedBytes;
+	rebuilt = rhs.rebuilt;
 	lruFront = rhs.lruFront;
 	lruBack = rhs.lruBack;
 	chunks = std::move(rhs.chunks);
@@ -103,6 +106,7 @@ VirtualFile& VirtualFile::operator=(VirtualFile&& rhs) noexcept
 	rhs.fileSize = 0;
 	rhs.modificationTime = 0;
 	rhs.loadedBytes = 0;
+	rhs.rebuilt = false;
 	rhs.lruFront = InvalidChunkIndex;
 	rhs.lruBack = InvalidChunkIndex;
 
@@ -184,6 +188,11 @@ size_t VirtualFile::GetChunkSize() const noexcept
 size_t VirtualFile::GetChunkCount() const noexcept
 {
 	return chunks.size();
+}
+
+bool VirtualFile::WasRebuilt() const noexcept
+{
+	return rebuilt;
 }
 
 size_t VirtualFile::Read(OffsetType offset, void* outBuffer, size_t bytes)
@@ -313,6 +322,8 @@ size_t VirtualFile::Refresh(ERefreshPolicy policy)
 
 	if (diskSize == fileSize && diskTime == modificationTime)
 	{
+		rebuilt = false;
+
 		return fileSize;
 	}
 
@@ -321,10 +332,12 @@ size_t VirtualFile::Refresh(ERefreshPolicy policy)
 		AppendGrowth(diskSize - fileSize);
 		fileSize = diskSize;
 		modificationTime = diskTime;
+		rebuilt = false;
 
 		return fileSize;
 	}
 
+	rebuilt = true;
 	fileSize = diskSize;
 	modificationTime = diskTime;
 	chunkSize = LadderStepFor(fileSize, baseChunkBytes);
