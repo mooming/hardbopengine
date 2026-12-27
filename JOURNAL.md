@@ -1,5 +1,25 @@
 # Journal
 
+## 2026-12-28 02:10 - line scrolling; the line limit is gone
+
+**Shift+Up / Shift+Down scroll one line.** EConsoleKey gains LineUp and LineDown. The POSIX
+decoders learned the modifier form (ESC[1;2A/B — the escape parser now reads value;modifier), and
+Windows checks the shift state on the up/down special codes. The first scroll from the tail now
+pins one step above the bottom instead of jumping to the buffer's top — scrollPosition is rebased
+from the tail before stepping.
+
+**The 5000-line limit is gone (owner's call).** With the virtual text file holding the bytes, the
+pane can hold every classified line of the session, so the trim, the eviction watermark, the pinned-
+index compensation and FetchHistory all disappeared — the view is pinned by construction because
+nothing ever shifts. Memory scales with the log; a session log is megabytes, and the ladder-capped
+chunk cache keeps the file side flat.
+
+**Verification.** PTY: five Shift+Ups walk the statistics block one distinct line at a time; the
+view stays pinned while the session logs; End resumes the tail; the full suite stays at 73
+collections / 464 testlets. A verification lesson recorded along the way: consecutive log lines
+share long prefixes and the pane truncates at 117 columns, so row-level captures must compare
+against regions with distinct short lines.
+
 ## 2026-12-28 01:10 - the tail render regression
 
 **Owner-reported: the test log never appeared in the console.** The tail rewrite dropped the
