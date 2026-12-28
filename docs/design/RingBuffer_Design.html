@@ -186,7 +186,7 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
       never filled a second time.</td>
     <td>A ring is built to recycle: after a capacity's worth of pushes <em>and</em> that many pops, slot <em>i</em> is free again and
       the next push succeeds. Recycling makes "this block is finished forever" undecidable, and that sentence is the precondition
-      for retiring a block, for the block growth limit, and for the consumer's decision to advance at all. So the chain stops using a block while
+      for retiring a block, for the chain-growth limit, and for the consumer's decision to advance at all. So the chain stops using a block while
       the ring would still have accepted another lap.</td>
   </tr>
   <tr>
@@ -247,7 +247,7 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
   <tr><td>the block ring's write index and per-slot publication words</td><td>the backend, on behalf of the one producer whose reservation reached that slot</td><td>the backend, and the consumer only through <code>Pop</code>, <code>IsEmpty()</code> and <code>GetSlotVersion()</code></td></tr>
   <tr><td>the block ring's read index and its payload slots</td><td>the backend's dequeue path, which is the single consumer's</td><td>the backend only — the chain never reads a slot and never writes one</td></tr>
   <tr><td><code>producerSlots[t]</code></td><td>producer thread <code>t</code> alone</td><td>the consumer, under the management mutex</td></tr>
-  <tr><td><code>blockCount</code>, <code>numBlocksLimit</code></td><td>whoever holds the management mutex</td><td>the same</td></tr>
+  <tr><td><code>blockCount</code>, <code>maxBlocks</code></td><td>whoever holds the management mutex</td><td>the same</td></tr>
 </table>
 
 <p>
@@ -271,7 +271,7 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
       <code>BlockCapacity</code> and the block is handed over there, never wrapped: one lap, and see <a href="#onelap">the section
       below</a> for why the cap has to be a compare-and-swap.</td><td>The ring's slots are never recycled while the chain still
       treats the block as its own, which is exactly what makes "this block is finished forever" decidable, and therefore what makes
-      retirement and the block growth limit honest.</td></tr>
+      retirement and the chain-growth limit honest.</td></tr>
   <tr><td>2</td><td>An element is readable exactly when the backend says it is. The chain never inspects a slot: on the push side it
       asks the ring to publish, and on the pop side it trusts the ring's <code>Pop</code>, <code>IsEmpty()</code> and
       <code>GetSlotVersion()</code>.</td><td>The consumer never has to guess whether a payload is complete, and any backend that
@@ -284,12 +284,21 @@ bounded memory and safe block recycling out of a chain of blocks, each one a plu
       drain state still reads drained under the management mutex.</td>
       <td>The absence of use-after-free and of a lost published value, which is the whole subject of the next section.</td></tr>
   <tr><td>5</td><td><code>blockCount</code> counts blocks allocated and not yet freed, and never exceeds
-      <code>numBlocksLimit</code>.</td><td>The block growth limit. Retirement happens on the consumer's own path, so a consumer that
+      <code>maxBlocks</code>.</td><td>The chain-growth limit. Retirement happens on the consumer's own path, so a consumer that
       keeps up always lowers the count and a producer at the limit always finds room again. The limit is a choice: the constructor's
-      default is the unbounded sentinel, so a queue built with no arguments never refuses at the cap and memory is the only bound. A
-      caller who wants the ceiling passes a finite count; in unbounded mode the growth-limit hit count tallies the allocator's
-      failures instead.</td></tr>
+      default is the unbounded sentinel, so a queue built with no arguments never refuses at the cap and memory is the only bound, and
+      the <code>UnlimitedBlocks</code> tag constructor states that intent at the call site. A caller who wants the ceiling passes a
+      finite count; in unbounded mode the refusal count tallies the allocator's failures instead.</td></tr>
 </table>
+
+<p>
+  One member order in the header is waived with <code>// hb-standards:ignore</code> and recorded here: the public constant
+  <code>UnlimitedBlocks</code> sits after the private statics <code>LineSpacing</code> and <code>BlockCapacity</code>, although the
+  block table wants public static variables before private ones. The language forces the inversion &mdash; those two constants must
+  precede the block and slot types they size, and those types are private, so the constants are private too and block 5 is set before
+  any public static can appear. The constant cannot move above the types either: a type may not follow a static of any access, and the
+  tag type itself must be public to be usable. The checker counts the waiver, so the inverted order is reported, never silent.
+</p>
 
 <h2 id="reclamation">Recycling a block without stealing it</h2>
 
@@ -755,7 +764,7 @@ What is not claimed.</strong> No throughput figure is stated anywhere in this de
       <code>IsEmpty</code> transitions</td></tr>
   <tr><td>Four Producers and One Consumer Lose Nothing</td><td>16 000 elements, four producers: the sorted multiset must equal the
       input exactly, which is what a lost or a doubly-handed-out slot would break</td></tr>
-  <tr><td>Block Boundaries Grow the Chain and Recycle It</td><td>A block growth limit of four blocks carries 4 000 elements only if recycling
+  <tr><td>Block Boundaries Grow the Chain and Recycle It</td><td>A chain-growth limit of four blocks carries 4 000 elements only if recycling
       works; asserts growth past the limit, at least one retirement, and that live blocks never passed the limit</td></tr>
   <tr><td>A Claimed but Unpublished Slot Reads as Blocked, Never as Empty</td><td>A producer parked inside its payload copy —
       window B of <a href="#boundary">the two above</a>, since the ring has reserved its slot before constructing — made real with a
@@ -764,7 +773,7 @@ What is not claimed.</strong> No throughput figure is stated anywhere in this de
       element out <em>first</em></td></tr>
   <tr><td>A Producer Inside a Block Keeps That Block Alive</td><td>The same parking, then eight rounds of filling and draining: the
       declaration must keep memory out of reuse and recycled memory must come back clean</td></tr>
-  <tr><td>The Block Growth Limit Stops Growth and Reports Full</td><td>Capacity is exactly <code>numBlocksLimit × BlockCapacity</code>, growth stops
+  <tr><td>The Chain-Growth Limit Stops Growth and Reports Full</td><td>Capacity is exactly <code>maxBlocks × BlockCapacity</code>, growth stops
       at the limit, and a drained queue accepts again &mdash; which is block recycling working end to end</td></tr>
   <tr><td>Each Block Is Handed Over Exactly One Lap</td><td>Twelve pushes into blocks of four with nobody consuming must grow
       <em>exactly</em> three blocks and retire none. A block that wrapped instead of being handed over would recycle a slot, and a

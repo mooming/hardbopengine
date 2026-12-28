@@ -63,9 +63,9 @@
 
 <pre><code>RingBuffer(const RingBuffer&amp;) = delete
 
-explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept
+explicit RingBuffer(size_t inMaxBlocks = UnlimitedBlockCount, size_t inMaxProducers = 64) noexcept
 		: blockCount(0)
-		, numBlocksLimit(numBlocksLimit)
+		, maxBlocks(inMaxBlocks)
 		, chainRoot(nullptr)
 		, tail(nullptr)
 		, head(nullptr)
@@ -76,7 +76,10 @@ explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxPro
 		, growCount(0)
 		, retireCount(0)
 		, blockedCount(0)
-		, growthLimitHitCount(0)</code></pre>
+		, chainGrowthRefusalCount(0)
+
+explicit RingBuffer(UnlimitedBlocksTag, size_t inMaxProducers = 64) noexcept
+		: RingBuffer(UnlimitedBlockCount, inMaxProducers)</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -101,14 +104,20 @@ explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxPro
 </p>
 
 <p>
-  The default is unbounded: <code>numBlocksLimit</code> defaults to <code>UnlimitedBlockCount</code>, the private name for the
-  largest <code>size_t</code>, so a queue built with no arguments never refuses a push because of a limit and the chain grows for
-  as long as the allocator answers &mdash; the same producer slots, the same guard against <code>inMaxProducers</code> of 0, the
-  same recycling &mdash; and
-  <a href="getgrowthlimithitcount.html"><code>GetGrowthLimitHitCount</code></a> becomes the allocator's failure tally,
-  read alongside <a href="getgrowcount.html"><code>GetGrowCount</code></a>. A caller that wants the safety of a hard ceiling
-  states the count. The bounded and unbounded forms share every other behaviour, including the producer-slot guard and the
-  allocation-failure tally.
+  A second constructor takes <code>UnlimitedBlocks</code>, the class's tag constant, in place of a block count: it delegates with
+  <code>maxBlocks</code> set to the largest <code>size_t</code>, so the limit can never be the reason a push is refused and the
+  chain grows for as long as the allocator answers. Nothing else changes &mdash; the same producer slots, the same guard against
+  <code>inMaxProducers</code> of 0, the same recycling &mdash; and
+  <a href="getchaingrowthrefusalcount.html"><code>GetChainGrowthRefusalCount</code></a> becomes the allocator's failure tally,
+  read alongside <a href="getgrowcount.html"><code>GetGrowCount</code></a>.
+</p>
+
+<p>
+  The default is that same unbounded mode: <code>inMaxBlocks</code> defaults to <code>UnlimitedBlockCount</code>, the private name
+  for the largest <code>size_t</code>, so a queue built with no arguments never refuses a push because of a limit and memory is the
+  only bound. A caller that wants the safety of a hard ceiling states the count; a caller that wants to state the intent rather
+  than leave it implicit passes <code>UnlimitedBlocks</code>. The bounded and unbounded forms share every other behaviour, including
+  the producer-slot guard and the allocation-failure tally.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -116,12 +125,18 @@ explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxPro
 <table>
   <tr><th>Name</th><th>What the caller must supply</th></tr>
   <tr>
-    <td><code>size_t numBlocksLimit</code></td>
-    <td>The block growth limit: how many blocks may be live at once. Live capacity is therefore <code>numBlocksLimit &times; BlockCapacity</code>
+    <td><code>size_t inMaxBlocks</code></td>
+    <td>The chain-growth limit: how many blocks may be live at once. Live capacity is therefore <code>inMaxBlocks &times; BlockCapacity</code>
       elements, where <code>BlockCapacity</code> is <code>U::GetCapacity()</code>, the width of the ring each block is built from.
       A drained block still counts against the limit until the consumer advances past it, so a producer that fills the queue with no
       consumer running stops at exactly this many slots. The default, <code>UnlimitedBlockCount</code>, is no bound at all: the chain
       grows for as long as the allocator answers, and only a failed allocation can refuse a push.</td>
+  </tr>
+  <tr>
+    <td><code>UnlimitedBlocksTag</code></td>
+    <td>Pass the class constant <code>UnlimitedBlocks</code> as the first argument of the tag constructor. The chain-growth limit is
+      lifted: live capacity is bounded only by memory, <code>Push</code> answers <code>EPushResult::Full</code> only when the
+      allocator refuses a new block, and that refusal is counted. <code>inMaxProducers</code> keeps its meaning and its guard.</td>
   </tr>
   <tr>
     <td><code>size_t inMaxProducers</code></td>
@@ -133,7 +148,7 @@ explicit RingBuffer(size_t numBlocksLimit = UnlimitedBlockCount, size_t inMaxPro
 
 <p>Nothing. A queue whose producer slot array could not be allocated is not marked invalid &mdash; it simply refuses every push with
 <code>EPushResult::TooManyProducers</code>, and the allocation failure is already logged by the allocator. Both constructors behave
-this way; the tag one changes only <code>numBlocksLimit</code>.</p>
+this way; the tag one changes only <code>maxBlocks</code>.</p>
 
 <h2 id="example">Examples</h2>
 
@@ -145,9 +160,9 @@ this way; the tag one changes only <code>numBlocksLimit</code>.</p>
 <pre><code><span class="cm">// A queue built with no arguments grows without a limit; memory is the only bound.</span>
 <span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt; queue;</code></pre>
 
-<pre><code><span class="cm">// A staging queue with a hard ceiling: 64 live blocks, 64 producers.</span>
+<pre><code><span class="cm">// A staging queue that must never turn work away; the tag states the intent.</span>
 <span class="kw">using</span> <span class="ty">Queue</span> = <span class="ty">RingBufferMPSC</span>&lt;<span class="ty">WorkItem</span>, <span class="nu">1024</span>&gt;;
-<span class="ty">Queue</span> queue(<span class="nu">64</span>, <span class="nu">64</span>);</code></pre>
+<span class="ty">Queue</span> queue(<span class="ty">Queue</span>::UnlimitedBlocks, <span class="nu">64</span>);</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; RingBuffer</a></span>
   <span><a href="index.html#methods">All RingBuffer methods</a></span>
