@@ -158,7 +158,7 @@ bool Socket::Bind(const NetworkEndpoint& endpoint) noexcept
 
 	if (unlikely(!FillAddress(endpoint, address)))
 	{
-		log.OutWarning([&endpoint](auto& ls) { ls << "Bind refused the endpoint " << endpoint.ToString() << '.'; });
+		log.OutWarning([&endpoint](auto& ls) { ls << "Bind refused the endpoint " << endpoint.ToString().c_str() << '.'; });
 		return false;
 	}
 
@@ -208,7 +208,7 @@ bool Socket::Connect(const NetworkEndpoint& endpoint) noexcept
 
 	if (unlikely(!FillAddress(endpoint, address)))
 	{
-		log.OutWarning([&endpoint](auto& ls) { ls << "Connect refused the endpoint " << endpoint.ToString() << '.'; });
+		log.OutWarning([&endpoint](auto& ls) { ls << "Connect refused the endpoint " << endpoint.ToString().c_str() << '.'; });
 		return false;
 	}
 
@@ -312,7 +312,7 @@ std::size_t Socket::SendTo(const void* buffer, std::size_t bytes, const NetworkE
 
 	if (unlikely(!FillAddress(peer, address)))
 	{
-		log.OutWarning([&peer](auto& ls) { ls << "SendTo refused the endpoint " << peer.ToString() << '.'; });
+		log.OutWarning([&peer](auto& ls) { ls << "SendTo refused the endpoint " << peer.ToString().c_str() << '.'; });
 		return 0;
 	}
 
