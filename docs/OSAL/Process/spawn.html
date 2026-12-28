@@ -57,7 +57,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::Process</span>
   <span class="tag">Engine/OSAL/OSProcess.h</span>
-  resolves the path canonically, wires the descriptor's stream handles, and answers true only when the child was created
+  resolves the path canonically or through the system search, wires the descriptor's stream handles, and answers true only when the child was created
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -67,11 +67,14 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Starts a child process. The path is resolved <em>first</em>, and canonically:
+  Starts a child process. The path is resolved <em>first</em>:
   <code>std::filesystem::canonical</code> turns <code>desc.path</code> into an absolute, symlink-free path
   before anything is spawned, so a relative path is interpreted against the current working directory and
-  must already exist. Resolution failure is a logged error ("Cannot resolve process path") and
-  <code>false</code> — nothing is created.
+  must already exist. A name that carries no directory of its own — <code>cmd</code>, for example — need not
+  exist in the working directory; when the canonical lookup fails, the system search path is queried
+  (<code>SearchPathW</code>, which appends <code>.exe</code>) and the found file is canonical in turn.
+  Only when both resolutions fail is the spawn refused: a logged error ("Cannot resolve process path")
+  and <code>false</code> — nothing is created.
 </p>
 
 <p>
@@ -116,7 +119,7 @@
 <table>
   <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
   <tr><td><code>desc</code></td><td><code>const ProcessSpawnDesc&amp;</code></td>
-      <td>The path must resolve canonically; <code>arguments</code> is one string per argument beyond
+      <td>The path must resolve canonically or through the system search; <code>arguments</code> is one string per argument beyond
           <code>argv[0]</code>; the three stream handles may be invalid, and invalid means "leave the child's
           stream at the platform default"</td></tr>
 </table>

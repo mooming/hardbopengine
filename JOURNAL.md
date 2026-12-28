@@ -1,5 +1,77 @@
 # Journal
 
+## 2026-12-29 00:52 — the console closes once the session is watched
+
+The lingering EngineTest.exe was the console viewer child, never the suite: FileNameOf returned the
+whole windows path because Index is size_t, so "Index last = -1" wrapped to IndexMax and both
+"backslash > last" and "last < 0" read false; strtoul("C:\...") then answered 0 and the stop-file
+check sat behind "watchedPid != 0" forever. Linux paths carry /, the found slash overwrote the
+wrapped sentinel, so the linux verification could not see it — the fourth windows-only defect this
+session. The owner chose separator standardization: FileNameOf now ReplaceAll's backslashes to
+slashes before naming and the sentinel arithmetic is gone. Full suite 469/469 testlets, 73/73
+collections in Debug and Release, zero EngineTest processes left after a run. The "tally race" is
+retired: a child running one testlet cannot complete a collection tally by design, and the Running
+Time anomaly belonged to the pre-rewrite runner. Known remainder: 3 pre-existing blank-line findings
+in ConsoleApp.cpp (A4x2, A5x1), for a standards pass, not this fix.
+
+## 2026-12-28 23:50 — the full suite answers: 469 of 469, after the receive timeout learned its name
+
+The first full-suite run on the rebased tree answered the owner's question with one failure: OSNetworkTest's
+quiet-socket testlet expected `WouldBlock` and got `Failed` - value 3. Windows' `SO_RCVTIMEO` expiry surfaces
+as `WSAETIMEDOUT` (10060), not `WSAEWOULDBLOCK`, so the receive mapping filed every timed-out receive under
+`Failed`; the reference contract already promises `WouldBlock` for a fired timeout, and the Linux twin maps
+`EAGAIN` the same way. `WSAETIMEDOUT` joins the WouldBlock set in both `Receive` and `ReceiveFrom`. The full
+suite now passes 469 of 469 testlets in Debug and Release alike - 73 of 73 collections. The tally race and
+the lingering exit remain the runner's own defects - cosmetic in this run, logged for the handover.
+
+## 2026-12-28 23:20 — the network file is the third windows defect the gate has caught
+
+Master's OS::Network landed with two defects the Linux verification cannot see. WindowsIntrinsic.h pulled
+`windows.h` before `winsock2.h`, so `winsock.h` and `winsock2.h` collided over the `AF_*` macros and
+`ws2def.h` failed under `/WX`; `WIN32_LEAN_AND_MEAN` now precedes the windows header - the
+microsoft-canonical resolution that keeps every include order legal. And WindowsNetwork.cpp streamed
+`hbe::String` into the log builder: `String` converts to both `const char*` and `StaticString`, one user
+conversion each, so `operator<<` was ambiguous (C2593, three sites). The Linux and OSX twins already write
+`ToString().c_str()` at the same three lines; the windows twin now matches them.
+
+The history reordered so this fix leads: master's tip itself does not compile under MSVC, and every
+intermediate commit of this branch must. Gate on the reordered tree: Debug, Dev and Release build;
+OSProcessTest 4 of 4 and the RingBuffer collections 15 of 15 through the runner.
+
+## 2026-12-28 23:00 — the path search resolves what the canonical lookup cannot
+
+The spawn path resolution could not see past its own rule: `std::filesystem::canonical` requires the file
+to exist relative to the working directory, so a bare executable name - the test's `cmd` - failed before
+`CreateProcessW`'s own search was ever consulted. The spawn now falls back to `SearchPathW`, passing
+`.exe` explicitly when the name carries no extension - a probe proved `SearchPathW` appends nothing on
+its own - and canonicalizes what the search found. OSProcessTest passes 4 of 4 through the runner, the
+pipe capture among them; the tally race and the lingering exit remain the suite's open defects.
+
+## 2026-12-28 08:30 — the gate's second catch: the test app's Windows build, and what the suite still owes
+
+The three-configuration gate failed on master's own test app: TestMain.cpp's Windows redirect fallback used
+`_open` with the `_O_*` flags, which need `<fcntl.h>`, and under the tree's `/WX` the C4996 the call raises
+would fail the build regardless. The fix carries the codebase's own precedent - the console pass's `freopen_s`
+switch - as `<fcntl.h>` in the Windows include block and `_sopen_s` with `_SH_DENYNO`, the same semantics.
+Both defects hide on Linux, where the block sits behind `PLATFORM_WINDOWS`: the second master-side Windows
+defect this gate has caught, after `WindowsThread.cpp`.
+
+Gate on the rebased tree: EngineTest builds in Debug, Dev and Release, and the RingBuffer collections pass -
+15 of 15 testlets in each configuration, the chain-growth titles among them. The full suite is not green yet,
+and not for reasons this branch owns: OSProcessTest's pipe-capture testlet fails its child (exit code 1), the
+runner's per-testlet tally drops a Pass count and prints a garbage Running Time for one testlet, and the
+process lingers after the suite finishes. All three live in master's new runner and process code, to which
+the branch has zero diff; they belong to the owner's Windows handover, not to this PR.
+
+## 2026-12-28 07:30 — the second rebase: master moved, and the OSAL fix it needed landed upstream first
+
+origin/master advanced from 0be985c6 to 62b8d741 - the console module, the Resource virtual file, OS::Process and
+OS::Console, the multi-process test runner, the three-platform CI - while the branch waited. Seven commits replay, one
+dropped: the fix(osal) commit is gone because master fixed the same two WindowsThread.cpp defects itself, byte-for-byte
+the repair this branch had already made (the stray brace in ab4165fe, the missing Core/CommonMacros.h include). The
+Windows gate had caught a real defect, twice, independently. The journal conflict resolved chronologically - the 12-26
+entry above sits between master's 09:30 and 07:00 records of that day - and the search index rebuilt for 1713 pages.
+
 ## 2026-12-28 03:40 - chunk sunset; OS::Network complete
 
 **Sunset logic (owner's idea).** Chunks now record their last-use time. SunsetIdleChunks walks the
@@ -163,6 +235,25 @@ glyphs for named colour blocks.
 
 **OSAL.** FileHandle gained move assignment - closing the current handle before stealing the
 source - which the runner's spawn path needed.
+
+## 2026-12-26 08:45 — the branch rebases onto the merged master, and the Windows gate catches master's own OSAL defect
+
+PR #28's content had landed on origin/master rewritten: the container commits came back with the counter named
+`growthLimitHitCount`, guarded behind `TEST_ENABLED`, and the parameter renamed `numBlocksLimit`, while master's own journal
+still carried the chain-growth entries and the public reference pages - the code contradicted the record it kept. The branch's
+first five commits therefore dropped as merged, and the six remaining replayed onto `0be985c6` with the chain-growth
+vocabulary restored: the counters' guards came off (their pages document production readers, and the reviewed state had them
+public), `maxBlocks`/`inMaxBlocks` naming came back, the tag constructor and the unlimited default landed, and every page kept
+master's newer chrome, noexcept work and search box. The rebase repaired the code/journal contradiction in the journal's
+direction; the owner can reverse the unguard with one commit if the test-only reading was the intent.
+
+The three-configuration gate then caught master's own defect: `WindowsThread.cpp` - rewritten by the merged cycle-rate commit -
+used `ReturnValueIf` with no provider include and closed a brace no construct opens. Both hide on Linux, where
+`PLATFORM_WINDOWS=0` compiles the whole file out, so the g++ verification never saw them; the branch named
+fix/windows-verification earned its name. The fix is the PR's first commit so every intermediate builds for bisect. Gate:
+EngineTest 68/68 collections (439 testlets) in Debug, Dev and Release, exit 0 each; htmlcheck 1578/1578; search index rebuilt
+and fresh for the moved page; docs coverage and comment-pointer gates 0. History rebuilt by cherry-pick so the OSAL fix leads
+and the rename commit carries the rebuilt index; the tree is byte-identical to the verified state (backup/pre-reorder-3).
 
 ## 2026-12-26 07:00 - Windows CI handed over
 

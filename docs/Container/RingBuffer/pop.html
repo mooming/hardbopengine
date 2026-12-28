@@ -91,7 +91,7 @@
   it or while its drained state moved under the lock &mdash; in which case <code>Pop</code> answers
   <code>EPopResult::Blocked</code> and the cursor stays where it was, so the consumer re-visits the very same block and takes
   whatever the producer publishes into it. Only a block that survives all three checks is freed. That is what bounds the chain at
-  <code>numBlocksLimit</code> under a consumer that keeps up.
+  <code>maxBlocks</code> under a consumer that keeps up.
 </p>
 
 <p>

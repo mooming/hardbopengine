@@ -63,8 +63,6 @@
 
 <pre><code>[[nodiscard]] size_t GetBlockedCount() const noexcept</code></pre>
 
-<p class="note">Test builds only &mdash; the counter is declared under <code>TEST_ENABLED</code>, so production carries neither the member nor this reader.</p>
-
 <h2 id="description">Function description</h2>
 
 <p>
@@ -93,9 +91,9 @@
 
 <p class="note">Illustrative &mdash; no call site for this exists in the repository.</p>
 
-<pre><code><span class="kw">if</span> (queue.<span class="fn">GetGrowCount()</span>() - queue.<span class="fn">GetRetireCount</span>() &gt; numBlocksLimit)
+<pre><code><span class="kw">if</span> (queue.<span class="fn">GetGrowCount()</span>() - queue.<span class="fn">GetRetireCount</span>() &gt; maxBlocks)
 {
-        <span class="fn">log</span>(<span class="st">"ring queue passed its block growth limit"</span>);
+        <span class="fn">log</span>(<span class="st">"ring queue passed its chain-growth limit"</span>);
 }</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; RingBuffer</a></span>
