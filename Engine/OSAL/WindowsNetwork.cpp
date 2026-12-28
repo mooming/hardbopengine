@@ -355,8 +355,9 @@ std::size_t Socket::Receive(void* outBuffer, std::size_t bytes, EReceiveResult& 
 	}
 
 	const int error = ::WSAGetLastError();
-	outResult = (error == WSAEWOULDBLOCK || error == WSAEINPROGRESS) ? EReceiveResult::WouldBlock
-																	 : EReceiveResult::Failed;
+	outResult = (error == WSAEWOULDBLOCK || error == WSAEINPROGRESS || error == WSAETIMEDOUT)
+			? EReceiveResult::WouldBlock
+			: EReceiveResult::Failed;
 
 	return 0;
 }
@@ -392,8 +393,9 @@ std::size_t Socket::ReceiveFrom(void* outBuffer, std::size_t bytes, NetworkEndpo
 	}
 
 	const int error = ::WSAGetLastError();
-	outResult = (error == WSAEWOULDBLOCK || error == WSAEINPROGRESS) ? EReceiveResult::WouldBlock
-																	 : EReceiveResult::Failed;
+	outResult = (error == WSAEWOULDBLOCK || error == WSAEINPROGRESS || error == WSAETIMEDOUT)
+			? EReceiveResult::WouldBlock
+			: EReceiveResult::Failed;
 
 	return 0;
 }

@@ -9,6 +9,7 @@
 #if PLATFORM_WINDOWS
 #include <windows.h>
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace OS
@@ -96,6 +97,32 @@ void AppendArgument(std::wstring& line, const std::wstring& argument)
 
 	line.append(backslashes * 2, L'\\');
 	line += L'"';
+}
+
+[[nodiscard]] std::optional<std::filesystem::path> SearchExecutable(const std::wstring& name)
+{
+	const std::filesystem::path requested(name);
+	const wchar_t* extension = requested.has_extension() ? nullptr : L".exe";
+	std::wstring searched(Process::MaxPathBytes, L'\0');
+	wchar_t* filePart = nullptr;
+	const DWORD written = SearchPathW(nullptr, name.c_str(), extension, Process::MaxPathBytes, searched.data(), &filePart);
+
+	if (written == 0 || written >= Process::MaxPathBytes)
+	{
+		return {};
+	}
+
+	searched.resize(written);
+
+	std::error_code ec;
+	const std::filesystem::path canonical = std::filesystem::canonical(std::filesystem::path(searched), ec);
+
+	if (ec)
+	{
+		return {};
+	}
+
+	return canonical;
 }
 } // namespace
 
@@ -221,16 +248,25 @@ bool Process::Spawn(const ProcessSpawnDesc& desc)
 		return false;
 	}
 
+	const std::wstring executableName = ToWide(desc.path.c_str());
 	std::error_code ec;
-	const auto canonicalPath = std::filesystem::canonical(std::filesystem::path(ToWide(desc.path.c_str())), ec);
+	std::filesystem::path canonicalPath = std::filesystem::canonical(std::filesystem::path(executableName), ec);
+
 	if (ec)
 	{
-		log.OutError([&ec, path = desc.path.c_str()](auto& ls)
-		{
-			ls << "Cannot resolve process path '" << path << "': " << ec.message();
-		});
+		const std::optional<std::filesystem::path> searched = SearchExecutable(executableName);
 
-		return false;
+		if (!searched.has_value())
+		{
+			log.OutError([&ec, path = desc.path.c_str()](auto& ls)
+			{
+				ls << "Cannot resolve process path '" << path << "': " << ec.message();
+			});
+
+			return false;
+		}
+
+		canonicalPath = *searched;
 	}
 
 	std::wstring commandLine = L'"' + canonicalPath.wstring() + L'"';
