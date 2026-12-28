@@ -136,20 +136,11 @@ constexpr Index ConsolePrefixBytes = static_cast<Index>(sizeof(ConsolePrefix)) -
 
 [[nodiscard]] String FileNameOf(const String& path)
 {
-	const Index length = path.Length();
-	Index last = -1;
+	const String standardized = path.ReplaceAll('\\', '/');
+	const Index length = standardized.Length();
+	const Index last = standardized.FindLast('/');
 
-	if (const Index slash = path.FindLast('/'); slash < length)
-	{
-		last = slash;
-	}
-
-	if (const Index backslash = path.FindLast('\\'); backslash < length && backslash > last)
-	{
-		last = backslash;
-	}
-
-	return last < 0 ? path : path.SubString(last + 1, length);
+	return last < length ? standardized.SubString(last + 1, length) : path;
 }
 
 [[nodiscard]] bool ReadWholeFile(const String& path, String& outText)
