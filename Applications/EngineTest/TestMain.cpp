@@ -15,6 +15,7 @@
 #include "Config/BuildConfig.h"
 
 #if PLATFORM_WINDOWS
+#include <fcntl.h>
 #include <io.h>
 #include <windows.h>
 #else
@@ -487,10 +488,11 @@ int main(int argc, const char* argv[]) noexcept
 				(void) ::CloseHandle(marker);
 			}
 
-			const int logFd = ::_open(logPath.c_str(),
-				_O_WRONLY | _O_CREAT | _O_TRUNC | _O_TEXT, _S_IREAD | _S_IWRITE);
+			int logFd = -1;
+			const int opened = ::_sopen_s(&logFd, logPath.c_str(),
+				_O_WRONLY | _O_CREAT | _O_TRUNC | _O_TEXT, _SH_DENYNO, _S_IREAD | _S_IWRITE);
 
-			if (logFd >= 0)
+			if (opened == 0 && logFd >= 0)
 			{
 				(void) ::_dup2(logFd, 1);
 				(void) ::_dup2(logFd, 2);
