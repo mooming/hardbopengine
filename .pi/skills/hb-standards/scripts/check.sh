@@ -769,7 +769,7 @@ if [[ $BUILD -eq 1 ]]; then
 					BUILD_STATUS=1
 					continue
 				fi
-				run_capped 300 "$bin" >"$log" 2>&1
+				run_capped 300 "$bin" --all >"$log" 2>&1
 				rc=$?
 				# TestEnv::Report() prints the authoritative tallies. Counting lines that
 				# contain PASS counted log output, not tests, so an empty suite and a suite
