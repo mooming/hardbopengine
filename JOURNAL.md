@@ -1,5 +1,18 @@
 # Journal
 
+## 2026-12-30 01:40 — the wrappers come down; twenty-one sites read like Java
+
+The concat operators made every `String(static_cast<int>(...))` wrapper redundant, and the sweep
+found twenty-one of them, not the four the first grep saw: five in OSAL (the three Network
+endpoint formatters and two OSInputOutput test paths) and sixteen in Resource (VirtualFile and
+VirtualTextFile test paths). All now append the value directly — `address + ":" + port`,
+`String("Test.data.") + lf.testIndex` — formatting through the type's own constructor (`%u` for
+the `uint32_t` test indices and `uint16_t` ports, digit-identical to the old `%d` casts at these
+magnitudes). Bringing the six files to the gate surfaced their pre-existing standards debt, now
+cleared too: 152 missing blanks before `return` (rule A10), two do-while seams, the preamble
+double blanks, a merged Windows include block, and clang-format's line wraps. Full suite 74
+collections / 475 testlets green in Debug, Dev and Release.
+
 ## 2026-12-30 00:40 — the picker counts down ten seconds; the escape decoder learns to let go
 
 **Picker auto-run timeout (owner's decision).** The 12-26 decision had removed the picker's timer
