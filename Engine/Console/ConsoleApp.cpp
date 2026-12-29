@@ -33,7 +33,8 @@ ConsoleApp::ConsoleApp(String sessionDirectory) noexcept
 namespace
 {
 constexpr const char* const TabNames[] = {"ALL", "INFO", "WARN", "ERROR", "CONSOLE"};
-constexpr const char* const HintLine = " Tab tab | Up/Down history | PgUp/PgDn page | Sh+Up/Dn line | End follow | Enter run | q quit ";
+constexpr const char* const HintLine =
+		" Tab tab | Up/Down history | PgUp/PgDn page | Sh+Up/Dn line | End follow | Enter run | q quit ";
 constexpr char ConsolePrefix[] = "hbe-console-";
 constexpr Index ConsolePrefixBytes = static_cast<Index>(sizeof(ConsolePrefix)) - 1;
 
@@ -213,9 +214,9 @@ void ConsoleApp::DrawLayout()
 	OS::Console::ClearScreen();
 
 	OS::Console::TextWindow logWindow(1, 1, columns, static_cast<uint16_t>(rows - 5),
-		OS::Console::TextWindow::EBorder::Single);
+									  OS::Console::TextWindow::EBorder::Single);
 	OS::Console::TextWindow commandWindow(1, static_cast<uint16_t>(rows - 3), columns, 4,
-		OS::Console::TextWindow::EBorder::Single);
+										  OS::Console::TextWindow::EBorder::Single);
 
 	logWindow.SetTitle("Test Log");
 	commandWindow.SetTitle("Command");
@@ -259,7 +260,6 @@ void ConsoleApp::Run()
 
 	logPath = sessionDir + "/log";
 	donePath = sessionDir + "/done";
-
 	{
 		String sessionId = FileNameOf(sessionDir);
 
@@ -276,11 +276,11 @@ void ConsoleApp::Run()
 
 	if (!OS::Console::IsInteractive() || !OS::Console::GetTextMode(columns, rows) || rows < 12 || columns < 40)
 	{
-		Logger::Get("ConsoleApp").OutError("EngineTest --console: this mode needs an interactive terminal of at least 40x12");
+		Logger::Get("ConsoleApp")
+				.OutError("EngineTest --console: this mode needs an interactive terminal of at least 40x12");
 
 		return;
 	}
-
 	{
 		String doneText;
 
@@ -313,8 +313,8 @@ void ConsoleApp::Run()
 		uint16_t newColumns = 0;
 		uint16_t newRows = 0;
 
-		if (OS::Console::GetTextMode(newColumns, newRows) && (newColumns != columns || newRows != rows)
-			&& newRows >= 12 && newColumns >= 40)
+		if (OS::Console::GetTextMode(newColumns, newRows) && (newColumns != columns || newRows != rows) &&
+			newRows >= 12 && newColumns >= 40)
 		{
 			columns = newColumns;
 			rows = newRows;
@@ -470,7 +470,7 @@ void ConsoleApp::RenderAppends(const std::size_t count)
 	{
 		const std::size_t viewIndex = ViewCount() - count + index;
 		OS::Console::WriteAt(2, static_cast<uint16_t>(logTop + renderedRows),
-			Padded(ViewLine(viewIndex).text, columns - 3).c_str());
+							 Padded(ViewLine(viewIndex).text, columns - 3).c_str());
 		++renderedRows;
 	}
 
@@ -487,9 +487,9 @@ String ConsoleApp::CleanChildLine(const String& raw)
 	{
 		if (bytes[index] == '\033')
 		{
-			while (index < length && bytes[index] != 'm' && bytes[index] != 'H' && bytes[index] != 'J'
-				&& bytes[index] != 'K' && bytes[index] != 'r' && bytes[index] != 'A' && bytes[index] != 'B'
-				&& bytes[index] != 'C' && bytes[index] != 'D' && bytes[index] != 'f')
+			while (index < length && bytes[index] != 'm' && bytes[index] != 'H' && bytes[index] != 'J' &&
+				   bytes[index] != 'K' && bytes[index] != 'r' && bytes[index] != 'A' && bytes[index] != 'B' &&
+				   bytes[index] != 'C' && bytes[index] != 'D' && bytes[index] != 'f')
 			{
 				++index;
 			}
@@ -499,7 +499,6 @@ String ConsoleApp::CleanChildLine(const String& raw)
 
 		text.AppendSelf(bytes[index]);
 	}
-
 	while (!text.IsEmpty())
 	{
 		const char last = text.c_str()[text.Length() - 1];
@@ -581,116 +580,116 @@ void ConsoleApp::HandleKey(const OS::EConsoleKey key, const char character)
 {
 	switch (key)
 	{
-	case OS::EConsoleKey::Character:
-		if (character == 'q' && input.IsEmpty())
-		{
+		case OS::EConsoleKey::Character:
+			if (character == 'q' && input.IsEmpty())
+			{
+				quitRequested = true;
+
+				return;
+			}
+
+			input.AppendSelf(character);
+			RenderInput();
+
+			return;
+		case OS::EConsoleKey::Space:
+			input.AppendSelf(' ');
+			RenderInput();
+
+			return;
+		case OS::EConsoleKey::Backspace:
+			while (!input.IsEmpty())
+			{
+				const char last = input.c_str()[input.Length() - 1];
+				input = input.SubString(0, input.Length() - 1);
+
+				if ((static_cast<unsigned char>(last) & 0xC0) != 0x80)
+				{
+					break;
+				}
+			}
+
+			RenderInput();
+
+			return;
+		case OS::EConsoleKey::Delete:
+			return;
+		case OS::EConsoleKey::Escape:
 			quitRequested = true;
 
 			return;
-		}
+		case OS::EConsoleKey::Tab:
+			activeTab = static_cast<uint8_t>((activeTab + 1) % 5);
+			followTail = true;
+			scrollPosition = 0;
+			RenderTabBar();
+			RenderLogFull();
 
-		input.AppendSelf(character);
-		RenderInput();
+			return;
+		case OS::EConsoleKey::Enter:
+			ExecuteCommand();
 
-		return;
-	case OS::EConsoleKey::Space:
-		input.AppendSelf(' ');
-		RenderInput();
-
-		return;
-	case OS::EConsoleKey::Backspace:
-		while (!input.IsEmpty())
-		{
-			const char last = input.c_str()[input.Length() - 1];
-			input = input.SubString(0, input.Length() - 1);
-
-			if ((static_cast<unsigned char>(last) & 0xC0) != 0x80)
+			return;
+		case OS::EConsoleKey::Up:
+			if (history.empty())
 			{
-				break;
+				return;
 			}
-		}
 
-		RenderInput();
-
-		return;
-	case OS::EConsoleKey::Delete:
-		return;
-	case OS::EConsoleKey::Escape:
-		quitRequested = true;
-
-		return;
-	case OS::EConsoleKey::Tab:
-		activeTab = static_cast<uint8_t>((activeTab + 1) % 5);
-		followTail = true;
-		scrollPosition = 0;
-		RenderTabBar();
-		RenderLogFull();
-
-		return;
-	case OS::EConsoleKey::Enter:
-		ExecuteCommand();
-
-		return;
-	case OS::EConsoleKey::Up:
-		if (history.empty())
-		{
-			return;
-		}
-
-		historyIndex = historyIndex == 0 ? history.size() - 1 : historyIndex - 1;
-		input = history[historyIndex].Clone();
-		RenderInput();
-
-		return;
-	case OS::EConsoleKey::Down:
-		if (history.empty() || historyIndex >= history.size())
-		{
-			return;
-		}
-
-		++historyIndex;
-
-		if (historyIndex >= history.size())
-		{
-			input = String();
-		}
-		else
-		{
+			historyIndex = historyIndex == 0 ? history.size() - 1 : historyIndex - 1;
 			input = history[historyIndex].Clone();
-		}
+			RenderInput();
 
-		RenderInput();
+			return;
+		case OS::EConsoleKey::Down:
+			if (history.empty() || historyIndex >= history.size())
+			{
+				return;
+			}
 
-		return;
-	case OS::EConsoleKey::PageUp:
-		ApplyScroll(-1, logBottom - logTop + 1);
+			++historyIndex;
 
-		return;
-	case OS::EConsoleKey::PageDown:
-		ApplyScroll(1, logBottom - logTop + 1);
+			if (historyIndex >= history.size())
+			{
+				input = String();
+			}
+			else
+			{
+				input = history[historyIndex].Clone();
+			}
 
-		return;
-	case OS::EConsoleKey::LineUp:
-		ApplyScroll(-1, 1);
+			RenderInput();
 
-		return;
-	case OS::EConsoleKey::LineDown:
-		ApplyScroll(1, 1);
+			return;
+		case OS::EConsoleKey::PageUp:
+			ApplyScroll(-1, logBottom - logTop + 1);
 
-		return;
-	case OS::EConsoleKey::Home:
-		followTail = false;
-		scrollPosition = 0;
-		RenderLogFull();
+			return;
+		case OS::EConsoleKey::PageDown:
+			ApplyScroll(1, logBottom - logTop + 1);
 
-		return;
-	case OS::EConsoleKey::End:
-		followTail = true;
-		RenderLogFull();
+			return;
+		case OS::EConsoleKey::LineUp:
+			ApplyScroll(-1, 1);
 
-		return;
-	default:
-		return;
+			return;
+		case OS::EConsoleKey::LineDown:
+			ApplyScroll(1, 1);
+
+			return;
+		case OS::EConsoleKey::Home:
+			followTail = false;
+			scrollPosition = 0;
+			RenderLogFull();
+
+			return;
+		case OS::EConsoleKey::End:
+			followTail = true;
+			RenderLogFull();
+
+			return;
+		default:
+			return;
 	}
 }
 
@@ -812,7 +811,7 @@ void ConsoleApp::ExecuteCommand()
 
 		sessionState = ESessionState::Running;
 		AppendLine(ELineType::Console, name.IsEmpty() ? String("session started: the whole suite runs here")
-			: String("session started: ") + name);
+													  : String("session started: ") + name);
 		RenderTabBar();
 	}
 	else if (head == "list")
@@ -823,8 +822,8 @@ void ConsoleApp::ExecuteCommand()
 		for (std::size_t index = 0; index < testEnv.GetCollectionCount(); ++index)
 		{
 			const auto& collection = testEnv.GetCollection(index);
-			AppendLine(ELineType::Console, String("  ") + collection.GetName() + " ("
-				+ String(collection.GetTestCount()) + ")");
+			AppendLine(ELineType::Console,
+					   String("  ") + collection.GetName() + " (" + String(collection.GetTestCount()) + ")");
 		}
 	}
 	else if (head == "tab")
@@ -892,14 +891,13 @@ void ConsoleApp::RenderLogFull()
 
 		if (viewIndex >= viewCount)
 		{
-			OS::Console::WriteAt(2, static_cast<uint16_t>(logTop + row),
-				Padded(String(), columns - 3).c_str());
+			OS::Console::WriteAt(2, static_cast<uint16_t>(logTop + row), Padded(String(), columns - 3).c_str());
 
 			continue;
 		}
 
 		OS::Console::WriteAt(2, static_cast<uint16_t>(logTop + row),
-			Padded(ViewLine(viewIndex).text, columns - 3).c_str());
+							 Padded(ViewLine(viewIndex).text, columns - 3).c_str());
 	}
 
 	renderedRows = static_cast<uint16_t>(firstVisible < viewCount ? std::min(viewCount - firstVisible, height) : 0);
@@ -938,7 +936,7 @@ void ConsoleApp::RenderScrollBar()
 		const bool onThumb = row >= thumbTop && row < thumbTop + thumbRows;
 		OS::Console::SetTextColour(onThumb ? OS::EConsoleColour::BrightWhite : OS::EConsoleColour::BrightBlack);
 		OS::Console::WriteAt(static_cast<uint16_t>(columns - 1), static_cast<uint16_t>(logTop + row),
-			onThumb ? "\xE2\x96\x88" : "\xE2\x96\x91");
+							 onThumb ? "\xE2\x96\x88" : "\xE2\x96\x91");
 	}
 
 	OS::Console::SetTextColour(OS::EConsoleColour::Default);
@@ -953,7 +951,7 @@ void ConsoleApp::RenderTabBar()
 	{
 		const String label = String("[") + TabNames[index] + "] ";
 		OS::Console::SetTextColour(index == activeTab ? OS::EConsoleColour::BrightWhite
-			: OS::EConsoleColour::BrightBlack);
+													  : OS::EConsoleColour::BrightBlack);
 		OS::Console::WriteAt(column, 2, label.c_str());
 		column = static_cast<uint16_t>(column + label.Length());
 	}
@@ -962,9 +960,15 @@ void ConsoleApp::RenderTabBar()
 
 	switch (sessionState)
 	{
-		case ESessionState::Running: status = "session: running"; break;
-		case ESessionState::Finished: status = "session: finished"; break;
-		default: status = "session: none    "; break;
+		case ESessionState::Running:
+			status = "session: running";
+			break;
+		case ESessionState::Finished:
+			status = "session: finished";
+			break;
+		default:
+			status = "session: none    ";
+			break;
 	}
 
 	const String statusText = status;
