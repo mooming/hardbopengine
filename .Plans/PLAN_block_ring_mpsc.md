@@ -1,6 +1,9 @@
 # PLAN — block-ring MPSC queue (PR #15 redesign)
 
-**Status: awaiting approval. No container code has been written.**
+**Status: Implemented 2026-10-12** — the queue landed as a chain of lock-free fixed-size rings, one
+block per allocation, payload in the slot (JOURNAL.md); the `Blocked` pop outcome, the growth limit
+and the rename it proposes shipped in that build and the chain-growth work after it. The unchecked
+checklist below predates the build and stands as the design record.
 Origin: PR #15 review thread — `AtomicQueueViewMultiProviderSingleConsumer` is an intrusive Treiber
 stack plus a consumer-side reversal; the reviewer's concern is drain locality and refill cost at
 thousands-to-millions of records, and the direction agreed is **a linked list of fixed-size,

@@ -91,6 +91,13 @@
 </p>
 
 <p>
+  Each continuation byte of a sequence waits up to 50 milliseconds and no longer, so a lone
+  <code>ESC</code> — the physical Escape key — answers <code>Escape</code> instead of holding the
+  caller until the next keypress, and a sequence truncated by the timeout answers <code>Unknown</code>.
+  A well-formed sequence always arrives in one write, so the timeout never splits a real key.
+</p>
+
+<p>
   <strong>The Windows mapping is the <code>_getch</code> codes</strong>: a <code>0</code> or
   <code>0xE0</code> prefix introduces a special key — <code>72</code> <code>Up</code>,
   <code>80</code> <code>Down</code>, <code>71</code> <code>Home</code>, <code>79</code> <code>End</code>,

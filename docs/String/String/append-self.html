@@ -69,7 +69,31 @@ void AppendSelf(const float value) noexcept
 
 void AppendSelf(const TChar* text) noexcept
 
-void AppendSelf(const String&amp; string) noexcept</code></pre>
+void AppendSelf(const String&amp; string) noexcept
+
+void AppendSelf(const bool value) noexcept
+
+void AppendSelf(const unsigned char value) noexcept
+
+void AppendSelf(const short value) noexcept
+
+void AppendSelf(const unsigned short value) noexcept
+
+void AppendSelf(const unsigned int value) noexcept
+
+void AppendSelf(const long value) noexcept
+
+void AppendSelf(const unsigned long value) noexcept
+
+void AppendSelf(const long long value) noexcept
+
+void AppendSelf(const unsigned long long value) noexcept
+
+void AppendSelf(const double value) noexcept
+
+void AppendSelf(const long double value) noexcept
+
+void AppendSelf(const Pointer ptr) noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -93,16 +117,25 @@ void AppendSelf(const String&amp; string) noexcept</code></pre>
   the reserve logic, since two bytes always fit or the buffer is already at its size:
 </p>
 
-<pre><code>	auto&amp; buf = buffer.Get();
-	const auto index = buf.size();
-	...
-	buf.data()[index] = letter;
-	buf.data()[index + 1] = '\0';</code></pre>
+<pre><code>	const auto length = Length();
+	buffer-&gt;resize(length + 2);
+	buffer-&gt;data()[length] = letter;
+	buffer-&gt;data()[length + 1] = '\0';</code></pre>
 <p class="meta">From Engine/String/String.cpp, String::AppendSelf(const TChar letter) noexcept</p>
 
 <p>
   An empty <code>String</code> operand appends nothing. These overloads are what
   <a href="operator-add-assign.html"><code>operator+=</code></a> dispatches to.
+</p>
+
+<p>
+  The five direct overloads (<code>char</code>, <code>int</code>, <code>float</code>, <code>const char*</code>,
+  <code>String</code>) format and copy in place. The remaining twelve — the arithmetic types, the
+  <code>Pointer</code> type, and <code>bool</code> — delegate: each builds a temporary
+  <code>String{value}</code> through the type's explicit constructor, so the formatting rules live in one
+  place (see <a href="constructors.html"><code>constructors</code></a>), and then hands it to the
+  <code>String</code> overload. <code>Append</code>'s twelve twins do the same on a
+  <code>Clone()</code>.
 </p>
 
 <p>
@@ -124,6 +157,8 @@ void AppendSelf(const String&amp; string) noexcept</code></pre>
   <td>Zero-terminated; measured with <code>strlen</code>.</td></tr>
   <tr><td><code>string</code></td><td><code>const String&amp;</code></td>
   <td>The text to add; empty appends nothing.</td></tr>
+  <tr><td><code>value</code></td><td>the twelve delegated types</td>
+  <td><code>bool</code> as <code>true</code>/<code>false</code>, <code>unsigned char</code> as <code>0x%02X</code>, the integer widths as <code>%d</code>/<code>%u</code>/<code>%ld</code>/<code>%lu</code>/<code>%lld</code>/<code>%llu</code>, <code>double</code>/<code>long double</code> as <code>%f</code>/<code>%Lf</code>, <code>Pointer</code> as <code>%p</code> — the explicit constructors' formats.</td></tr>
 </table>
 
 <h2 id="return">Return value</h2>

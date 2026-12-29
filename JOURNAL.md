@@ -1,5 +1,77 @@
 # Journal
 
+## 2026-12-30 00:40 — the picker counts down ten seconds; the escape decoder learns to let go
+
+**Picker auto-run timeout (owner's decision).** The 12-26 decision had removed the picker's timer
+entirely — the parent polled `pick.result` without a deadline, which is what hung the standards
+gate's unattended invocation. The owner asked for a 10-second timeout that any user input stops.
+`TestSelector::PickCollections` now polls `ReadKey` at 100 ms: the untouched picker shows a live
+countdown ("nothing picked in Ns runs the whole suite; any key stops the countdown") and auto-ticks
+every collection at the deadline; the first keypress of any kind cancels the countdown permanently
+and the picker waits for a real submit, exactly as the 12-26 decision wanted. The console child and
+the in-parent picker share the one loop, the help text no longer claims the retired 5-second rule,
+and a PTY probe verified all three paths: countdown renders, any key stops it with no auto-run,
+Escape quits to `cancel`, and an untouched picker answers with all 74 collection indices at
+picker-start + 10 s.
+
+**The probe caught a real freeze.** A lone `ESC` — the physical Escape key — hung `ReadKey` on
+POSIX: the escape parser's continuation `ReadByte()` blocks, so with the new 100 ms poll the picker
+froze the moment Escape arrived (with the old blocking `ReadKey(-1)` the same defect hid as a
+"sticky" escape that resolved on the next keypress). Both POSIX twins now read each continuation
+byte through a 50 ms `select` — a lone `ESC` answers `Escape`, a truncated sequence answers
+`Unknown`, and a well-formed sequence (verified: Up/Down/Shift+Up) still parses untouched. The
+Windows `_getch` prefix pair needs no change. read-key.html carries the new contract; the suite
+stays 74/475 in Debug, Dev and Release.
+
+**History regrouped.** The session's nine commits became seven: the six code commits keep their
+order and messages, and the three docs commits folded into one, dropping the intermediate search
+index rebuilds. The tree is byte-identical to the verified state
+(backup: backup/pre-regroup-2026-12-30); nothing was re-verified because nothing changed.
+
+## 2026-12-29 23:10 — the deferred standards pass clears, the stale plan markers and the merged branch go
+
+**ConsoleApp.cpp's three blank-line findings** (A4 twice before the session blocks, A5 behind the
+do-while) are fixed, and clang-format's line wraps in the same file came with them — whitespace only,
+Dev build clean, lint 0. The remainder the console-close fix deferred is now empty.
+
+**Stale plan markers updated.** PLAN_multi_process_test_harness (draft v3 → implemented 2026-12-26),
+PLAN_os_network (draft → implemented 2026-12-28), PLAN_block_ring_mpsc (awaiting approval, no code →
+implemented 2026-10-12) now carry the build dates and stand as design records; their predates-the-build
+checklists are left untouched. **Branch cleanup:** origin/fix/windows-verification is deleted — its tip
+was byte-identical to master before today's work (the only diff was this session's commits), so nothing
+was lost; the local branch did not exist. The backup/* branches stay — they are the recorded restore
+points, not merge candidates.
+
+## 2026-12-29 22:40 — String concatenates like Java; the release build compiles again
+
+**String concat operators (owner's idea).** `str + 5` resolved to built-in pointer arithmetic through
+the implicit `operator const char*` — `+0` dropped the number, `+N` walked into the text. The fix is
+Java-style concat: a templated `operator+` (member and free) covering every arithmetic type,
+`Pointer`, and anything `const char*`-convertible, excluding `String` itself so the non-template
+`String + String` overload stays unambiguous. Overload resolution prefers a viable user operator over
+a built-in that needs a user conversion, so the hazard class dies at compile time. `Append` and
+`AppendSelf` gained the twelve missing type overloads — the direct snprintf fast paths (char/int/float/
+text/String) stay, the rest delegate to the explicit `String(T)` constructors so the formatting rules
+live in one place — which also fixes `+=`'s ambiguity for `long` and its silent double-to-float
+narrowing. Float/double stay engine-consistent (`%f`), not Java-minimal, per the plan's decision.
+
+**Release build defect (pre-existing, root-caused, fixed).** The three-configuration gate failed on
+`TestMain.cpp:53` — `hbe::Test::ScheduleSuiteOnBaseStream()` sits in `RunChildTestlet`, which is only
+called from main's `TEST_ENABLED` region but was defined outside the guard; `namespace Test` only
+exists under `TEST_ENABLED`, and with the function compiled out in Release its siblings
+(`WriteDone`, `RedirectTo`, `RestoreStdout`, `SpawnConsoleChild`) became `-Wunused-function` errors
+under `/Werror`. One `#ifdef TEST_ENABLED` now wraps the whole helper block. Verified pre-existing by
+building a stashed tree.
+
+**Runner lesson.** The gate's own invocation of EngineTest without arguments hung: with no selection
+flag the parent polls `pick.result` without a deadline while a console child waits at the picker.
+Unattended runs must pass `--all`. Full suite 74 collections / 475 testlets green in Debug, Dev and
+Release (the three new StringTest concat testlets included). Gates: check.sh lint clean, docs
+coverage and signatures 53 pages verbatim, htmlcheck 124 pages 0 problems, quoted blocks 0 stale,
+search index rebuilt (1744 pages). Reference pages updated: operator-add (three forms),
+operator-add-assign, append, append-self (a stale quoted block against the rewritten
+`AppendSelf(char)` body fixed en route), and the class page's tables plus the non-member section.
+
 ## 2026-12-29 00:52 — the console closes once the session is watched
 
 The lingering EngineTest.exe was the console viewer child, never the suite: FileNameOf returned the

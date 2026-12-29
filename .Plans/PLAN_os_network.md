@@ -1,6 +1,8 @@
 # PLAN — OS::Network (TCP and UDP across the three platforms)
 
-Status: **DRAFT — awaiting owner approval**
+Status: **Implemented** — OS::Network landed 2026-12-28 (JOURNAL.md): the move-only `Socket` with
+the planned surface, WSAETIMEDOUT joining the WouldBlock set on 12-28, and seven loopback testlets.
+This draft predates the build and stands as the design record.
 
 ## 1. Goal
 

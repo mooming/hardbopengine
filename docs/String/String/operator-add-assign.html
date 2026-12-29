@@ -68,11 +68,11 @@
 
 <p>
   <code>AppendSelf(str)</code> — the mutating form of appending, templated so one spelling covers every
-  type <a href="append-self.html"><code>AppendSelf</code></a> takes: <code>char</code>, <code>int</code>,
-  <code>float</code>, <code>const char*</code>, and <code>String</code>. Anything else fails to compile
-  inside <code>AppendSelf</code>'s overload set rather than converting silently. The
-  <code>Performance</code> test in <code>Engine/String/String.cpp</code> builds strings with exactly this
-  operator in a loop, which is the pattern it exists for.
+  type <a href="append-self.html"><code>AppendSelf</code></a> takes: the arithmetic widths,
+  <code>char</code>, <code>const char*</code>, <code>Pointer</code>, and <code>String</code>. Anything
+  else fails to compile inside <code>AppendSelf</code>'s overload set rather than converting silently.
+  The <code>Performance</code> test in <code>Engine/String/String.cpp</code> builds strings with exactly
+  this operator in a loop, which is the pattern it exists for.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -80,7 +80,7 @@
 <table>
   <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
   <tr><td><code>str</code></td><td><code>U</code> (<em>template parameter</em>)</td>
-  <td>One of the five <code>AppendSelf</code> types; the overload resolution happens there.</td></tr>
+  <td>One of the seventeen <code>AppendSelf</code> types; the overload resolution happens there.</td></tr>
 </table>
 
 <h2 id="return">Return value</h2>

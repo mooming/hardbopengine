@@ -145,9 +145,9 @@
   <tr><td><a href="operator-not-equal.html"><code>operator!=</code></a> <span class="badge">3 overloads</span></td>
       <td class="sig">bool operator!=(const String&amp; rhs) const noexcept<br>bool operator!=(const char* rhs) const noexcept<br>bool operator!=(std::nullptr_t) const noexcept</td>
       <td>The negations, declared explicitly.</td></tr>
-  <tr><td><a href="operator-add.html"><code>operator+</code></a></td>
-      <td class="sig">String operator+(const String&amp; str) const noexcept</td>
-      <td><code>Append(str)</code> — a new string, receiver untouched.</td></tr>
+  <tr><td><a href="operator-add.html"><code>operator+</code></a> <span class="badge">3 forms</span></td>
+      <td class="sig">String operator+(const String&amp; str) const noexcept<br>template &lt;typename U&gt; requires (arithmetic, Pointer, or const char*-convertible; not String) [[nodiscard]] String operator+(U value) const noexcept<br>template &lt;typename U&gt; requires (as above) [[nodiscard]] String operator+(U value, const String&amp; str) noexcept</td>
+      <td>Concatenation building a new string; every <code>Append</code> type on the right, and on the left through the free form. The overload set displaces the pointer arithmetic the implicit conversion used to cause.</td></tr>
   <tr><td><a href="operator-add-assign.html"><code>operator+=</code></a></td>
       <td class="sig">template &lt;typename U&gt;<br>void operator+=(U str) noexcept</td>
       <td><code>AppendSelf(str)</code> — mutates; accepts every type <code>AppendSelf</code> does.</td></tr>
@@ -193,11 +193,11 @@
   <tr><td><a href="contains.html"><code>Contains</code></a></td>
       <td class="sig">[[nodiscard]] bool Contains(const String&amp; keyword) const noexcept</td>
       <td><code>Find(keyword) &lt; Length()</code> — the "not found" value makes this the idiom.</td></tr>
-  <tr><td><a href="append.html"><code>Append</code></a> <span class="badge">5 overloads</span></td>
-      <td class="sig">String Append(const TChar letter) const noexcept<br>String Append(const int value) const noexcept<br>String Append(const float value) const noexcept<br>String Append(const TChar* text) const noexcept<br>String Append(const String&amp; string) const noexcept</td>
+  <tr><td><a href="append.html"><code>Append</code></a> <span class="badge">17 overloads</span></td>
+      <td class="sig">String Append(const TChar letter) const noexcept<br>String Append(const int value) const noexcept<br>String Append(const float value) const noexcept<br>String Append(const TChar* text) const noexcept<br>String Append(const String&amp; string) const noexcept<br>String Append(const bool value) const noexcept<br>String Append(const unsigned char value) const noexcept<br>String Append(const short value) const noexcept<br>String Append(const unsigned short value) const noexcept<br>String Append(const unsigned int value) const noexcept<br>String Append(const long value) const noexcept<br>String Append(const unsigned long value) const noexcept<br>String Append(const long long value) const noexcept<br>String Append(const unsigned long long value) const noexcept<br>String Append(const double value) const noexcept<br>String Append(const long double value) const noexcept<br>String Append(const Pointer ptr) const noexcept</td>
       <td>A new string with the piece added; the receiver is untouched.</td></tr>
-  <tr><td><a href="append-self.html"><code>AppendSelf</code></a> <span class="badge">5 overloads</span></td>
-      <td class="sig">void AppendSelf(const TChar letter) noexcept<br>void AppendSelf(const int value) noexcept<br>void AppendSelf(const float value) noexcept<br>void AppendSelf(const TChar* text) noexcept<br>void AppendSelf(const String&amp; string) noexcept</td>
+  <tr><td><a href="append-self.html"><code>AppendSelf</code></a> <span class="badge">17 overloads</span></td>
+      <td class="sig">void AppendSelf(const TChar letter) noexcept<br>void AppendSelf(const int value) noexcept<br>void AppendSelf(const float value) noexcept<br>void AppendSelf(const TChar* text) noexcept<br>void AppendSelf(const String&amp; string) noexcept<br>void AppendSelf(const bool value) noexcept<br>void AppendSelf(const unsigned char value) noexcept<br>void AppendSelf(const short value) noexcept<br>void AppendSelf(const unsigned short value) noexcept<br>void AppendSelf(const unsigned int value) noexcept<br>void AppendSelf(const long value) noexcept<br>void AppendSelf(const unsigned long value) noexcept<br>void AppendSelf(const long long value) noexcept<br>void AppendSelf(const unsigned long long value) noexcept<br>void AppendSelf(const double value) noexcept<br>void AppendSelf(const long double value) noexcept<br>void AppendSelf(const Pointer ptr) noexcept</td>
       <td>The same pieces appended in place, growing the buffer 1.5× when needed.</td></tr>
   <tr><td><a href="replace.html"><code>Replace</code></a></td>
       <td class="sig">[[nodiscard]] String Replace(const String&amp; from, const String&amp; to, Index offset = 0,<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Index endIndex = InvalidIndex) const noexcept</td>
@@ -284,8 +284,15 @@
 
 <h2 id="non-member">Non-member helpers</h2>
 
-<p>None declared in the header; the free operations on text are
+<p>One free function is declared beside the class; the other free operations on text are
 <a href="../StringUtil/index.html">StringUtil</a>'s.</p>
+
+<table>
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="operator-add.html"><code>operator+</code></a></td>
+      <td class="sig">template &lt;typename U&gt; requires (arithmetic, Pointer, or const char*-convertible; not String) [[nodiscard]] String operator+(U value, const String&amp; str) noexcept</td>
+      <td>The left-operand form of concatenation: <code>42 + str</code>, <code>'a' + str</code>, <code>"raw" + str</code>.</td></tr>
+</table>
 
 <h2 id="coverage">Coverage</h2>
 

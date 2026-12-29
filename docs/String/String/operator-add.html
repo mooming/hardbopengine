@@ -61,17 +61,42 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>String operator+(const String&amp; str) const noexcept</code></pre>
+<pre><code>String operator+(const String&amp; str) const noexcept
+
+template &lt;typename U&gt;
+		requires(std::is_arithmetic_v&lt;U&gt; || std::is_same_v&lt;std::remove_cvref_t&lt;U&gt;, Pointer&gt; ||
+				 std::is_convertible_v&lt;U, const char*&gt;) &amp;&amp;
+				(!std::is_same_v&lt;std::remove_cvref_t&lt;U&gt;, String&gt;)
+	[[nodiscard]] String operator+(U value) const noexcept
+
+template &lt;typename U&gt;
+	requires(std::is_arithmetic_v&lt;U&gt; || std::is_same_v&lt;std::remove_cvref_t&lt;U&gt;, Pointer&gt; ||
+			 std::is_convertible_v&lt;U, const char*&gt;) &amp;&amp;
+			(!std::is_same_v&lt;std::remove_cvref_t&lt;U&gt;, String&gt;)
+[[nodiscard]] String operator+(U value, const String&amp; str) noexcept
+{
+	return String</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
-  <code>return Append(str);</code> — the building form of concatenation: a new <code>String</code>, the
-  receiver untouched. An empty right operand returns a clone. For the mutating spelling see
-  <a href="operator-add-assign.html"><code>operator+=</code></a>; for the other appendable types
-  (<code>char</code>, <code>int</code>, <code>float</code>, <code>const char*</code>) there is no
-  <code>operator+</code> — only <a href="append.html"><code>Append</code></a> and
-  <a href="append-self.html"><code>AppendSelf</code></a> take them.
+  Concatenation that builds a new string, the receiver untouched. The <code>String</code> overload
+  delegates to <a href="append.html"><code>Append</code></a>; the templated member covers every other
+  appendable right operand — the arithmetic types, <code>Pointer</code>, and anything convertible to
+  <code>const char*</code> — by dispatching through the same
+  <a href="append.html"><code>Append</code></a> overload set. The free function is the left-operand
+  form: <code>42 + str</code>, <code>'a' + str</code>, <code>"raw" + str</code> build
+  <code>String{value}</code> and append the receiver.
+</p>
+
+<p>
+  The constraint does two jobs. Excluding <code>String</code> itself keeps the non-template
+  <code>String</code> overload the unambiguous match for <code>str + str</code>. And because the
+  overload set is viable without a user conversion on either operand, overload resolution prefers it
+  over the built-in pointer arithmetic that the implicit
+  <a href="operator-cast.html"><code>operator const char*</code></a> enabled — <code>str + 5</code> used
+  to shift the character pointer (adding zero dropped the number entirely); it now appends
+  <code>"5"</code>. For the mutating spelling see <a href="operator-add-assign.html"><code>operator+=</code></a>.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -79,19 +104,29 @@
 <table>
   <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
   <tr><td><code>str</code></td><td><code>const String&amp;</code></td>
-  <td>The right operand; read-only.</td></tr>
+  <td>The right operand; read-only. In the free function, the receiver.</td></tr>
+  <tr><td><code>value</code></td><td><code>U</code> (<em>template parameter</em>)</td>
+  <td>An arithmetic type, <code>Pointer</code>, or something convertible to <code>const char*</code>; not <code>String</code> itself. Formatted through the <a href="append.html"><code>Append</code></a> overload set.</td></tr>
 </table>
 
 <h2 id="return">Return value</h2>
 
-<p>A new <code>String</code> with <code>str</code> appended.</p>
+<p>A new <code>String</code> with the operand appended; the receiver is never touched.</p>
 
 <h2 id="example">Examples</h2>
 
 <p>
-  No production call site uses <code>operator+</code> today — the builders
-  (<a href="../StringBuilder/index.html">StringBuilder</a>) own multi-piece formatting.
+  The <code>Concat Operators</code> and <code>Concat Number On Left</code> testlets in
+  <code>Engine/String/String.cpp</code> exercise both operand orders, the floating-point and boolean
+  formats, chaining (<code>str + 1 + 2</code>), and the <code>String + String</code> form the operator
+  started as:
 </p>
+
+<pre><code>	String str("Count: ");
+
+	auto withInt = str + 42;
+	auto prefixed = 42 + str;</code></pre>
+<p class="meta">From Engine/String/String.cpp, the "Concat Operators" and "Concat Number On Left" testlets</p>
 <footer class="prevnext">
   <span><a href="index.html">&larr; String</a></span>
   <span><a href="index.html#methods">All String methods</a></span>

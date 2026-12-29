@@ -1,6 +1,8 @@
 # PLAN — Multi-Process Testlets (runner per testlet)
 
-Status: **DRAFT v3 — awaiting owner approval** (v2 predates the owner's parallelism decision)
+Status: **Implemented** — the multi-process runner landed 2026-12-26 (JOURNAL.md): one child per
+testlet, hardware-thread parallelism with sole-machine testlets, a per-testlet deadline with kill
+and reap, and pipe capture. This draft predates the build and stands as the design record.
 
 ## 1. Goal
 
