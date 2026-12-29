@@ -3,6 +3,8 @@
 #include "TestSelector.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <optional>
 #include <string>
@@ -21,6 +23,8 @@ namespace
 {
 constexpr std::size_t ViewportRows = 15;
 constexpr std::size_t NameColumnWidth = 32;
+constexpr int PickAutoRunSeconds = 10;
+constexpr int32_t PickPollMilliSecs = 100;
 
 enum class EKey
 {
@@ -44,11 +48,16 @@ struct Entry
 {
 	switch (key)
 	{
-		case OS::EConsoleKey::Up: return EKey::Up;
-		case OS::EConsoleKey::Down: return EKey::Down;
-		case OS::EConsoleKey::Space: return EKey::Toggle;
-		case OS::EConsoleKey::Enter: return EKey::Confirm;
-		case OS::EConsoleKey::Escape: return EKey::Quit;
+		case OS::EConsoleKey::Up:
+			return EKey::Up;
+		case OS::EConsoleKey::Down:
+			return EKey::Down;
+		case OS::EConsoleKey::Space:
+			return EKey::Toggle;
+		case OS::EConsoleKey::Enter:
+			return EKey::Confirm;
+		case OS::EConsoleKey::Escape:
+			return EKey::Quit;
 		case OS::EConsoleKey::Character:
 			if (character == 'a' || character == 'A')
 			{
@@ -61,7 +70,8 @@ struct Entry
 			}
 
 			return EKey::None;
-		default: return EKey::None;
+		default:
+			return EKey::None;
 	}
 }
 
@@ -75,8 +85,8 @@ std::string Truncate(std::string_view text, std::size_t maxWidth)
 	return std::string(text.substr(0, maxWidth - 3)) + "...";
 }
 
-void Render(const std::vector<Entry>& entries, const std::vector<bool>& ticked, std::size_t cursor,
-	std::size_t& offset)
+void Render(const std::vector<Entry>& entries, const std::vector<bool>& ticked, std::size_t cursor, std::size_t& offset,
+			const int autoRunSecondsLeft)
 {
 	const std::size_t count = entries.size();
 	const std::size_t visibleRows = std::min(ViewportRows, count);
@@ -97,7 +107,17 @@ void Render(const std::vector<Entry>& entries, const std::vector<bool>& ticked, 
 
 	std::printf("EngineTest - tick the collections to run (%zu of %zu selected)\033[K\n", selectedCount, count);
 
-	std::printf("up/down move, space toggles, a toggles all, enter runs, q quits\033[K\n\n");
+	std::printf("up/down move, space toggles, a toggles all, enter runs, q quits\033[K\n");
+
+	if (autoRunSecondsLeft >= 0)
+	{
+		std::printf("nothing picked in %ds runs the whole suite; any key stops the countdown\033[K\n",
+					autoRunSecondsLeft);
+	}
+	else
+	{
+		std::printf("\033[K\n");
+	}
 
 	for (std::size_t row = 0; row < visibleRows; ++row)
 	{
@@ -107,7 +127,7 @@ void Render(const std::vector<Entry>& entries, const std::vector<bool>& ticked, 
 		const char* marker = index == cursor ? ">" : " ";
 
 		std::printf("%s [%s] %-*s %3zu  %s\033[K\n", marker, check, static_cast<int>(NameColumnWidth),
-			entry.name.c_str(), entry.testletCount, Truncate(entry.description, 72).c_str());
+					entry.name.c_str(), entry.testletCount, Truncate(entry.description, 72).c_str());
 	}
 
 	std::fflush(stdout);
@@ -125,8 +145,8 @@ std::vector<Entry> BuildEntries()
 	{
 		const auto& collection = testEnv.GetCollection(index);
 
-		entries.push_back(Entry {collection.GetName(), collection.GetTestCount(),
-			std::string(testEnv.GetCollectionDescription(index))});
+		entries.push_back(Entry{collection.GetName(), collection.GetTestCount(),
+								std::string(testEnv.GetCollectionDescription(index))});
 	}
 
 	return entries;
@@ -145,13 +165,16 @@ std::optional<std::vector<std::size_t>> PickCollections() noexcept
 
 	if (count == 0)
 	{
-		return std::vector<std::size_t> {};
+		return std::vector<std::size_t>{};
 	}
 
 	std::vector<bool> ticked(count, false);
 	std::size_t cursor = 0;
 	std::size_t offset = 0;
 	bool confirmed = false;
+	bool userActive = false;
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(PickAutoRunSeconds);
+	int renderedSeconds = -2;
 
 	OS::Console::EnterRawMode();
 	OS::Console::EnterDrawMode();
@@ -159,15 +182,35 @@ std::optional<std::vector<std::size_t>> PickCollections() noexcept
 
 	while (true)
 	{
-		Render(entries, ticked, cursor, offset);
+		const auto secondsLeft = userActive ? -1
+											: static_cast<int>(std::chrono::duration_cast<std::chrono::seconds>(
+																	   deadline - std::chrono::steady_clock::now())
+																	   .count());
+
+		if (secondsLeft != renderedSeconds)
+		{
+			Render(entries, ticked, cursor, offset, secondsLeft);
+			renderedSeconds = secondsLeft;
+		}
 
 		char character = '\0';
-		const auto key = OS::Console::ReadKey(character, -1);
+		const auto key = OS::Console::ReadKey(character, PickPollMilliSecs);
 
 		if (key == OS::EConsoleKey::None)
 		{
+			if (!userActive && std::chrono::steady_clock::now() >= deadline)
+			{
+				std::fill(ticked.begin(), ticked.end(), true);
+				confirmed = true;
+
+				break;
+			}
+
 			continue;
 		}
+
+		userActive = true;
+		renderedSeconds = -2;
 
 		const EKey translated = Translate(key, character);
 
@@ -196,11 +239,11 @@ std::optional<std::vector<std::size_t>> PickCollections() noexcept
 				break;
 
 			case EKey::ToggleAll:
-			{
-				const bool anyUnticked = std::find(ticked.begin(), ticked.end(), false) != ticked.end();
-				std::fill(ticked.begin(), ticked.end(), anyUnticked);
-				break;
-			}
+				{
+					const bool anyUnticked = std::find(ticked.begin(), ticked.end(), false) != ticked.end();
+					std::fill(ticked.begin(), ticked.end(), anyUnticked);
+					break;
+				}
 
 			case EKey::Confirm:
 				confirmed = true;
