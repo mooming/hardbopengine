@@ -15,7 +15,7 @@ namespace OS
 {
 namespace
 {
-termios originalTermios {};
+termios originalTermios{};
 bool rawModeEntered = false;
 EConsoleColour textColour = EConsoleColour::Default;
 EConsoleColour backgroundColour = EConsoleColour::Default;
@@ -26,6 +26,26 @@ EConsoleColour backgroundColour = EConsoleColour::Default;
 	const auto bytesRead = read(STDIN_FILENO, &c, 1);
 
 	return bytesRead == 1 ? c : -1;
+}
+
+constexpr int32_t EscapeSequenceTimeoutMilliSecs = 50;
+
+[[nodiscard]] int ReadByteTimed(const int32_t timeoutMilliSecs)
+{
+	fd_set fds;
+	FD_ZERO(&fds);
+	FD_SET(STDIN_FILENO, &fds);
+
+	timeval timeout{};
+	timeout.tv_sec = timeoutMilliSecs / 1000;
+	timeout.tv_usec = (timeoutMilliSecs % 1000) * 1000;
+
+	if (select(STDIN_FILENO + 1, &fds, nullptr, nullptr, &timeout) <= 0)
+	{
+		return -1;
+	}
+
+	return ReadByte();
 }
 
 [[nodiscard]] int ToAnsiCode(const EConsoleColour colour, const bool isBackground)
@@ -157,7 +177,7 @@ EConsoleColour GetBackgroundColour() noexcept
 
 bool GetTextMode(uint16_t& columns, uint16_t& rows) noexcept
 {
-	winsize size {};
+	winsize size{};
 	if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) != 0)
 	{
 		return false;
@@ -184,7 +204,7 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 		FD_ZERO(&fds);
 		FD_SET(STDIN_FILENO, &fds);
 
-		timeval timeout {};
+		timeval timeout{};
 		timeout.tv_sec = timeoutMilliSecs / 1000;
 		timeout.tv_usec = (timeoutMilliSecs % 1000) * 1000;
 
@@ -203,14 +223,14 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 
 	if (c == 27)
 	{
-		const int bracket = ReadByte();
+		const int bracket = ReadByteTimed(EscapeSequenceTimeoutMilliSecs);
 
 		if (bracket != '[')
 		{
 			return EConsoleKey::Escape;
 		}
 
-		const int code = ReadByte();
+		const int code = ReadByteTimed(EscapeSequenceTimeoutMilliSecs);
 
 		if (code == 'A')
 		{
@@ -236,22 +256,22 @@ EConsoleKey ReadKey(char& character, const int32_t timeoutMilliSecs) noexcept
 		{
 			int value = code - '0';
 			int modifier = 0;
-			int digit = ReadByte();
+			int digit = ReadByteTimed(EscapeSequenceTimeoutMilliSecs);
 
 			while (digit >= '0' && digit <= '9')
 			{
 				value = value * 10 + (digit - '0');
-				digit = ReadByte();
+				digit = ReadByteTimed(EscapeSequenceTimeoutMilliSecs);
 			}
 
 			if (digit == ';')
 			{
-				digit = ReadByte();
+				digit = ReadByteTimed(EscapeSequenceTimeoutMilliSecs);
 
 				while (digit >= '0' && digit <= '9')
 				{
 					modifier = modifier * 10 + (digit - '0');
-					digit = ReadByte();
+					digit = ReadByteTimed(EscapeSequenceTimeoutMilliSecs);
 				}
 			}
 
