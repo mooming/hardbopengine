@@ -668,6 +668,162 @@ void String::AppendSelf(const String& string) noexcept
 	memcpy(buffer->data() + length, string.buffer->data(), textLength + 1);
 }
 
+String String::Append(const bool value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const unsigned char value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const short value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const unsigned short value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const unsigned int value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const long value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const unsigned long value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const long long value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const unsigned long long value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const double value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const long double value) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(value);
+
+	return str;
+}
+
+String String::Append(const Pointer ptr) const noexcept
+{
+	String str = Clone();
+	str.AppendSelf(ptr);
+
+	return str;
+}
+
+void String::AppendSelf(const bool value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const unsigned char value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const short value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const unsigned short value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const unsigned int value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const long value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const unsigned long value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const long long value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const unsigned long long value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const double value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const long double value) noexcept
+{
+	AppendSelf(String{value});
+}
+
+void String::AppendSelf(const Pointer ptr) noexcept
+{
+	AppendSelf(String{ptr});
+}
+
 String String::Replace(const String& from, const String& to, Index offset, Index endIndex) const noexcept
 {
 	if (!buffer || from.IsEmpty())
@@ -1114,6 +1270,128 @@ void StringTest::Prepare()
 		if (result != "aXbcc")
 		{
 			ls << "ReplaceAll adjacent failed: expected 'aXbcc', got '" << result.c_str() << "'" << lferr;
+		}
+	});
+
+	AddTest("Concat Operators", [this](auto& ls)
+	{
+		String str("Count: ");
+
+		auto withInt = str + 42;
+		ls << withInt.c_str() << lf;
+		if (withInt != "Count: 42")
+		{
+			ls << "String + int failed: '" << withInt.c_str() << "'" << lferr;
+		}
+
+		auto withFloat = str + 1.5f;
+		ls << withFloat.c_str() << lf;
+		if (withFloat != "Count: 1.500000")
+		{
+			ls << "String + float failed: '" << withFloat.c_str() << "'" << lferr;
+		}
+
+		auto withDouble = str + 2.5;
+		ls << withDouble.c_str() << lf;
+		if (withDouble != "Count: 2.500000")
+		{
+			ls << "String + double failed: '" << withDouble.c_str() << "'" << lferr;
+		}
+
+		auto withText = str + "raw";
+		ls << withText.c_str() << lf;
+		if (withText != "Count: raw")
+		{
+			ls << "String + const char* failed: '" << withText.c_str() << "'" << lferr;
+		}
+
+		auto withBool = str + true;
+		ls << withBool.c_str() << lf;
+		if (withBool != "Count: true")
+		{
+			ls << "String + bool failed: '" << withBool.c_str() << "'" << lferr;
+		}
+
+		auto withByte = str + static_cast<unsigned char>(0x2A);
+		ls << withByte.c_str() << lf;
+		if (withByte != "Count: 0x2A")
+		{
+			ls << "String + unsigned char failed: '" << withByte.c_str() << "'" << lferr;
+		}
+
+		auto chained = str + 1 + 2;
+		ls << chained.c_str() << lf;
+		if (chained != "Count: 12")
+		{
+			ls << "Chained concat failed: '" << chained.c_str() << "'" << lferr;
+		}
+	});
+
+	AddTest("Concat Number On Left", [this](auto& ls)
+	{
+		String str("Count: ");
+
+		auto prefixed = 42 + str;
+		ls << prefixed.c_str() << lf;
+		if (prefixed != "42Count: ")
+		{
+			ls << "int + String failed: '" << prefixed.c_str() << "'" << lferr;
+		}
+
+		auto letterHead = 'a' + str;
+		ls << letterHead.c_str() << lf;
+		if (letterHead != "aCount: ")
+		{
+			ls << "char + String failed: '" << letterHead.c_str() << "'" << lferr;
+		}
+
+		auto textHead = "raw" + str;
+		ls << textHead.c_str() << lf;
+		if (textHead != "rawCount: ")
+		{
+			ls << "const char* + String failed: '" << textHead.c_str() << "'" << lferr;
+		}
+	});
+
+	AddTest("Concat Append Self", [this](auto& ls)
+	{
+		String str("Count: ");
+
+		str += 100L;
+		if (str != "Count: 100")
+		{
+			ls << "+= long failed: '" << str.c_str() << "'" << lferr;
+		}
+
+		str += 0.5;
+		if (str != "Count: 1000.500000")
+		{
+			ls << "+= double failed: '" << str.c_str() << "'" << lferr;
+		}
+
+		str += 7u;
+		if (str != "Count: 1000.5000007")
+		{
+			ls << "+= unsigned int failed: '" << str.c_str() << "'" << lferr;
+		}
+
+		str += " end";
+		if (str != "Count: 1000.5000007 end")
+		{
+			ls << "+= const char* failed: '" << str.c_str() << "'" << lferr;
+		}
+
+		String other("!");
+		str += other;
+		if (str != "Count: 1000.5000007 end!")
+		{
+			ls << "+= String failed: '" << str.c_str() << "'" << lferr;
+		}
+
+		String pair = String("a") + String("b");
+		if (pair != "ab")
+		{
+			ls << "String + String regression failed: '" << pair.c_str() << "'" << lferr;
 		}
 	});
 

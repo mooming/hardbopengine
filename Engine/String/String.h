@@ -3,6 +3,7 @@
 #pragma once
 
 #include <string>
+#include <type_traits>
 
 #include "Container/Array.h"
 #include "Core/Types.h"
@@ -127,6 +128,15 @@ public:
 	}
 
 	template <typename U>
+		requires(std::is_arithmetic_v<U> || std::is_same_v<std::remove_cvref_t<U>, Pointer> ||
+				 std::is_convertible_v<U, const char*>) &&
+				(!std::is_same_v<std::remove_cvref_t<U>, String>)
+	[[nodiscard]] String operator+(U value) const noexcept
+	{
+		return Append(value);
+	}
+
+	template <typename U>
 	void operator+=(U str) noexcept
 	{
 		AppendSelf(str);
@@ -217,12 +227,36 @@ public:
 	[[nodiscard]] String Append(const float value) const noexcept;
 	[[nodiscard]] String Append(const TChar* text) const noexcept;
 	[[nodiscard]] String Append(const String& string) const noexcept;
+	[[nodiscard]] String Append(const bool value) const noexcept;
+	[[nodiscard]] String Append(const unsigned char value) const noexcept;
+	[[nodiscard]] String Append(const short value) const noexcept;
+	[[nodiscard]] String Append(const unsigned short value) const noexcept;
+	[[nodiscard]] String Append(const unsigned int value) const noexcept;
+	[[nodiscard]] String Append(const long value) const noexcept;
+	[[nodiscard]] String Append(const unsigned long value) const noexcept;
+	[[nodiscard]] String Append(const long long value) const noexcept;
+	[[nodiscard]] String Append(const unsigned long long value) const noexcept;
+	[[nodiscard]] String Append(const double value) const noexcept;
+	[[nodiscard]] String Append(const long double value) const noexcept;
+	[[nodiscard]] String Append(const Pointer ptr) const noexcept;
 
 	void AppendSelf(const TChar letter) noexcept;
 	void AppendSelf(const int value) noexcept;
 	void AppendSelf(const float value) noexcept;
 	void AppendSelf(const TChar* text) noexcept;
 	void AppendSelf(const String& string) noexcept;
+	void AppendSelf(const bool value) noexcept;
+	void AppendSelf(const unsigned char value) noexcept;
+	void AppendSelf(const short value) noexcept;
+	void AppendSelf(const unsigned short value) noexcept;
+	void AppendSelf(const unsigned int value) noexcept;
+	void AppendSelf(const long value) noexcept;
+	void AppendSelf(const unsigned long value) noexcept;
+	void AppendSelf(const long long value) noexcept;
+	void AppendSelf(const unsigned long long value) noexcept;
+	void AppendSelf(const double value) noexcept;
+	void AppendSelf(const long double value) noexcept;
+	void AppendSelf(const Pointer ptr) noexcept;
 
 	[[nodiscard]] String Replace(const String& from, const String& to, Index offset = 0,
 								 Index endIndex = InvalidIndex) const noexcept;
@@ -423,6 +457,15 @@ public:
 private:
 	void CalculateHashCode() noexcept;
 };
+
+template <typename U>
+	requires(std::is_arithmetic_v<U> || std::is_same_v<std::remove_cvref_t<U>, Pointer> ||
+			 std::is_convertible_v<U, const char*>) &&
+			(!std::is_same_v<std::remove_cvref_t<U>, String>)
+[[nodiscard]] String operator+(U value, const String& str) noexcept
+{
+	return String{value}.Append(str);
+}
 } // namespace hbe
 
 #ifdef TEST_ENABLED
