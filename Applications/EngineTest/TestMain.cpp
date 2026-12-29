@@ -15,9 +15,9 @@
 #include "Config/BuildConfig.h"
 
 #if PLATFORM_WINDOWS
+#include <windows.h>
 #include <fcntl.h>
 #include <io.h>
-#include <windows.h>
 #else
 #include <unistd.h>
 #endif // PLATFORM_WINDOWS
@@ -35,180 +35,183 @@
 
 namespace
 {
-	constexpr auto BaseStreamPassBudget = std::chrono::duration<double>(0.001);
+#ifdef TEST_ENABLED
+constexpr auto BaseStreamPassBudget = std::chrono::duration<double>(0.001);
 
-	int RunChildTestlet(const int argc, const char* argv[], hbe::TestEnv& testEnv, const std::size_t testletIndex)
+int RunChildTestlet(const int argc, const char* argv[], hbe::TestEnv& testEnv, const std::size_t testletIndex)
+{
+	hbe::Engine childEngine;
+	childEngine.Initialize(argc, argv);
+
+	if (!testEnv.SelectTestlets({testletIndex}))
 	{
-		hbe::Engine childEngine;
-		childEngine.Initialize(argc, argv);
+		return 2;
+	}
 
-		if (!testEnv.SelectTestlets({testletIndex}))
-		{
-			return 2;
-		}
-
-		childEngine.GetTaskSystem().GetStream(hbe::TaskSystem::GetBaseTaskStreamIndex())
+	childEngine.GetTaskSystem()
+			.GetStream(hbe::TaskSystem::GetBaseTaskStreamIndex())
 			.ConfigureBudget(BaseStreamPassBudget);
 
-		hbe::Test::ScheduleSuiteOnBaseStream();
+	hbe::Test::ScheduleSuiteOnBaseStream();
 
-		childEngine.Run();
+	childEngine.Run();
 
-		const int recorded = testEnv.GetTestletResult(testletIndex);
+	const int recorded = testEnv.GetTestletResult(testletIndex);
 
-		if (recorded < 0)
-		{
-			std::cerr << "EngineTest: the child testlet " << testletIndex << " never recorded a result" << std::endl;
+	if (recorded < 0)
+	{
+		std::cerr << "EngineTest: the child testlet " << testletIndex << " never recorded a result" << std::endl;
 
-			return 1;
-		}
-
-		return recorded == 1 ? 0 : 1;
+		return 1;
 	}
 
-	int DuplicateStdout(int fd)
-	{
+	return recorded == 1 ? 0 : 1;
+}
+
+int DuplicateStdout(int fd)
+{
 #if PLATFORM_WINDOWS
-		return ::_dup(fd);
+	return ::_dup(fd);
 #else
-		return ::dup(fd);
+	return ::dup(fd);
 #endif
-	}
+}
 
-	std::FILE* OpenFd(int fd, const char* mode)
-	{
+std::FILE* OpenFd(int fd, const char* mode)
+{
 #if PLATFORM_WINDOWS
-		return ::_fdopen(fd, mode);
+	return ::_fdopen(fd, mode);
 #else
-		return ::fdopen(fd, mode);
+	return ::fdopen(fd, mode);
 #endif
-	}
+}
 
-	void WriteDone(const std::string& sessionDir, int exitCode)
-	{
-		std::ofstream done(sessionDir + "/done");
-		done << exitCode << '\n';
-	}
+void WriteDone(const std::string& sessionDir, int exitCode)
+{
+	std::ofstream done(sessionDir + "/done");
+	done << exitCode << '\n';
+}
 
-	bool RedirectTo(const std::string& path)
-	{
+bool RedirectTo(const std::string& path)
+{
 #if PLATFORM_WINDOWS
-		FILE* out = nullptr;
-		FILE* err = nullptr;
-		const bool outOk = ::freopen_s(&out, path.c_str(), "w", stdout) == 0;
-		const bool errOk = ::freopen_s(&err, path.c_str(), "w", stderr) == 0;
+	FILE* out = nullptr;
+	FILE* err = nullptr;
+	const bool outOk = ::freopen_s(&out, path.c_str(), "w", stdout) == 0;
+	const bool errOk = ::freopen_s(&err, path.c_str(), "w", stderr) == 0;
 
-		return outOk && errOk;
+	return outOk && errOk;
 #else
-		const bool out = std::freopen(path.c_str(), "w", stdout) != nullptr;
-		const bool err = std::freopen(path.c_str(), "w", stderr) != nullptr;
+	const bool out = std::freopen(path.c_str(), "w", stdout) != nullptr;
+	const bool err = std::freopen(path.c_str(), "w", stderr) != nullptr;
 
-		return out && err;
+	return out && err;
 #endif // PLATFORM_WINDOWS
-	}
+}
 
-	void RestoreStdout(int savedOutFd, int savedErrFd)
-	{
-		std::fflush(stdout);
-		std::fflush(stderr);
+void RestoreStdout(int savedOutFd, int savedErrFd)
+{
+	std::fflush(stdout);
+	std::fflush(stderr);
 
 #if PLATFORM_WINDOWS
-		::_dup2(savedOutFd, 1);
-		::_dup2(savedErrFd, 2);
+	::_dup2(savedOutFd, 1);
+	::_dup2(savedErrFd, 2);
 #else
-		::dup2(savedOutFd, 1);
-		::dup2(savedErrFd, 2);
+	::dup2(savedOutFd, 1);
+	::dup2(savedErrFd, 2);
 #endif // PLATFORM_WINDOWS
-	}
+}
 
-	bool SpawnConsoleChild(const char* selfPath, bool pickRequested, const std::string& sessionArg)
+bool SpawnConsoleChild(const char* selfPath, bool pickRequested, const std::string& sessionArg)
+{
+	OS::ProcessSpawnDesc desc;
+	desc.path = selfPath;
+	desc.arguments.push_back("--console");
+	desc.arguments.push_back(("--session=" + sessionArg).c_str());
+
+	if (pickRequested)
 	{
-		OS::ProcessSpawnDesc desc;
-		desc.path = selfPath;
-		desc.arguments.push_back("--console");
-		desc.arguments.push_back(("--session=" + sessionArg).c_str());
-
-		if (pickRequested)
-		{
-			desc.arguments.push_back("--pick");
-		}
+		desc.arguments.push_back("--pick");
+	}
 
 #if PLATFORM_OSX
-		const std::string scriptPath = "/tmp/hbe-console-session.sh";
+	const std::string scriptPath = "/tmp/hbe-console-session.sh";
+	{
+		std::ofstream script(scriptPath);
+		script << "#!/bin/sh\n\"" << selfPath << "\"";
+
+		for (const auto& argument : desc.arguments)
 		{
-			std::ofstream script(scriptPath);
-			script << "#!/bin/sh\n\"" << selfPath << "\"";
-
-			for (const auto& argument : desc.arguments)
-			{
-				script << ' ' << argument.c_str();
-			}
-
-			script << '\n';
+			script << ' ' << argument.c_str();
 		}
 
-		std::filesystem::permissions(scriptPath, static_cast<std::filesystem::perms>(0755));
+		script << '\n';
+	}
 
-		OS::ProcessSpawnDesc terminalDesc;
-		terminalDesc.path = "/usr/bin/open";
-		terminalDesc.arguments.push_back("-a");
-		terminalDesc.arguments.push_back("Terminal");
-		terminalDesc.arguments.push_back(scriptPath.c_str());
+	std::filesystem::permissions(scriptPath, static_cast<std::filesystem::perms>(0755));
 
-		OS::Process terminal;
+	OS::ProcessSpawnDesc terminalDesc;
+	terminalDesc.path = "/usr/bin/open";
+	terminalDesc.arguments.push_back("-a");
+	terminalDesc.arguments.push_back("Terminal");
+	terminalDesc.arguments.push_back(scriptPath.c_str());
 
-		if (!terminal.Spawn(terminalDesc))
-		{
-			return false;
-		}
+	OS::Process terminal;
 
-		terminal.Detach();
-
-		return true;
-#elif PLATFORM_LINUX
-		for (const char* terminal : {"/usr/bin/x-terminal-emulator", "/usr/bin/xterm"})
-		{
-			OS::ProcessSpawnDesc terminalDesc;
-			terminalDesc.path = terminal;
-			terminalDesc.arguments.push_back("-e");
-			terminalDesc.arguments.push_back(selfPath);
-
-			for (const auto& argument : desc.arguments)
-			{
-				terminalDesc.arguments.push_back(argument.c_str());
-			}
-
-			OS::Process process;
-
-			if (process.Spawn(terminalDesc))
-			{
-				process.Detach();
-
-				return true;
-			}
-		}
-
+	if (!terminal.Spawn(terminalDesc))
+	{
 		return false;
-#else
-		desc.newConsole = true;
+	}
+
+	terminal.Detach();
+
+	return true;
+#elif PLATFORM_LINUX
+	for (const char* terminal : {"/usr/bin/x-terminal-emulator", "/usr/bin/xterm"})
+	{
+		OS::ProcessSpawnDesc terminalDesc;
+		terminalDesc.path = terminal;
+		terminalDesc.arguments.push_back("-e");
+		terminalDesc.arguments.push_back(selfPath);
+
+		for (const auto& argument : desc.arguments)
+		{
+			terminalDesc.arguments.push_back(argument.c_str());
+		}
 
 		OS::Process process;
 
-		if (!process.Spawn(desc))
+		if (process.Spawn(terminalDesc))
 		{
-			return false;
+			process.Detach();
+
+			return true;
 		}
-
-		process.Detach();
-
-		return true;
-#endif
 	}
-} // namespace
 
+	return false;
+#else
+	desc.newConsole = true;
+
+	OS::Process process;
+
+	if (!process.Spawn(desc))
+	{
+		return false;
+	}
+
+	process.Detach();
+
+	return true;
+#endif
+}
+#endif // TEST_ENABLED
+} // namespace
 
 int main(int argc, const char* argv[]) noexcept
 {
+
 #ifdef TEST_ENABLED
 	std::vector<std::string_view> collectionNames;
 	std::vector<std::size_t> testletSelections;
@@ -235,8 +238,7 @@ int main(int argc, const char* argv[]) noexcept
 			{
 				const auto& collection = testEnv.GetCollection(index);
 				std::cout << std::left << std::setw(32) << collection.GetName() << std::setw(4)
-						  << collection.GetTestCount() << ' '
-						  << testEnv.GetCollectionDescription(index) << std::endl;
+						  << collection.GetTestCount() << ' ' << testEnv.GetCollectionDescription(index) << std::endl;
 			}
 
 			return 0;
@@ -244,25 +246,28 @@ int main(int argc, const char* argv[]) noexcept
 
 		if (arg == "--help" || arg == "-h")
 		{
-			std::cout << "EngineTest - the HardBop engine test runner\n\n"
-					  << "Usage:\n"
-					  << "  EngineTest                          run the suite; a collection picker opens on a terminal\n"
-					  << "  EngineTest --all                    run everything now, without the picker\n"
-					  << "  EngineTest --info                   list the collections with testlet counts and descriptions\n"
-					  << "  EngineTest --consoledemo            play the console demo in this terminal\n"
-		  << "  EngineTest --console                open the streaming log console (run/list/tab/...)\n"
-					  << "  EngineTest --collection <name>      run only the named collections (the flag may repeat)\n"
-					  << "  EngineTest --testlet <index>        run only the numbered testlets (the flag may repeat)\n"
-					  << "  EngineTest --help                   this text\n\n"
-					  << "Every run opens a console window: the tests execute silently in this process and the log\n"
-					  << "streams into that window. Without --all or --collection the window first shows a collection\n"
-					  << "picker; nothing picked within 5 seconds runs the whole suite. --session=<id> and --pick are\n"
-					  << "internal flags of that console child.\n\n"
-					  << "Both flags also accept an =value form: --collection=OSMemoryTest, --testlet=7.\n"
-					  << "The picker keys: up/down move, space ticks, a ticks all or none, enter runs, q quits.\n"
-					  << "--process-probe=<code> is internal: the self-spawn test's child exits <code> immediately."
-					  << " --child-testlet=<index> is internal: the runner's child runs one testlet and exits with its result."
-					  << std::endl;
+			std::cout
+					<< "EngineTest - the HardBop engine test runner\n\n"
+					<< "Usage:\n"
+					<< "  EngineTest                          run the suite; a collection picker opens on a terminal\n"
+					<< "  EngineTest --all                    run everything now, without the picker\n"
+					<< "  EngineTest --info                   list the collections with testlet counts and "
+					   "descriptions\n"
+					<< "  EngineTest --consoledemo            play the console demo in this terminal\n"
+					<< "  EngineTest --console                open the streaming log console (run/list/tab/...)\n"
+					<< "  EngineTest --collection <name>      run only the named collections (the flag may repeat)\n"
+					<< "  EngineTest --testlet <index>        run only the numbered testlets (the flag may repeat)\n"
+					<< "  EngineTest --help                   this text\n\n"
+					<< "Every run opens a console window: the tests execute silently in this process and the log\n"
+					<< "streams into that window. Without --all or --collection the window first shows a collection\n"
+					<< "picker; nothing picked within 5 seconds runs the whole suite. --session=<id> and --pick are\n"
+					<< "internal flags of that console child.\n\n"
+					<< "Both flags also accept an =value form: --collection=OSMemoryTest, --testlet=7.\n"
+					<< "The picker keys: up/down move, space ticks, a ticks all or none, enter runs, q quits.\n"
+					<< "--process-probe=<code> is internal: the self-spawn test's child exits <code> immediately."
+					<< " --child-testlet=<index> is internal: the runner's child runs one testlet and exits with its "
+					   "result."
+					<< std::endl;
 
 			return 0;
 		}
@@ -405,8 +410,7 @@ int main(int argc, const char* argv[]) noexcept
 	const OS::Process self = OS::Process::GetCurrentProcess();
 	const char* selfPath = self.GetPath();
 	const std::string sessionId = !sessionArg.empty() ? sessionArg : std::to_string(self.GetId());
-	const std::string sessionDir = (std::filesystem::temp_directory_path()
-		/ ("hbe-console-" + sessionId)).string();
+	const std::string sessionDir = (std::filesystem::temp_directory_path() / ("hbe-console-" + sessionId)).string();
 	const std::string logPath = sessionDir + "/log";
 	bool consoleUp = false;
 	bool redirected = false;
@@ -444,7 +448,6 @@ int main(int argc, const char* argv[]) noexcept
 				result << "all" << '\n';
 			}
 		}
-
 		{
 			std::ofstream consolePid(sessionDir + "/console.pid");
 			consolePid << self.GetId() << '\n';
@@ -476,10 +479,11 @@ int main(int argc, const char* argv[]) noexcept
 #if PLATFORM_WINDOWS
 			const int errnoCode = errno;
 			const DWORD lastError = ::GetLastError();
-			const std::string reason = "errno=" + std::to_string(errnoCode)
-				+ " GetLastError=" + std::to_string(lastError) + "\n";
-			const HANDLE marker = ::CreateFileA((sessionDir + "/redirect-failed").c_str(),
-				GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+			const std::string reason =
+					"errno=" + std::to_string(errnoCode) + " GetLastError=" + std::to_string(lastError) + "\n";
+			const HANDLE marker =
+					::CreateFileA((sessionDir + "/redirect-failed").c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+								  CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 			DWORD written = 0;
 
 			if (marker != INVALID_HANDLE_VALUE)
@@ -489,8 +493,8 @@ int main(int argc, const char* argv[]) noexcept
 			}
 
 			int logFd = -1;
-			const int opened = ::_sopen_s(&logFd, logPath.c_str(),
-				_O_WRONLY | _O_CREAT | _O_TRUNC | _O_TEXT, _SH_DENYNO, _S_IREAD | _S_IWRITE);
+			const int opened = ::_sopen_s(&logFd, logPath.c_str(), _O_WRONLY | _O_CREAT | _O_TRUNC | _O_TEXT,
+										  _SH_DENYNO, _S_IREAD | _S_IWRITE);
 
 			if (opened == 0 && logFd >= 0)
 			{
@@ -525,8 +529,8 @@ int main(int argc, const char* argv[]) noexcept
 	}
 	else
 	{
-		consoleUp = self.IsValid() && selfPath != nullptr && selfPath[0] != '\0'
-			&& SpawnConsoleChild(selfPath, needsPick, sessionId);
+		consoleUp = self.IsValid() && selfPath != nullptr && selfPath[0] != '\0' &&
+					SpawnConsoleChild(selfPath, needsPick, sessionId);
 
 		if (!consoleUp)
 		{
@@ -683,8 +687,8 @@ int main(int argc, const char* argv[]) noexcept
 		std::cerr << " selected testlets ran, so the engine never drove the suite it was given" << std::endl;
 
 		exitCode = 1;
-		summaryLine = "EngineTest: incomplete run - only " + std::to_string(testEnv.GetExecutedTestletCount())
-					  + " of " + std::to_string(testEnv.GetSelectedTestletCount()) + " selected testlets ran";
+		summaryLine = "EngineTest: incomplete run - only " + std::to_string(testEnv.GetExecutedTestletCount()) +
+					  " of " + std::to_string(testEnv.GetSelectedTestletCount()) + " selected testlets ran";
 	}
 	else
 	{
@@ -699,8 +703,8 @@ int main(int argc, const char* argv[]) noexcept
 		}
 		else
 		{
-			summaryLine = "EngineTest: all " + std::to_string(testEnv.GetPassCount()) + " collections passed ("
-						  + std::to_string(testEnv.GetExecutedTestletCount()) + " testlets)";
+			summaryLine = "EngineTest: all " + std::to_string(testEnv.GetPassCount()) + " collections passed (" +
+						  std::to_string(testEnv.GetExecutedTestletCount()) + " testlets)";
 		}
 	}
 
