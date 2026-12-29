@@ -22,7 +22,7 @@ using hbe::String;
 
 bool FillAddress(const OS::NetworkEndpoint& endpoint, sockaddr_in& out)
 {
-	out = sockaddr_in {};
+	out = sockaddr_in{};
 	out.sin_family = AF_INET;
 	out.sin_port = htons(endpoint.port);
 
@@ -67,7 +67,7 @@ bool NetworkEndpoint::IsValid() const noexcept
 
 String NetworkEndpoint::ToString() const
 {
-	return address + ":" + String(static_cast<int>(port));
+	return address + ":" + port;
 }
 
 Socket::Socket() noexcept = default;
@@ -136,20 +136,24 @@ bool Socket::Bind(const NetworkEndpoint& endpoint) noexcept
 	if (unlikely(!IsValid()))
 	{
 		log.OutWarning([](auto& ls) { ls << "Bind on an invalid socket."; });
+
 		return false;
 	}
 
-	sockaddr_in address {};
+	sockaddr_in address{};
 
 	if (unlikely(!FillAddress(endpoint, address)))
 	{
-		log.OutWarning([&endpoint](auto& ls) { ls << "Bind refused the endpoint " << endpoint.ToString().c_str() << '.'; });
+		log.OutWarning([&endpoint](auto& ls)
+		{ ls << "Bind refused the endpoint " << endpoint.ToString().c_str() << '.'; });
+
 		return false;
 	}
 
 	if (unlikely(::bind(static_cast<int>(id), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "Bind failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -165,12 +169,14 @@ bool Socket::Listen(uint32_t backlog) noexcept
 	if (unlikely(!IsValid() || protocol != ENetworkProtocol::Tcp))
 	{
 		log.OutWarning([](auto& ls) { ls << "Listen needs an open TCP socket."; });
+
 		return false;
 	}
 
 	if (unlikely(::listen(static_cast<int>(id), static_cast<int>(backlog)) != 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "Listen failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -186,20 +192,24 @@ bool Socket::Connect(const NetworkEndpoint& endpoint) noexcept
 	if (unlikely(!IsValid()))
 	{
 		log.OutWarning([](auto& ls) { ls << "Connect on an invalid socket."; });
+
 		return false;
 	}
 
-	sockaddr_in address {};
+	sockaddr_in address{};
 
 	if (unlikely(!FillAddress(endpoint, address)))
 	{
-		log.OutWarning([&endpoint](auto& ls) { ls << "Connect refused the endpoint " << endpoint.ToString().c_str() << '.'; });
+		log.OutWarning([&endpoint](auto& ls)
+		{ ls << "Connect refused the endpoint " << endpoint.ToString().c_str() << '.'; });
+
 		return false;
 	}
 
 	if (unlikely(::connect(static_cast<int>(id), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "Connect failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -238,16 +248,18 @@ bool Socket::Accept(Socket& outSocket, NetworkEndpoint& outPeer) noexcept
 	if (unlikely(!IsValid() || protocol != ENetworkProtocol::Tcp))
 	{
 		log.OutWarning([](auto& ls) { ls << "Accept needs an open TCP socket."; });
+
 		return false;
 	}
 
-	sockaddr_in peer {};
+	sockaddr_in peer{};
 	socklen_t peerBytes = sizeof(peer);
 	const int accepted = ::accept(static_cast<int>(id), reinterpret_cast<sockaddr*>(&peer), &peerBytes);
 
 	if (unlikely(accepted < 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "Accept failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -276,6 +288,7 @@ std::size_t Socket::Send(const void* buffer, std::size_t bytes) noexcept
 	if (unlikely(sent < 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "Send failed. Reason(" << std::strerror(error) << ')'; });
+
 		return 0;
 	}
 
@@ -293,20 +306,22 @@ std::size_t Socket::SendTo(const void* buffer, std::size_t bytes, const NetworkE
 		return 0;
 	}
 
-	sockaddr_in address {};
+	sockaddr_in address{};
 
 	if (unlikely(!FillAddress(peer, address)))
 	{
 		log.OutWarning([&peer](auto& ls) { ls << "SendTo refused the endpoint " << peer.ToString().c_str() << '.'; });
+
 		return 0;
 	}
 
 	const ssize_t sent = ::sendto(static_cast<int>(id), buffer, bytes, 0, reinterpret_cast<const sockaddr*>(&address),
-		sizeof(address));
+								  sizeof(address));
 
 	if (unlikely(sent < 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "SendTo failed. Reason(" << std::strerror(error) << ')'; });
+
 		return 0;
 	}
 
@@ -352,7 +367,7 @@ std::size_t Socket::ReceiveFrom(void* outBuffer, std::size_t bytes, NetworkEndpo
 }
 
 std::size_t Socket::ReceiveFrom(void* outBuffer, std::size_t bytes, NetworkEndpoint& outPeer,
-	EReceiveResult& outResult) noexcept
+								EReceiveResult& outResult) noexcept
 {
 	outResult = EReceiveResult::Failed;
 
@@ -361,10 +376,10 @@ std::size_t Socket::ReceiveFrom(void* outBuffer, std::size_t bytes, NetworkEndpo
 		return 0;
 	}
 
-	sockaddr_in peer {};
+	sockaddr_in peer{};
 	socklen_t peerBytes = sizeof(peer);
-	const ssize_t received = ::recvfrom(static_cast<int>(id), outBuffer, bytes, 0, reinterpret_cast<sockaddr*>(&peer),
-		&peerBytes);
+	const ssize_t received =
+			::recvfrom(static_cast<int>(id), outBuffer, bytes, 0, reinterpret_cast<sockaddr*>(&peer), &peerBytes);
 
 	if (received >= 0)
 	{
@@ -394,7 +409,9 @@ bool Socket::SetBlocking(bool blocking) noexcept
 
 	if (unlikely(flags < 0))
 	{
-		log.OutWarning([error = errno](auto& ls) { ls << "SetBlocking read failed. Reason(" << std::strerror(error) << ')'; });
+		log.OutWarning([error = errno](auto& ls)
+		{ ls << "SetBlocking read failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -402,7 +419,9 @@ bool Socket::SetBlocking(bool blocking) noexcept
 
 	if (unlikely(::fcntl(static_cast<int>(id), F_SETFL, updated) != 0))
 	{
-		log.OutWarning([error = errno](auto& ls) { ls << "SetBlocking write failed. Reason(" << std::strerror(error) << ')'; });
+		log.OutWarning([error = errno](auto& ls)
+		{ ls << "SetBlocking write failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -420,13 +439,15 @@ bool Socket::SetReceiveTimeout(uint32_t milliSecs) noexcept
 		return false;
 	}
 
-	timeval timeout {};
+	timeval timeout{};
 	timeout.tv_sec = static_cast<time_t>(milliSecs / 1000);
 	timeout.tv_usec = static_cast<suseconds_t>((milliSecs % 1000) * 1000);
 
 	if (unlikely(::setsockopt(static_cast<int>(id), SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) != 0))
 	{
-		log.OutWarning([error = errno](auto& ls) { ls << "SetReceiveTimeout failed. Reason(" << std::strerror(error) << ')'; });
+		log.OutWarning([error = errno](auto& ls)
+		{ ls << "SetReceiveTimeout failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -447,6 +468,7 @@ bool Socket::Shutdown() noexcept
 	if (unlikely(::shutdown(static_cast<int>(id), SHUT_WR) != 0))
 	{
 		log.OutWarning([error = errno](auto& ls) { ls << "Shutdown failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -460,7 +482,7 @@ bool Socket::GetLocalEndpoint(NetworkEndpoint& outEndpoint) const noexcept
 		return false;
 	}
 
-	sockaddr_in address {};
+	sockaddr_in address{};
 	socklen_t addressBytes = sizeof(address);
 
 	if (unlikely(::getsockname(static_cast<int>(id), reinterpret_cast<sockaddr*>(&address), &addressBytes) != 0))
@@ -485,6 +507,7 @@ bool CreateSocket(Socket& outSocket, ENetworkProtocol protocol, ENetworkAddressF
 	if (unlikely(family != ENetworkAddressFamily::IPv4))
 	{
 		log.OutWarning([](auto& ls) { ls << "Only IPv4 sockets are supported in this phase."; });
+
 		return false;
 	}
 
@@ -493,7 +516,9 @@ bool CreateSocket(Socket& outSocket, ENetworkProtocol protocol, ENetworkAddressF
 
 	if (unlikely(handle < 0))
 	{
-		log.OutWarning([error = errno](auto& ls) { ls << "Socket creation failed. Reason(" << std::strerror(error) << ')'; });
+		log.OutWarning([error = errno](auto& ls)
+		{ ls << "Socket creation failed. Reason(" << std::strerror(error) << ')'; });
+
 		return false;
 	}
 
@@ -511,7 +536,7 @@ bool ResolveHost(hbe::StaticString host, NetworkEndpoint& outEndpoint) noexcept
 	using namespace StringUtil;
 	static auto log = Logger::Get(ToFunctionName(__PRETTY_FUNCTION__));
 
-	addrinfo hints {};
+	addrinfo hints{};
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 
@@ -520,6 +545,7 @@ bool ResolveHost(hbe::StaticString host, NetworkEndpoint& outEndpoint) noexcept
 	if (unlikely(::getaddrinfo(host.c_str(), nullptr, &hints, &results) != 0 || results == nullptr))
 	{
 		log.OutWarning([&host](auto& ls) { ls << "Host resolution failed for " << host << '.'; });
+
 		return false;
 	}
 

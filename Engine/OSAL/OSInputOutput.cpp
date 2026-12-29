@@ -24,7 +24,7 @@ void OSInputOutputTest::Prepare()
 
 	AddTest("Open/Close/Delete", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.data.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.data.") + lf.testIndex).c_str());
 		FileHandle fh;
 		FileOpenMode openMode;
 
@@ -78,7 +78,7 @@ void OSInputOutputTest::Prepare()
 
 	AddTest("MapMemory", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.data.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.data.") + lf.testIndex).c_str());
 		constexpr int TestSize = 256;
 		{
 			FileHandle fh;
