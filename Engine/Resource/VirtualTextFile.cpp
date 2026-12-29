@@ -244,7 +244,7 @@ void VirtualTextFileTest::Prepare()
 
 	AddTest("Lines from a complete file", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.vtext.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.vtext.") + lf.testIndex).c_str());
 		ClearTextFile(path.c_str());
 		WriteRaw(path.c_str(), 0, "alpha\nbeta\ngamma\n", 17);
 		{
@@ -252,18 +252,21 @@ void VirtualTextFileTest::Prepare()
 			if (!text.Open(path, TestChunkBytes, 4 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 3)
 			{
 				ls << "Line count is " << text.GetLineCount() << ", but 3 is expected." << lferr;
+
 				return;
 			}
 
 			if (text.GetPendingTailOffset() != VirtualTextFile::InvalidOffset)
 			{
 				ls << "A complete file has no pending tail." << lferr;
+
 				return;
 			}
 
@@ -271,6 +274,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.ReadLine(1, buffer, sizeof(buffer)) != 4 || std::memcmp(buffer, "beta", 4) != 0)
 			{
 				ls << "Line 1 is broken: '" << buffer << "'." << lferr;
+
 				return;
 			}
 		}
@@ -280,7 +284,7 @@ void VirtualTextFileTest::Prepare()
 
 	AddTest("A partial tail resolves on the next refresh", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.vtext.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.vtext.") + lf.testIndex).c_str());
 		ClearTextFile(path.c_str());
 		WriteRaw(path.c_str(), 0, "alpha\nbe", 8);
 		{
@@ -288,12 +292,14 @@ void VirtualTextFileTest::Prepare()
 			if (!text.Open(path, TestChunkBytes, 4 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 1 || text.GetPendingTailOffset() != 6)
 			{
 				ls << "The partial tail was not detected." << lferr;
+
 				return;
 			}
 
@@ -302,12 +308,14 @@ void VirtualTextFileTest::Prepare()
 			if (text.Refresh(ERefreshPolicy::AssumeAppend) != 17)
 			{
 				ls << "The refresh did not grow the file." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 3)
 			{
 				ls << "Line count is " << text.GetLineCount() << ", but 3 is expected." << lferr;
+
 				return;
 			}
 
@@ -315,12 +323,14 @@ void VirtualTextFileTest::Prepare()
 			if (text.ReadLine(1, buffer, sizeof(buffer)) != 4 || std::memcmp(buffer, "beta", 4) != 0)
 			{
 				ls << "The resolved line is broken: '" << buffer << "'." << lferr;
+
 				return;
 			}
 
 			if (text.GetPendingTailOffset() != VirtualTextFile::InvalidOffset)
 			{
 				ls << "The tail did not resolve." << lferr;
+
 				return;
 			}
 		}
@@ -330,19 +340,21 @@ void VirtualTextFileTest::Prepare()
 
 	AddTest("Appends grow the index incrementally", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.vtext.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.vtext.") + lf.testIndex).c_str());
 		ClearTextFile(path.c_str());
 		{
 			VirtualTextFile text;
 			if (!text.Open(path, TestChunkBytes, 4 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 0)
 			{
 				ls << "An empty file has lines." << lferr;
+
 				return;
 			}
 
@@ -356,6 +368,7 @@ void VirtualTextFileTest::Prepare()
 				if (text.Refresh(ERefreshPolicy::AssumeAppend) != before + static_cast<size_t>(lineBytes))
 				{
 					ls << "Round " << round << " did not refresh." << lferr;
+
 					return;
 				}
 			}
@@ -363,6 +376,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.GetLineCount() != 3)
 			{
 				ls << "Line count is " << text.GetLineCount() << ", but 3 is expected." << lferr;
+
 				return;
 			}
 
@@ -370,6 +384,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.ReadLine(2, buffer, sizeof(buffer)) != 6 || std::memcmp(buffer, "line 2", 6) != 0)
 			{
 				ls << "Line 2 is broken: '" << buffer << "'." << lferr;
+
 				return;
 			}
 		}
@@ -379,7 +394,7 @@ void VirtualTextFileTest::Prepare()
 
 	AddTest("A shrink rebuilds the index", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.vtext.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.vtext.") + lf.testIndex).c_str());
 		ClearTextFile(path.c_str());
 		WriteRaw(path.c_str(), 0, "one\ntwo\nthree\nfour\n", 19);
 		{
@@ -387,12 +402,14 @@ void VirtualTextFileTest::Prepare()
 			if (!text.Open(path, TestChunkBytes, 4 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 4)
 			{
 				ls << "Line count is " << text.GetLineCount() << ", but 4 is expected." << lferr;
+
 				return;
 			}
 			{
@@ -403,6 +420,7 @@ void VirtualTextFileTest::Prepare()
 				if (!Open(raw, path, openMode))
 				{
 					ls << "The raw open failed." << lferr;
+
 					return;
 				}
 
@@ -413,12 +431,14 @@ void VirtualTextFileTest::Prepare()
 			if (text.Refresh(ERefreshPolicy::VerifyChunks) != 8)
 			{
 				ls << "The shrink was not observed." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 2)
 			{
 				ls << "Line count is " << text.GetLineCount() << ", but 2 is expected." << lferr;
+
 				return;
 			}
 
@@ -426,6 +446,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.ReadLine(1, buffer, sizeof(buffer)) != 3 || std::memcmp(buffer, "two", 3) != 0)
 			{
 				ls << "Line 1 is broken: '" << buffer << "'." << lferr;
+
 				return;
 			}
 		}
@@ -435,7 +456,7 @@ void VirtualTextFileTest::Prepare()
 
 	AddTest("VerifyChunks catches an edited line", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.vtext.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.vtext.") + lf.testIndex).c_str());
 		ClearTextFile(path.c_str());
 		WriteRaw(path.c_str(), 0, "one\ntwo\nthree\n", 14);
 		{
@@ -443,6 +464,7 @@ void VirtualTextFileTest::Prepare()
 			if (!text.Open(path, TestChunkBytes, 4 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -451,6 +473,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.Refresh(ERefreshPolicy::VerifyChunks) != 14)
 			{
 				ls << "The edit was not observed." << lferr;
+
 				return;
 			}
 
@@ -458,6 +481,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.ReadLine(1, buffer, sizeof(buffer)) != 3 || std::memcmp(buffer, "TWO", 3) != 0)
 			{
 				ls << "The edited line is invisible: '" << buffer << "'." << lferr;
+
 				return;
 			}
 		}
@@ -467,7 +491,7 @@ void VirtualTextFileTest::Prepare()
 
 	AddTest("A long line crosses chunk boundaries", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.vtext.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.vtext.") + lf.testIndex).c_str());
 		ClearTextFile(path.c_str());
 		{
 			char lineData[10001];
@@ -484,12 +508,14 @@ void VirtualTextFileTest::Prepare()
 			if (!text.Open(path, TestChunkBytes, 16 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
 			if (text.GetLineCount() != 1)
 			{
 				ls << "Line count is " << text.GetLineCount() << ", but 1 is expected." << lferr;
+
 				return;
 			}
 
@@ -497,6 +523,7 @@ void VirtualTextFileTest::Prepare()
 			if (text.ReadLine(0, buffer, sizeof(buffer) - 1) != 10000)
 			{
 				ls << "The long line came back short." << lferr;
+
 				return;
 			}
 
@@ -505,6 +532,7 @@ void VirtualTextFileTest::Prepare()
 				if (buffer[i] != static_cast<char>('a' + (i % 26)))
 				{
 					ls << "The long line lost its pattern at " << i << "." << lferr;
+
 					return;
 				}
 			}

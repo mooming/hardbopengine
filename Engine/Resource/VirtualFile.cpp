@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <thread>
 #include <cstring>
+#include <thread>
 
 #include "Core/CommonMacros.h"
 #include "Log/Logger.h"
@@ -206,6 +206,7 @@ size_t VirtualFile::Read(OffsetType offset, void* outBuffer, size_t bytes)
 	if (unlikely(!IsOpen()))
 	{
 		log.OutWarning([](auto& ls) { ls << "The file is not open."; });
+
 		return 0;
 	}
 
@@ -245,6 +246,7 @@ size_t VirtualFile::Write(OffsetType offset, const void* data, size_t bytes)
 	if (unlikely(!IsOpen()))
 	{
 		log.OutWarning([](auto& ls) { ls << "The file is not open."; });
+
 		return 0;
 	}
 
@@ -281,7 +283,6 @@ size_t VirtualFile::Write(OffsetType offset, const void* data, size_t bytes)
 		chunk.isDirty = true;
 		written += take;
 	}
-
 	while (chunks.back().size > 2 * chunkSize)
 	{
 		SplitChunk(chunks.size() - 1);
@@ -392,7 +393,7 @@ void VirtualFile::BuildTable()
 	while (remaining > 0)
 	{
 		const OffsetType size = std::min(chunkSize, remaining);
-		chunks.push_back(ChunkInfo {offset, size, false, false, InvalidChunkIndex, InvalidChunkIndex});
+		chunks.push_back(ChunkInfo{offset, size, false, false, InvalidChunkIndex, InvalidChunkIndex});
 		chunkDatas.emplace_back();
 		offset += size;
 		remaining -= size;
@@ -491,6 +492,7 @@ bool VirtualFile::EvictLruBack() noexcept
 		if (!chunks[index].isDirty)
 		{
 			UnloadChunk(index);
+
 			return true;
 		}
 
@@ -580,7 +582,7 @@ void VirtualFile::ExtendToFit(OffsetType requiredSize)
 		while (remaining > 0)
 		{
 			const OffsetType size = std::min(chunkSize, remaining);
-			chunks.push_back(ChunkInfo {offset, size, false, false, InvalidChunkIndex, InvalidChunkIndex});
+			chunks.push_back(ChunkInfo{offset, size, false, false, InvalidChunkIndex, InvalidChunkIndex});
 			chunkDatas.emplace_back();
 			offset += size;
 			remaining -= size;
@@ -608,7 +610,6 @@ void VirtualFile::ExtendToFit(OffsetType requiredSize)
 	{
 		SplitChunk(chunks.size() - 1);
 	}
-
 	while (loadedBytes > cacheBytes && EvictLruBack())
 		;
 }
@@ -689,7 +690,7 @@ void VirtualFile::AppendGrowth(OffsetType growth)
 	while (remaining > 0)
 	{
 		const OffsetType size = std::min(chunkSize, remaining);
-		chunks.push_back(ChunkInfo {offset, size, false, false, InvalidChunkIndex, InvalidChunkIndex});
+		chunks.push_back(ChunkInfo{offset, size, false, false, InvalidChunkIndex, InvalidChunkIndex});
 		chunkDatas.emplace_back();
 		offset += size;
 		remaining -= size;
@@ -724,7 +725,7 @@ void VirtualFileTest::Prepare()
 
 	AddTest("Write, flush and read back", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		constexpr size_t StraddleBytes = 10;
 		char straddle[StraddleBytes];
@@ -737,6 +738,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 3 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -749,6 +751,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 3 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
@@ -756,6 +759,7 @@ void VirtualFileTest::Prepare()
 			if (file.GetSize() != size)
 			{
 				ls << "Size is " << file.GetSize() << ", but " << size << " is expected." << lferr;
+
 				return;
 			}
 
@@ -763,6 +767,7 @@ void VirtualFileTest::Prepare()
 			if (file.Read(TestChunkBytes - 2, buffer, StraddleBytes) != StraddleBytes)
 			{
 				ls << "The straddle read came back short." << lferr;
+
 				return;
 			}
 
@@ -771,6 +776,7 @@ void VirtualFileTest::Prepare()
 				if (buffer[i] != static_cast<char>('A' + i))
 				{
 					ls << "The straddle read is broken at " << i << ": " << buffer[i] << lferr;
+
 					return;
 				}
 			}
@@ -783,6 +789,7 @@ void VirtualFileTest::Prepare()
 			if (!Open(raw, path, openMode))
 			{
 				ls << "The raw open failed." << lferr;
+
 				return;
 			}
 
@@ -793,6 +800,7 @@ void VirtualFileTest::Prepare()
 			if (std::memcmp(head, "Hello, virtual file!", 20) != 0)
 			{
 				ls << "The flushed head does not match on disk." << lferr;
+
 				return;
 			}
 		}
@@ -802,13 +810,14 @@ void VirtualFileTest::Prepare()
 
 	AddTest("Lazy load and LRU eviction", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		{
 			VirtualFile file;
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -827,12 +836,14 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
 			if (file.GetLoadedBytes() != 0)
 			{
 				ls << "A fresh file has " << file.GetLoadedBytes() << " loaded bytes." << lferr;
+
 				return;
 			}
 
@@ -846,6 +857,7 @@ void VirtualFileTest::Prepare()
 					if (buffer[i] != static_cast<char>(chunk) + 1)
 					{
 						ls << "Chunk " << chunk << " lost its pattern at " << i << "." << lferr;
+
 						return;
 					}
 				}
@@ -855,6 +867,7 @@ void VirtualFileTest::Prepare()
 				{
 					ls << "Loaded bytes are " << file.GetLoadedBytes() << ", but " << expectedLoaded
 					   << " are expected after chunk " << chunk << "." << lferr;
+
 					return;
 				}
 			}
@@ -862,6 +875,7 @@ void VirtualFileTest::Prepare()
 			if (file.GetLoadedBytes() != 2 * TestChunkBytes)
 			{
 				ls << "The ceiling did not hold after the sweep." << lferr;
+
 				return;
 			}
 		}
@@ -871,12 +885,13 @@ void VirtualFileTest::Prepare()
 
 	AddTest("Split the overflowing tail chunk", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		VirtualFile file;
 		if (!file.Open(path, TestChunkBytes, 16 * TestChunkBytes))
 		{
 			ls << "Open failed." << lferr;
+
 			return;
 		}
 
@@ -891,6 +906,7 @@ void VirtualFileTest::Prepare()
 		if (file.GetChunkCount() != 2)
 		{
 			ls << "The tail did not split into two chunks: " << file.GetChunkCount() << " chunks." << lferr;
+
 			return;
 		}
 
@@ -906,6 +922,7 @@ void VirtualFileTest::Prepare()
 				if (buffer[i] != static_cast<char>(round) + 1)
 				{
 					ls << "After the split, round " << round << " lost its pattern." << lferr;
+
 					return;
 				}
 			}
@@ -916,12 +933,13 @@ void VirtualFileTest::Prepare()
 
 	AddTest("The chunk size ladder grows with the file", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		VirtualFile file;
 		if (!file.Open(path, TestChunkBytes, VirtualFile::DefaultCacheBytes))
 		{
 			ls << "Open failed." << lferr;
+
 			return;
 		}
 
@@ -937,12 +955,14 @@ void VirtualFileTest::Prepare()
 		if (file.GetSize() != 80 * BlockBytes)
 		{
 			ls << "Size is " << file.GetSize() << "." << lferr;
+
 			return;
 		}
 
 		if (file.GetChunkSize() != 8192)
 		{
 			ls << "The ladder step is " << file.GetChunkSize() << ", but 8192 is expected." << lferr;
+
 			return;
 		}
 
@@ -956,6 +976,7 @@ void VirtualFileTest::Prepare()
 			if (!Open(raw, path, openMode))
 			{
 				ls << "The raw open failed." << lferr;
+
 				return;
 			}
 
@@ -965,6 +986,7 @@ void VirtualFileTest::Prepare()
 			if (diskSize != 80 * BlockBytes)
 			{
 				ls << "The disk file is " << diskSize << " bytes." << lferr;
+
 				return;
 			}
 		}
@@ -974,7 +996,7 @@ void VirtualFileTest::Prepare()
 
 	AddTest("Refresh catches an external edit", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		constexpr size_t MarkBytes = 6;
 		{
@@ -982,6 +1004,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -995,6 +1018,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
@@ -1004,18 +1028,21 @@ void VirtualFileTest::Prepare()
 			if (file.GetLoadedBytes() != TestChunkBytes)
 			{
 				ls << "The probe did not load a chunk." << lferr;
+
 				return;
 			}
 
 			if (file.Refresh(ERefreshPolicy::VerifyChunks) != TestChunkBytes)
 			{
 				ls << "An unchanged file changed size." << lferr;
+
 				return;
 			}
 
 			if (file.GetLoadedBytes() != TestChunkBytes)
 			{
 				ls << "An unchanged file dropped its cache." << lferr;
+
 				return;
 			}
 			{
@@ -1026,6 +1053,7 @@ void VirtualFileTest::Prepare()
 				if (!Open(raw, path, openMode))
 				{
 					ls << "The raw open failed." << lferr;
+
 					return;
 				}
 
@@ -1036,12 +1064,14 @@ void VirtualFileTest::Prepare()
 			if (file.Refresh(ERefreshPolicy::VerifyChunks) != TestChunkBytes)
 			{
 				ls << "The size moved without an append." << lferr;
+
 				return;
 			}
 
 			if (file.GetLoadedBytes() != 0)
 			{
 				ls << "A rebuild kept stale cache." << lferr;
+
 				return;
 			}
 
@@ -1049,6 +1079,7 @@ void VirtualFileTest::Prepare()
 			if (std::memcmp(probe, "edited", MarkBytes) != 0)
 			{
 				ls << "The external edit is invisible after the rebuild." << lferr;
+
 				return;
 			}
 		}
@@ -1058,7 +1089,7 @@ void VirtualFileTest::Prepare()
 
 	AddTest("Refresh AssumeAppend extends without a rebuild", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		const char tail[] = "appended-by-another-process";
 		constexpr size_t TailBytes = 27;
@@ -1067,6 +1098,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -1078,6 +1110,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
@@ -1094,6 +1127,7 @@ void VirtualFileTest::Prepare()
 				if (!Open(raw, path, openMode))
 				{
 					ls << "The raw open failed." << lferr;
+
 					return;
 				}
 
@@ -1106,18 +1140,21 @@ void VirtualFileTest::Prepare()
 			if (newSize != 4 + TailBytes)
 			{
 				ls << "The refreshed size is " << newSize << ", but " << 4 + TailBytes << " is expected." << lferr;
+
 				return;
 			}
 
 			if (file.GetLoadedBytes() != loadedBefore)
 			{
 				ls << "AssumeAppend rebuilt the table." << lferr;
+
 				return;
 			}
 
 			if (file.GetChunkCount() != chunksBefore + 1)
 			{
 				ls << "The growth did not become one chunk." << lferr;
+
 				return;
 			}
 
@@ -1125,6 +1162,7 @@ void VirtualFileTest::Prepare()
 			if (std::memcmp(probe, tail, TailBytes) != 0)
 			{
 				ls << "The appended bytes do not read back." << lferr;
+
 				return;
 			}
 		}
@@ -1134,13 +1172,14 @@ void VirtualFileTest::Prepare()
 
 	AddTest("Refresh catches a shrink", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		{
 			VirtualFile file;
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -1157,6 +1196,7 @@ void VirtualFileTest::Prepare()
 			if (!Open(raw, path, openMode))
 			{
 				ls << "The raw open failed." << lferr;
+
 				return;
 			}
 
@@ -1168,12 +1208,14 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
 			if (file.Refresh(ERefreshPolicy::VerifyChunks) != 100)
 			{
 				ls << "The shrink was not observed." << lferr;
+
 				return;
 			}
 
@@ -1181,12 +1223,14 @@ void VirtualFileTest::Prepare()
 			if (file.Read(96, probe, sizeof(probe)) != 4)
 			{
 				ls << "The short read at the end failed." << lferr;
+
 				return;
 			}
 
 			if (file.Read(100, probe, sizeof(probe)) != 0)
 			{
 				ls << "A read past the end returned bytes." << lferr;
+
 				return;
 			}
 		}
@@ -1196,19 +1240,21 @@ void VirtualFileTest::Prepare()
 
 	AddTest("An empty file stays consistent", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		{
 			VirtualFile file;
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
 			if (file.GetSize() != 0 || file.GetChunkCount() != 0)
 			{
 				ls << "A fresh file is not empty." << lferr;
+
 				return;
 			}
 
@@ -1216,6 +1262,7 @@ void VirtualFileTest::Prepare()
 			if (file.Read(0, probe, sizeof(probe)) != 0)
 			{
 				ls << "An empty file returned bytes." << lferr;
+
 				return;
 			}
 
@@ -1224,6 +1271,7 @@ void VirtualFileTest::Prepare()
 			if (file.GetSize() != 4)
 			{
 				ls << "The tiny write did not grow the file." << lferr;
+
 				return;
 			}
 
@@ -1234,6 +1282,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 2 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
@@ -1241,23 +1290,24 @@ void VirtualFileTest::Prepare()
 			if (file.Read(0, probe, sizeof(probe)) != 4)
 			{
 				ls << "The tiny content did not survive." << lferr;
+
 				return;
 			}
 
 			if (std::memcmp(probe, "tiny", 4) != 0)
 			{
 				ls << "The tiny content is broken." << lferr;
+
 				return;
 			}
 		}
-
 
 		OS::Delete(path);
 	});
 
 	AddTest("Measure the ladder's behaviour", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		constexpr size_t FileBytes = 16 * 1024 * 1024;
 		{
@@ -1265,6 +1315,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, VirtualFile::DefaultCacheBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -1284,6 +1335,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, VirtualFile::DefaultCacheBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 			{
@@ -1295,11 +1347,12 @@ void VirtualFileTest::Prepare()
 					file.Read(offset, block, sizeof(block));
 				}
 
-				const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
-					std::chrono::steady_clock::now() - start).count();
+				const auto microseconds =
+						std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start)
+								.count();
 				const auto mibs = microseconds > 0 ? FileBytes * 1000000uz / (1024 * 1024) / microseconds : 0;
-				ls << "Sequential: " << (FileBytes / (1024 * 1024)) << " MiB in " << microseconds << " us ("
-				   << mibs << " MiB/s)" << lf;
+				ls << "Sequential: " << (FileBytes / (1024 * 1024)) << " MiB in " << microseconds << " us (" << mibs
+				   << " MiB/s)" << lf;
 			}
 			{
 				const auto start = std::chrono::steady_clock::now();
@@ -1313,19 +1366,21 @@ void VirtualFileTest::Prepare()
 					checksum += page[0];
 				}
 
-				const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
-					std::chrono::steady_clock::now() - start).count();
+				const auto microseconds =
+						std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start)
+								.count();
 				ls << "Random: 2000 x 4 KiB touches in " << microseconds << " us, checksum " << checksum << lf;
 			}
 			{
 				const size_t tableBytes = file.GetChunkCount() * sizeof(VirtualFile::ChunkInfo);
-				ls << "Table: " << file.GetChunkCount() << " chunks, " << tableBytes
-				   << " bytes for " << (FileBytes / (1024 * 1024)) << " MiB" << lf;
+				ls << "Table: " << file.GetChunkCount() << " chunks, " << tableBytes << " bytes for "
+				   << (FileBytes / (1024 * 1024)) << " MiB" << lf;
 
 				if (file.GetChunkCount() != 1024)
 				{
-					ls << "A 16 MiB file should tile into 1024 chunks of 16K, not " << file.GetChunkCount()
-					   << "." << lferr;
+					ls << "A 16 MiB file should tile into 1024 chunks of 16K, not " << file.GetChunkCount() << "."
+					   << lferr;
+
 					return;
 				}
 			}
@@ -1344,6 +1399,7 @@ void VirtualFileTest::Prepare()
 						if (!Open(raw, path, openMode))
 						{
 							ls << "The raw open failed." << lferr;
+
 							return;
 						}
 
@@ -1354,26 +1410,27 @@ void VirtualFileTest::Prepare()
 					file.Refresh(ERefreshPolicy::AssumeAppend);
 				}
 
-				const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
-					std::chrono::steady_clock::now() - start).count();
-				ls << "Append refresh: 100 rounds in " << microseconds << " us ("
-				   << microseconds / 100 << " us each)" << lf;
+				const auto microseconds =
+						std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start)
+								.count();
+				ls << "Append refresh: 100 rounds in " << microseconds << " us (" << microseconds / 100 << " us each)"
+				   << lf;
 			}
 		}
-
 
 		OS::Delete(path);
 	});
 
 	AddTest("Sunset the idle chunks behind the write range", [&, this](auto& ls)
 	{
-		const StaticString path((String("Test.virtual.") + String(static_cast<int>(lf.testIndex))).c_str());
+		const StaticString path((String("Test.virtual.") + lf.testIndex).c_str());
 		ClearTestFile(path.c_str());
 		{
 			VirtualFile file;
 			if (!file.Open(path, TestChunkBytes, 16 * TestChunkBytes))
 			{
 				ls << "Open failed." << lferr;
+
 				return;
 			}
 
@@ -1392,6 +1449,7 @@ void VirtualFileTest::Prepare()
 			if (!file.Open(path, TestChunkBytes, 16 * TestChunkBytes))
 			{
 				ls << "Reopen failed." << lferr;
+
 				return;
 			}
 
@@ -1405,6 +1463,7 @@ void VirtualFileTest::Prepare()
 			if (file.GetLoadedBytes() != 3 * TestChunkBytes)
 			{
 				ls << "The warm-up did not load three chunks." << lferr;
+
 				return;
 			}
 
@@ -1412,14 +1471,16 @@ void VirtualFileTest::Prepare()
 
 			if (file.SunsetIdleChunks(100'000'000ull) != 3)
 			{
-				ls << "The sunset released " << 3 - file.GetLoadedBytes() / TestChunkBytes
-				   << " of three idle chunks." << lferr;
+				ls << "The sunset released " << 3 - file.GetLoadedBytes() / TestChunkBytes << " of three idle chunks."
+				   << lferr;
+
 				return;
 			}
 
 			if (file.GetLoadedBytes() != 0)
 			{
 				ls << "The sunset left " << file.GetLoadedBytes() << " bytes loaded." << lferr;
+
 				return;
 			}
 
@@ -1434,12 +1495,14 @@ void VirtualFileTest::Prepare()
 			{
 				ls << "The sunset released " << released << " and left " << file.GetLoadedBytes()
 				   << " bytes loaded; the recently used chunk did not survive." << lferr;
+
 				return;
 			}
 
 			if (file.GetLoadedBytes() != TestChunkBytes)
 			{
 				ls << "Loaded bytes are " << file.GetLoadedBytes() << ", but one chunk is expected." << lferr;
+
 				return;
 			}
 
@@ -1448,6 +1511,7 @@ void VirtualFileTest::Prepare()
 			if (buffer[0] != 2)
 			{
 				ls << "The surviving chunk lost its pattern." << lferr;
+
 				return;
 			}
 		}
