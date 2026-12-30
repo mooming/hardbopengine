@@ -5,11 +5,15 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "Config/BuildConfig.h"
+#include "OSAL/OSFileHandle.h"
+#include "OSAL/OSInputOutput.h"
+#include "OSAL/OSProcess.h"
 #include "Test/TestEnv.h"
 
 #if PLATFORM_WINDOWS
@@ -20,17 +24,23 @@
 #include <unistd.h>
 #endif // PLATFORM_WINDOWS
 
-#include "OSAL/OSFileHandle.h"
-#include "OSAL/OSInputOutput.h"
-#include "OSAL/OSProcess.h"
 
 namespace hbe
 {
 namespace
 {
-constexpr std::uint32_t DefaultTestletTimeoutMs = 16000;
 constexpr std::uint32_t PollSliceMs = 20;
 constexpr std::size_t DrainBufferBytes = 4096;
+
+[[nodiscard]] std::uint32_t DefaultTestletTimeoutMs() noexcept
+{
+	if (const char* overrideMs = std::getenv("HBE_TESTLET_TIMEOUT_MS"); overrideMs != nullptr)
+	{
+		return static_cast<std::uint32_t>(std::strtoul(overrideMs, nullptr, 10));
+	}
+
+	return 16000;
+}
 
 struct RunnerChild
 {
@@ -121,9 +131,9 @@ void StripEscapes(std::string& text)
 	{
 		if (text[index] == '\033')
 		{
-			while (index < text.size() && text[index] != 'm' && text[index] != 'H' && text[index] != 'J'
-				&& text[index] != 'K' && text[index] != 'r' && text[index] != 'A' && text[index] != 'B'
-				&& text[index] != 'C' && text[index] != 'D' && text[index] != 'f')
+			while (index < text.size() && text[index] != 'm' && text[index] != 'H' && text[index] != 'J' &&
+				   text[index] != 'K' && text[index] != 'r' && text[index] != 'A' && text[index] != 'B' &&
+				   text[index] != 'C' && text[index] != 'D' && text[index] != 'f')
 			{
 				++index;
 			}
@@ -192,14 +202,13 @@ ETestletResult ClassifyExitCode(const int exitCode)
 	return exitCode == 1 ? ETestletResult::Failed : ETestletResult::Crashed;
 }
 
-void RecordOutcome(TestEnv& testEnv, const std::size_t testletIndex, const ETestletResult observed,
-	const int exitCode)
+void RecordOutcome(TestEnv& testEnv, const std::size_t testletIndex, const ETestletResult observed, const int exitCode)
 {
 	const char* label = testEnv.GetTestletLabel(testletIndex);
 	const EExpectedOutcome expected = testEnv.GetTestletExpectedOutcome(testletIndex);
-	const bool asDesigned = (expected == EExpectedOutcome::Success && observed == ETestletResult::Passed)
-		|| (expected == EExpectedOutcome::Crash && observed == ETestletResult::Crashed)
-		|| (expected == EExpectedOutcome::Timeout && observed == ETestletResult::TimedOut);
+	const bool asDesigned = (expected == EExpectedOutcome::Success && observed == ETestletResult::Passed) ||
+							(expected == EExpectedOutcome::Crash && observed == ETestletResult::Crashed) ||
+							(expected == EExpectedOutcome::Timeout && observed == ETestletResult::TimedOut);
 
 	switch (observed)
 	{
@@ -229,7 +238,7 @@ void RecordOutcome(TestEnv& testEnv, const std::size_t testletIndex, const ETest
 }
 
 void StartChild(const char* selfPath, TestEnv& testEnv, const std::size_t testletIndex,
-	std::vector<RunnerChild>& running)
+				std::vector<RunnerChild>& running)
 {
 	OS::FileHandle outRead;
 	OS::FileHandle outWrite;
@@ -251,8 +260,8 @@ void StartChild(const char* selfPath, TestEnv& testEnv, const std::size_t testle
 
 	OS::Process spawned;
 	const std::uint32_t timeoutMs = testEnv.GetTestletTimeoutMilliSecs(testletIndex);
-	const auto deadline = std::chrono::steady_clock::now()
-		+ std::chrono::milliseconds(timeoutMs == 0 ? DefaultTestletTimeoutMs : timeoutMs);
+	const auto deadline = std::chrono::steady_clock::now() +
+						  std::chrono::milliseconds(timeoutMs == 0 ? DefaultTestletTimeoutMs() : timeoutMs);
 
 	if (!spawned.Spawn(desc))
 	{
@@ -271,17 +280,14 @@ void StartChild(const char* selfPath, TestEnv& testEnv, const std::size_t testle
 	(void) ::fcntl(errRead.fd, F_SETFL, O_NONBLOCK);
 #endif // !PLATFORM_WINDOWS
 
-	running.push_back(RunnerChild{std::move(spawned), std::move(outRead), std::move(errRead), testletIndex,
-		deadline, {}, {}, false, false});
+	running.push_back(RunnerChild{
+			std::move(spawned), std::move(outRead), std::move(errRead), testletIndex, deadline, {}, {}, false, false});
 }
 
 bool AnySoleRunning(const std::vector<RunnerChild>& running, TestEnv& testEnv)
 {
 	return std::any_of(running.begin(), running.end(),
-		[&testEnv](const RunnerChild& child)
-		{
-			return testEnv.IsTestletSole(child.testletIndex);
-		});
+					   [&testEnv](const RunnerChild& child) { return testEnv.IsTestletSole(child.testletIndex); });
 }
 } // namespace
 
@@ -298,8 +304,8 @@ int RunTestletsAsProcesses(const char* selfPath, TestEnv& testEnv)
 		bool soleRunning = AnySoleRunning(running, testEnv);
 		bool nextIsSole = next < selected.size() && testEnv.IsTestletSole(selected[next]);
 
-		while (next < selected.size() && running.size() < maxParallel && !soleRunning
-			&& !(nextIsSole && !running.empty()))
+		while (next < selected.size() && running.size() < maxParallel && !soleRunning &&
+			   !(nextIsSole && !running.empty()))
 		{
 			const bool startingSole = testEnv.IsTestletSole(selected[next]);
 			StartChild(selfPath, testEnv, selected[next], running);

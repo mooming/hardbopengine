@@ -787,6 +787,10 @@ if [[ $BUILD -eq 1 ]]; then
 				if [[ $rc -eq 124 || $rc -eq 137 ]]; then
 					printf '[FAIL] %-21s %s\n' "EngineTest $cfg" "timed out after 300s"
 					BUILD_STATUS=1
+				elif [[ $rc -ne 0 ]]; then
+					printf '[FAIL] %-21s %s\n' "EngineTest $cfg" "exit code $rc"
+					LC_ALL=C grep -n 'FAILED\|incomplete' "$log" | head -5 | LC_ALL=C sed 's/^/    /'
+					BUILD_STATUS=1
 				elif [[ -z "$pass" || -z "$total" ]]; then
 					printf '[FAIL] %-21s %s\n' "EngineTest $cfg" "no report block: the suite never reached Report()"
 					tail -20 "$log" | LC_ALL=C sed 's/^/    /'

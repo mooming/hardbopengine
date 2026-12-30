@@ -715,17 +715,23 @@ int main(int argc, const char* argv[]) noexcept
 		std::ofstream stop(sessionDir + "/stop");
 	}
 
+	const std::string tallyBlock = "# Total Count = " + std::to_string(testEnv.GetCollectionCount()) + "\n" +
+								   "# Test Done = " + std::to_string(testEnv.GetExecutedTestletCount()) + "\n" +
+								   "# Invalid Test = 0\n" + "# Pass = " + std::to_string(testEnv.GetPassCount()) +
+								   "\n" + "# Fail = " + std::to_string(testEnv.GetFailureCount()) + "\n";
+
 	if (redirected && savedOutFd >= 0)
 	{
 		if (std::FILE* originalOut = OpenFd(savedOutFd, "w"))
 		{
+			std::fputs(tallyBlock.c_str(), originalOut);
 			std::fprintf(originalOut, "%s\n", summaryLine.c_str());
 			std::fflush(originalOut);
 		}
 	}
 	else
 	{
-		std::cout << summaryLine << std::endl;
+		std::cout << tallyBlock << summaryLine << std::endl;
 	}
 
 	return exitCode;
