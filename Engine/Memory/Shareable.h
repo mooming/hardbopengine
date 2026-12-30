@@ -16,7 +16,7 @@ private:
 	{
 	private:
 		static constexpr auto SizeOfType = sizeof(TType);
-		RefCount count;
+		mutable RefCount count;
 		TType data;
 
 	public:
@@ -34,11 +34,11 @@ private:
 			return data;
 		}
 
-		Body* Reference()
+		Body* Reference() const
 		{
 			++count;
 
-			return this;
+			return const_cast<Body*>(this);
 		}
 
 		RefCount GetRefCount() const
@@ -78,7 +78,7 @@ public:
 	{
 	}
 
-	Shareable(Shareable& rhs)
+	Shareable(const Shareable& rhs)
 	{
 		if (rhs)
 		{
@@ -105,7 +105,7 @@ public:
 		}
 	}
 
-	Shareable& operator=(Shareable& rhs)
+	Shareable& operator=(const Shareable& rhs)
 	{
 		Release();
 
@@ -113,6 +113,8 @@ public:
 		{
 			body = rhs.body->Reference();
 		}
+
+		return *this;
 	}
 
 	[[nodiscard]] RefCount GetReferenceCount() const
