@@ -1,5 +1,18 @@
 # Journal
 
+## 2026-12-30 21:20 — the branch garden is pruned to what still carries unlanded work
+
+Twenty local branches and ten remote refs are gone, each deletion proved before it ran: patch
+equivalence (`git cherry`) for the landing question, the tree for the doubts — AllocatorScope's
+member order and the quoted-block checker landed through the sweeps under other paths, the task
+system, process spawn, container review, linker groups and search restamp landed rewritten, and
+the mp-testlet and pr28 backups protect work that has been on master for months. The pr28-rename
+worktree (the `.wt/` leftover) went first, and the autofix manifest the fix cycle dropped in
+`.Plans/` was deleted as the empty artifact it was. Kept: master; backup/pre-regroup-2026-12-30
+(today's restore point); and the four branches with real unlanded content —
+feature/software-renderer-fix, fix/atomic-stack-view-recycle, wip/option-c-sharded,
+wip/pipeline-2026-11-01, the last one still mirrored on the origin.
+
 ## 2026-12-30 01:40 — the wrappers come down; twenty-one sites read like Java
 
 The concat operators made every `String(static_cast<int>(...))` wrapper redundant, and the sweep
