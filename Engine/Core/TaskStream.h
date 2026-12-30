@@ -53,7 +53,7 @@ private:
 	std::array<LaneProviders, 2> laneProviders;
 
 	StaticString name;
-	TThreadID threadID;
+	std::atomic<TThreadID> threadID;
 	TStreamIndex streamIndex;
 
 	std::uint64_t loopCount;

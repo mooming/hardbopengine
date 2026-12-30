@@ -38,7 +38,7 @@ TaskStream::TaskStream()
 	, laneWorkRefusals(0)
 	, providerAsksWhileSpent(0)
 {
-	Assert(threadID == std::thread::id());
+	Assert(threadID.load() == std::thread::id());
 }
 
 TaskStream::TaskStream(StaticString name, TStreamIndex streamIndex)
@@ -93,9 +93,9 @@ void TaskStream::EnqueuePriority(const WorkItem& task) noexcept
 
 void TaskStream::ConfigureRate(uint32_t fifoWeight, uint32_t priorityWeight) noexcept
 {
-	if (threadID != TThreadID{})
+	if (threadID.load() != TThreadID{})
 	{
-		Assert(std::this_thread::get_id() == threadID, "Stream ", name,
+		Assert(std::this_thread::get_id() == threadID.load(), "Stream ", name,
 			   " had its lane rate configured from another thread while it is running. The drain policy's weights are "
 			   "unsynchronised fields this stream reads when it chooses a lane, so that is a data race.");
 	}
@@ -115,9 +115,9 @@ void TaskStream::WakeUp() noexcept
 
 void TaskStream::ConfigureBudget(std::chrono::duration<double> allowance) noexcept
 {
-	if (threadID != TThreadID{})
+	if (threadID.load() != TThreadID{})
 	{
-		Assert(std::this_thread::get_id() == threadID, "Stream ", name,
+		Assert(std::this_thread::get_id() == threadID.load(), "Stream ", name,
 			   " had its budget configured from another thread while it is running. The allowance is an "
 			   "unsynchronised field this stream reads every pass, so that is a data race. Use RequestBudget, "
 			   "which the stream applies to itself.");
@@ -148,7 +148,7 @@ void TaskStream::Start(TaskSystem& taskSys)
 
 	if (streamIndex == TaskSystem::BaseStreamIndex)
 	{
-		threadID = std::this_thread::get_id();
+		threadID.store(std::this_thread::get_id(), std::memory_order_release);
 
 		return;
 	}
@@ -226,7 +226,7 @@ void TaskStream::RunLoop() noexcept
 	const auto log = Logger::Get(name);
 	log.Out([name = name](auto& ls) { ls << name.c_str() << " has begun."; });
 
-	threadID = std::this_thread::get_id();
+	threadID.store(std::this_thread::get_id(), std::memory_order_release);
 
 	while (likely(!closeRequested.load(std::memory_order_acquire)))
 	{
@@ -251,7 +251,7 @@ StaticString TaskStream::GetName() const noexcept
 
 std::thread::id TaskStream::GetThreadID() const noexcept
 {
-	return threadID;
+	return threadID.load();
 }
 
 std::thread& TaskStream::GetThread() noexcept
@@ -361,11 +361,6 @@ bool TaskStream::IsProviderAttached(const TaskProvider& provider, StreamDrainPol
 
 bool TaskStream::Update()
 {
-	if (threadID == TThreadID{})
-	{
-		threadID = std::this_thread::get_id();
-	}
-
 	Assert(!isPumping || nestedPumpAllowed, "Stream ", name,
 		   " was pumped while it was already pumping; only a designated wait point may nest a pump.");
 

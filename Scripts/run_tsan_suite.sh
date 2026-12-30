@@ -62,8 +62,13 @@ echo "Running the full suite under ThreadSanitizer (--all, testlet deadline ${TI
 "$BIN" --all >"$LOG" 2>&1
 RC=$?
 
-RACES=$(grep -c "WARNING: ThreadSanitizer" "$LOG" || true)
-TIMEOUTS=$(grep -c "TIMEOUT (killed past its deadline)" "$LOG" || true)
+# The children's output reaches this process only through the session log (the runner drains
+# it there), so the sanitizer's findings are read from the newest session log, with the
+# captured stdout as the fallback.
+TMPDIR_EFF="${TMPDIR:-/tmp}"
+SESSION=$(ls -dt "$TMPDIR_EFF"/hbe-console-*/log 2>/dev/null | head -1)
+RACES=$(cat "$SESSION" "$LOG" 2>/dev/null | grep -c "WARNING: ThreadSanitizer" || true)
+TIMEOUTS=$(cat "$SESSION" "$LOG" 2>/dev/null | grep -c "TIMEOUT (killed past its deadline)" || true)
 
 if [[ $RACES -gt 0 ]]; then
 	echo "ThreadSanitizer reported $RACES warning(s). First findings:"
