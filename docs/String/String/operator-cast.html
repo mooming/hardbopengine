@@ -56,23 +56,33 @@
 <p class="subtitle">
   <span class="tag">member of hbe::String</span>
   <span class="tag">Engine/String/String.h</span>
-  forwards to ToCharArray; the const-copy path
+  forwards to ToCharArray; explicit, so a copy is a copy
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>[[nodiscard]] operator const char*() const noexcept</code></pre>
+<pre><code>[[nodiscard]] explicit operator const char*() const noexcept</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
   Forwards to <a href="to-char-array.html"><code>ToCharArray</code></a> — the buffer's characters, or
-  <code>""</code>. This conversion is also the hidden path in the class's copy semantics: a
-  <code>const String</code> cannot reach the copy constructor (<code>String(String&amp;)</code>), so a
-  copy-initialisation from a const source selects <code>String(const char*)</code>
-  <em>through this conversion</em> — a deep copy where a non-const source would have shared the buffer.
-  Verified by compile probe and by running it; the details are on the
-  <a href="constructors.html"><code>constructors</code></a> page.
+  <code>""</code>. The conversion is <strong>explicit</strong>: it answers only a direct request —
+  <code>static_cast&lt;const char*&gt;(str)</code>, a <code>const char*</code> initialisation that names the
+  conversion, or a call-site cast. An implicit request such as <code>ls &lt;&lt; str</code> or
+  <code>str + 5</code> does not reach it.
+</p>
+
+<p>
+  It was implicit once, and the implicit form was the root of two defect classes the tree has already
+  paid for: <code>str + 5</code> resolved to pointer arithmetic through it (adding zero dropped the
+  number entirely), and a <code>const String</code> copy-initialisation reached
+  <code>String(const char*)</code> through it — a deep copy where a non-const source shared the buffer.
+  The explicit mark closes the first class by construction and the second by forcing the copy
+  constructor (<code>String(const String&amp;)</code>, which shares) to be the only copy path; the
+  details are on the <a href="constructors.html"><code>constructors</code></a> page. The streaming and
+  concat call sites now name what they want — <code>.c_str()</code> for the log builders,
+  <a href="operator-add.html"><code>operator+</code></a> for appending.
 </p>
 
 <h2 id="parameters">Parameters</h2>
@@ -86,9 +96,10 @@
 <h2 id="example">Examples</h2>
 
 <p>
-  The logging stream is the everyday consumer — <code>ls &lt;&lt; str</code> in the test collection reads the
-  characters through a builder overload that takes the text, and call sites passing a <code>String</code>
-  where a <code>const char*</code> is declared rely on this conversion.
+  The everyday consumers are the ones that name the conversion: a call site passing a
+  <code>String</code> into a <code>const char*</code> parameter, or the log builders'
+  <code>ls &lt;&lt; str.c_str()</code> spelling. An implicit request — streaming the string, appending a
+  number — fails to compile rather than converting silently.
 </p>
 <footer class="prevnext">
   <span><a href="index.html">&larr; String</a></span>

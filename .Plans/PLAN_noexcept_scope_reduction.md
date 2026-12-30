@@ -32,7 +32,12 @@ call_once / dynamic_cast-on-reference.
 3. [x] Present the violation list to the owner before editing any source.
 4. [x] Apply targeted removals, run hb-standards gates, build all three configurations,
    run EngineTest.
-5. [ ] Commit; JOURNAL.md entry.
+5. [x] Commit; JOURNAL.md entry.
+
+Status: **landed** — the guideline rewrite and the targeted removals are in master
+(`d2864c05` "Scope noexcept to where the mark pays", the standard's noexcept bullet at
+`docs/CodingStandards.md`); this checklist's last box predates the landing and is closed now
+(2026-12-30).
 
 ## Verification
 - Build Dev/Debug/Release, EngineTest green.

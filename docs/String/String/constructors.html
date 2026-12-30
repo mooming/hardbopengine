@@ -64,7 +64,7 @@
 <pre><code>String() noexcept
 		: hashCode(0)
 
-String(String&amp; rhs) noexcept
+String(const String&amp; rhs) noexcept
 		: buffer(rhs.buffer)
 		, hashCode(rhs.hashCode)
 
@@ -118,27 +118,20 @@ explicit String(const String&amp; string, Index startIndex, Index endIndex = Inv
 </p>
 
 <p>
-  <strong>The share-and-move pair.</strong> <code>String(String&amp; rhs)</code> is the copy constructor, and
-  it takes a <em>non-const</em> lvalue: it shares <code>rhs</code>'s buffer (the refcount rises) and copies
-  the hash — no bytes move. <code>String(String&amp;&amp; rhs)</code> moves the buffer and copies the hash,
+  <strong>The share-and-move pair.</strong> <code>String(const String&amp; rhs)</code> is the copy
+  constructor, and it takes a <code>const</code> lvalue: it shares <code>rhs</code>'s buffer (the
+  refcount rises) and copies the hash — no bytes move, and a <code>const</code> source copies exactly
+  like a non-const one. <code>String(String&amp;&amp; rhs)</code> moves the buffer and copies the hash,
   leaving <code>rhs</code> with a zeroed hash.
 </p>
 
-<div class="gap">
-  <strong>A <code>const</code> source cannot reach the copy constructor.</strong> The probe removes
-  <code>operator const char*</code> from a copy of the header; without the conversion, the compile fails:
-</div>
-
-<pre><code>error: no matching constructor for initialization of 'hbe::String'
-note: candidate constructor not viable: 1st argument ('const hbe::String') would lose const qualifier
-   34 |         String(String&amp; rhs) noexcept</code></pre>
-<p class="meta">From a compile probe against the engine headers (c++ -std=c++2b -fsyntax-only), const-source copy-initialisation with the conversion operator removed</p>
-
 <p>
-  With the conversion in place the same call compiles and selects <code>String(const char*)</code> through
-  it — a deep copy, confirmed by running it (the copy reads back identical text). The substring constructor
-  below needs at least two arguments — <code>startIndex</code> has no default — so it is not a candidate for
-  a one-argument call either way.
+  The copy constructor took a <em>non-const</em> lvalue once — <code>String(String&amp; rhs)</code> — and a
+  <code>const</code> source then fell through the implicit <code>operator const char*</code> into a deep
+  <code>String(const char*)</code> copy. That path is closed twice over: the conversion is explicit now,
+  and the copy constructor is <code>const</code>-correct, so a copy is a share no matter the constness of
+  the source. The substring constructor below needs at least two arguments — <code>startIndex</code> has
+  no default — so it is not a candidate for a one-argument call either way.
 </p>
 
 <p>

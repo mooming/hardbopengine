@@ -106,19 +106,21 @@ returned by reference, with a <code>const</code> overload that follows the handl
 
 <h2 id="example">Examples</h2>
 
-<pre><code>	auto&amp; buf = buffer.Get();
-	const auto index = buf.size();
-	buf.resize(index + 2);
-	buf.data()[index] = letter;</code></pre>
+<pre><code>	const auto length = Length();
+	buffer-&gt;resize(length + 2);
+	buffer-&gt;data()[length] = letter;
+	buffer-&gt;data()[length + 1] = '\0';</code></pre>
 
-<p class="meta">From Engine/String/String.cpp, String::AppendSelf(const TChar letter)</p>
+<p class="meta">From Engine/String/String.cpp, String::AppendSelf(const TChar letter) noexcept</p>
 
 <p>
 The reason this accessor exists beside <a href="operator-multiply.html">operator*</a> and
 <a href="operator-member-access.html">operator-&gt;</a>: take the reference once and reuse it. Every call on the handle — this one,
 <code>buffer-&gt;</code>, <code>(*buffer)</code> — re-reads the <code>body</code> pointer to reach <code>data</code>, so a loop that writes three
 elements through <code>buffer-&gt;</code> reaches the same object three times by way of the handle, and one local reference reaches it three times
-directly. Whether a mutation here is legal is decided one level up, by the count, not here.
+directly. The quoted body spells its accesses through <code>buffer-&gt;</code> — two re-reads where a local <code>auto&amp; buf = buffer.Get()</code>
+would take the reference once; the tree's live <code>Get()</code> call sites (<code>TaskSystem.cpp</code>'s registry and budget handles) read a
+value once and hold it. Whether a mutation here is legal is decided one level up, by the count, not here.
 </p>
 <footer class="prevnext">
   <span><a href="index.html">&larr; Shareable</a></span>

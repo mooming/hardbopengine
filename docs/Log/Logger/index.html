@@ -361,7 +361,7 @@
   </tr>
   <tr>
     <td><code>threadID</code></td>
-    <td><code>std::thread::id threadID;</code></td>
+    <td><code>std::atomic&lt;std::thread::id&gt; threadID;</code></td>
     <td>
       <span class="badge">private</span> Identity of the IO stream's thread, captured in
       <a href="start-task.html"><code>StartTask</code></a> and reset in
@@ -587,7 +587,7 @@
   <tr>
     <td><a href="start-task.html">StartTask</a>, <a href="stop-task.html">StopTask</a></td>
     <td>No — one thread, during initialisation and shutdown</td>
-    <td>They write <code>threadID</code>, which is not an atomic, while every producing thread reads it in <a href="add-log.html"><code>AddLog</code></a> and <a href="flush.html"><code>Flush</code></a>; <a href="stop-task.html">StopTask</a> also blocks until the drain task acknowledges</td>
+    <td>They write <code>threadID</code>, which is an atomic, so the producing threads reading it in <a href="add-log.html"><code>AddLog</code></a> and <a href="flush.html"><code>Flush</code></a> race no word of it; <a href="stop-task.html">StopTask</a> also blocks until the drain task acknowledges</td>
   </tr>
   <tr>
     <td><a href="process-buffer.html">ProcessBuffer</a></td>

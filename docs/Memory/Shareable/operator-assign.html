@@ -61,7 +61,7 @@
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>Shareable&amp; operator=(Shareable&amp; rhs)</code></pre>
+<pre><code>Shareable&amp; operator=(const Shareable&amp; rhs)</code></pre>
 
 <h2 id="description">Function description</h2>
 
@@ -82,17 +82,15 @@ if (rhs)
 <p>
 Order matters and is the safe half of the design: <a href="release.html">Release</a> runs first, so the old object's count drops (and the old
 object may die) before the new reference is taken, and the assignment is correct when the two handles share one object. The parameter is a
-mutable reference, as in the copy constructor, so a handle you cannot modify cannot be assigned from either.
+<code>const</code> reference, as in the copy constructor, so a handle you cannot modify can still be assigned from — the operator never
+writes the source.
 </p>
 
-<div class="gap">
-  <strong>It returns a reference and returns nothing.</strong>
-  The declaration is <code>Shareable&amp;</code> and the body has no return statement: control reaches the end of a function that returns a
-  reference. Chained assignment (<code>a = b = c</code>) and any read of the expression's value therefore use a value the code never produced.
-  What a given compiler yields there is not a contract, and it is not a question these pages answer — the defect belongs to the source, and the
-  safe rule for a caller is to treat this operator as returning nothing. The tree's only user never assigns through it:
-  <code>hbe::String::operator=</code> reaches its copy by building a temporary and calling <code>Swap</code>
-  (<code>Engine/String/String.cpp</code>, <code>String::operator=</code>), so no in-tree path observes the missing return.
+<div class="note">
+  <strong>It returns <code>*this</code>.</strong>
+  The body once fell off the end of a function declared to return <code>Shareable&amp;</code> — chained assignment read a value the code
+  never produced, and the defect hid because the template's operator is instantiated only where a call site uses it, and no in-tree call site
+  did. The return is in the body now, so <code>a = b = c</code> and any read of the expression's value are well-defined.
 </div>
 
 <div class="gap">

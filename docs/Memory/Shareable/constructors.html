@@ -65,7 +65,7 @@
 	Shareable(Types&amp;&amp;... args)
 		: body(Body::Create(std::forward&lt;Types&gt;(args)...))
 
-Shareable(Shareable&amp; rhs)
+Shareable(const Shareable&amp; rhs)
 
 Shareable(Shareable&amp;&amp; rhs)</code></pre>
 
@@ -120,11 +120,12 @@ The memory comes from whatever allocator scope the <em>constructing</em> thread 
 </div>
 
 <div class="note">
-  <strong>Move-assigning a handle does not compile.</strong>
+  <strong>Move-assigning a handle compiles, and it copies.</strong>
   <a href="operator-assign.html">The declared <code>operator=</code></a> is the class's copy-assignment operator and takes
-  <code>Shareable&amp;</code>, which suppresses the implicit copy-assignment and, with the user-declared destructor, the implicit move
-  assignment as well — so <code>a = std::move(b)</code> has no viable operator. Move <em>construction</em> is available, and that is what
-  <code>hbe::String</code>'s move constructor uses: <code>buffer(std::move(rhs.buffer))</code>
+  <code>const Shareable&amp;</code>, which suppresses the implicit copy-assignment and, with the user-declared destructor, the implicit move
+  assignment as well — so <code>a = std::move(b)</code> binds the rvalue to the const reference and <em>copies</em>: <code>a</code>
+  takes one more reference on <code>b</code>'s body and <code>b</code> keeps it. Move <em>construction</em> is the stealing form, and that is
+  what <code>hbe::String</code>'s move constructor uses: <code>buffer(std::move(rhs.buffer))</code>
   (<code>Engine/String/String.h</code>, <code>String::String(String&amp;&amp;)</code>).
 </div>
 
@@ -134,7 +135,7 @@ The memory comes from whatever allocator scope the <em>constructing</em> thread 
   <tr><th>Parameter</th><th>Applies to</th><th>Meaning</th></tr>
   <tr><td><code>Types&amp;&amp;... args</code></td><td>the variadic constructor</td><td>Forwarded to <code>Body</code>, which forwards them to
       <code>TType</code>. Unconstrained: nothing here rejects a wrong argument list before the allocation is attempted.</td></tr>
-  <tr><td><code>Shareable&amp; rhs</code></td><td>the copy constructor</td><td>The handle to share. May be empty; the copy is then empty
+  <tr><td><code>const Shareable&amp; rhs</code></td><td>the copy constructor</td><td>The handle to share. May be empty; the copy is then empty
       too.</td></tr>
   <tr><td><code>Shareable&amp;&amp; rhs</code></td><td>the move constructor</td><td>The handle to empty. Left naming nothing.</td></tr>
 </table>
@@ -145,13 +146,13 @@ The memory comes from whatever allocator scope the <em>constructing</em> thread 
 
 <h2 id="example">Examples</h2>
 
-<pre><code>	String(String&amp; rhs) noexcept
+<pre><code>	String(const String&amp; rhs) noexcept
 		: buffer(rhs.buffer)
 		, hashCode(rhs.hashCode)
 	{
 	}</code></pre>
 
-<p class="meta">From Engine/String/String.h, String::String(String&amp; rhs) noexcept</p>
+<p class="meta">From Engine/String/String.h, String::String(const String&amp; rhs) noexcept</p>
 
 <p>
 Copying a <code>String</code> copies the handle, which takes one more reference on the same buffer — that is what makes the two strings

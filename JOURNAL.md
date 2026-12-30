@@ -1,5 +1,36 @@
 # Journal
 
+## 2026-12-31 05:20 — the conversion goes explicit, the false alarms die, and the sanitizer joins the loop
+
+**The owner's decision: `operator const char*` is explicit now.** The build sweep surfaced what the implicit
+conversion had been papering over: `String`'s copy constructor took a non-const lvalue, so a const-source
+copy fell through the conversion into a deep `String(const char*)` copy where a non-const source shared the
+buffer — and `Shareable`'s copy had the same non-const shape, plus an `operator=` with no return statement
+that never instantiated, so nothing ever caught it. Both repaired (mutable count, const `Reference`, const
+copy chain), the conversion explicit, and three streaming call sites name `.c_str()` now. The class page's
+const-copy narrative — which documented the deep-copy surprise as the design — is rewritten to the
+contract the code now keeps.
+
+**Invalid-handle use aborts under Dev and Debug** (the owner's call on the 12-26 open question): the twenty-
+one warn-and-fail sites in the three InputOutput platform files and the three GetFileSize sites keep the
+Release contract and add a FatalAssert on the same condition for the strict configurations. En route the
+false-alarm source died: `FileHandle::operator=` closed its own invalid handle unconditionally — the
+destructor guarded, it did not — which flooded every suite run with `File Close (fd:-1)` warnings (measured:
+254 in one StringTest run, 0 after the guard). The suite green in all three configurations is the proof that
+no in-tree path uses an invalid handle.
+
+**The ThreadSanitizer loop.** `Scripts/run_tsan_suite.sh` builds the suite under TSan in a throwaway
+worktree — the module CMakeLists install their `.a` files into the source tree's `lib/`, so a sanitizer
+configure in the main tree overwrites the normal libraries (measured: `___tsan_func_entry` undefined in the
+next Dev link) — and reports races, deadline kills and the suite's own result. It needed two engine-side
+pieces: the parent now prints the aggregate tallies to the captured stdout (the multi-process runner had
+moved the report block into session logs, so the gate's parser read nothing), and the runner's deadline
+honours `HBE_TESTLET_TIMEOUT_MS`. The first run earned its keep immediately: the logger's `threadID` was
+written by both the constructor and the driver thread as a plain member — write-write race, every process —
+now atomic with the redundant write deleted. A second finding stays open: a child died at shutdown with
+`mutex lock failed: Invalid argument` after Worker2 and Worker3 skipped their closed lines — a stream mutex
+destroyed under a worker, reachable only under the sanitizer's timing; that investigation is the next task.
+
 ## 2026-12-30 23:30 — the Pop race gets its recurrence guard, and the guard is proven able to fire
 
 **Why the suite missed the race.** The lost-reference symptom is a memory-ordering defect: the pop side
