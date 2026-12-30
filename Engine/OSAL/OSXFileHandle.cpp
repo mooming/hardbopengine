@@ -2,6 +2,7 @@
 
 #include "Config/BuildConfig.h"
 #include "Core/CommonMacros.h"
+#include "Core/Debug.h"
 #include "Intrinsic.h"
 #include "Log/Logger.h"
 #include "OSFileHandle.h"
@@ -46,7 +47,11 @@ FileHandle& FileHandle::operator=(FileHandle&& rhs) noexcept
 		return *this;
 	}
 
-	Close(std::move(*this));
+	if (IsValid())
+	{
+		Close(std::move(*this));
+	}
+
 	data = rhs.data;
 	rhs.Invalidate();
 
@@ -68,6 +73,9 @@ size_t FileHandle::GetFileSize() const noexcept
 		static auto log = hbe::Logger::Get("OS::FileHandle");
 		log.OutWarning([](auto& ls)
 		{
+#if DEV_BUILD || DEBUG_BUILD
+			hbe::FatalAssert(false, "The file size was queried on an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 			ls << "GetFileSize called on an invalid file handle.";
 		});
 

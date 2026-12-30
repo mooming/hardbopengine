@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Hansol Park (mooming.go@gmail.com). All rights reserved.
 
-#include "OSInputOutput.h"
-
 #include "Core/CommonMacros.h"
+#include "Core/Debug.h"
 #include "Log/Logger.h"
 #include "OSFileHandle.h"
 #include "OSFileOpenMode.h"
+#include "OSInputOutput.h"
 #include "OSMapSyncMode.h"
 #include "OSProtectionMode.h"
 #include "String/StringUtil.h"
 #include "WindowsIntrinsic.h"
 
 #if PLATFORM_WINDOWS
-#include <fcntl.h>
 #include <windows.h>
+#include <fcntl.h>
 
 namespace OS
 {
@@ -40,12 +40,12 @@ bool Open(FileHandle& outHandle, hbe::StaticString filePath, FileOpenMode openMo
 	else if ((mode & O_TRUNC) != 0)
 		disposition = TRUNCATE_EXISTING;
 
-	SECURITY_ATTRIBUTES inheritable {};
+	SECURITY_ATTRIBUTES inheritable{};
 	inheritable.nLength = sizeof(inheritable);
 	inheritable.bInheritHandle = TRUE;
 
 	HANDLE handle = CreateFileA(filePath.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, &inheritable, disposition,
-		FILE_ATTRIBUTE_NORMAL, nullptr);
+								FILE_ATTRIBUTE_NORMAL, nullptr);
 
 	if (unlikely(handle == INVALID_HANDLE_VALUE))
 	{
@@ -72,7 +72,7 @@ bool CreatePipe(FileHandle& readEnd, FileHandle& writeEnd) noexcept
 		Close(std::move(writeEnd));
 	}
 
-	SECURITY_ATTRIBUTES inheritable {};
+	SECURITY_ATTRIBUTES inheritable{};
 	inheritable.nLength = sizeof(inheritable);
 	inheritable.bInheritHandle = TRUE;
 
@@ -83,10 +83,7 @@ bool CreatePipe(FileHandle& readEnd, FileHandle& writeEnd) noexcept
 	{
 		const DWORD error = GetLastError();
 		static auto log = hbe::Logger::Get("OS::InputOutput");
-		log.OutWarning([error](auto& ls)
-		{
-			ls << "CreatePipe failed. reason(" << error << ").";
-		});
+		log.OutWarning([error](auto& ls) { ls << "CreatePipe failed. reason(" << error << ")."; });
 
 		return false;
 	}
@@ -109,7 +106,11 @@ bool Close(FileHandle&& inHandle) noexcept
 
 	if (unlikely(fileHandle == nullptr))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file was closed through a null handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "File Close failed. The handle is null."; });
+
 		return false;
 	}
 
@@ -142,19 +143,25 @@ size_t Read(const FileHandle& handle, void* buffer, size_t size) noexcept
 
 	if (unlikely(!handle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return 0;
 	}
 
 	if (unlikely(buffer == nullptr))
 	{
 		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+
 		return 0;
 	}
 
 	if (unlikely(size == 0))
 	{
 		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+
 		return 0;
 	}
 
@@ -180,19 +187,25 @@ size_t Write(const FileHandle& handle, void* buffer, size_t size) noexcept
 
 	if (unlikely(!handle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return 0;
 	}
 
 	if (unlikely(buffer == nullptr))
 	{
 		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+
 		return 0;
 	}
 
 	if (unlikely(size == 0))
 	{
 		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+
 		return 0;
 	}
 
@@ -218,23 +231,29 @@ size_t ReadAt(const FileHandle& handle, void* buffer, size_t size, size_t offset
 
 	if (unlikely(!handle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return 0;
 	}
 
 	if (unlikely(buffer == nullptr))
 	{
 		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+
 		return 0;
 	}
 
 	if (unlikely(size == 0))
 	{
 		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+
 		return 0;
 	}
 
-	OVERLAPPED overlapped {};
+	OVERLAPPED overlapped{};
 	overlapped.Offset = static_cast<DWORD>(offset & 0xFFFFFFFFull);
 	overlapped.OffsetHigh = static_cast<DWORD>(offset >> 32);
 
@@ -243,8 +262,10 @@ size_t ReadAt(const FileHandle& handle, void* buffer, size_t size, size_t offset
 
 	if (unlikely(result == FALSE))
 	{
-		log.OutWarning([size, offset](auto& ls)
-		{ ls << "ReadAt failed at offset " << offset << ". " << size << " is expected. Reason(" << GetLastError() << ')'; });
+		log.OutWarning([size, offset](auto& ls) {
+			ls << "ReadAt failed at offset " << offset << ". " << size << " is expected. Reason(" << GetLastError()
+			   << ')';
+		});
 
 		return 0;
 	}
@@ -260,33 +281,42 @@ size_t WriteAt(const FileHandle& handle, const void* buffer, size_t size, size_t
 
 	if (unlikely(!handle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return 0;
 	}
 
 	if (unlikely(buffer == nullptr))
 	{
 		log.OutWarning([](auto& ls) { ls << "Null buffer error."; });
+
 		return 0;
 	}
 
 	if (unlikely(size == 0))
 	{
 		log.OutWarning([](auto& ls) { ls << "Zero size error."; });
+
 		return 0;
 	}
 
-	OVERLAPPED overlapped {};
+	OVERLAPPED overlapped{};
 	overlapped.Offset = static_cast<DWORD>(offset & 0xFFFFFFFFull);
 	overlapped.OffsetHigh = static_cast<DWORD>(offset >> 32);
 
 	DWORD writtenBytes = 0;
-	BOOL result = WriteFile(static_cast<HANDLE>(handle.data), buffer, static_cast<DWORD>(size), &writtenBytes, &overlapped);
+	BOOL result =
+			WriteFile(static_cast<HANDLE>(handle.data), buffer, static_cast<DWORD>(size), &writtenBytes, &overlapped);
 
 	if (unlikely(result == FALSE))
 	{
-		log.OutWarning([size, offset](auto& ls)
-		{ ls << "WriteAt failed at offset " << offset << ". " << size << " is expected. Reason(" << GetLastError() << ')'; });
+		log.OutWarning([size, offset](auto& ls) {
+			ls << "WriteAt failed at offset " << offset << ". " << size << " is expected. Reason(" << GetLastError()
+			   << ')';
+		});
 
 		return 0;
 	}
@@ -302,20 +332,23 @@ bool GetModificationTime(const FileHandle& handle, uint64_t& outNanoSecs) noexce
 
 	if (unlikely(!handle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return false;
 	}
 
-	FILETIME fileTime {};
+	FILETIME fileTime{};
 	if (unlikely(GetFileTime(static_cast<HANDLE>(handle.data), nullptr, nullptr, &fileTime) == FALSE))
 	{
-		log.OutWarning([](auto& ls)
-		{ ls << "GetModificationTime failed. Reason(" << GetLastError() << ')'; });
+		log.OutWarning([](auto& ls) { ls << "GetModificationTime failed. Reason(" << GetLastError() << ')'; });
 
 		return false;
 	}
 
-	const ULARGE_INTEGER fileTimeValue {fileTime.dwLowDateTime, fileTime.dwHighDateTime};
+	const ULARGE_INTEGER fileTimeValue{fileTime.dwLowDateTime, fileTime.dwHighDateTime};
 	outNanoSecs = static_cast<uint64_t>(fileTimeValue.QuadPart) * 100ull;
 
 	return true;
@@ -329,7 +362,11 @@ bool Truncate(const FileHandle& handle, size_t size) noexcept
 
 	if (unlikely(!handle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return false;
 	}
 
@@ -363,33 +400,39 @@ void* MapMemory(FileHandle& fileHandle, size_t size, ProtectionMode protection, 
 
 	if (unlikely(!fileHandle.IsValid()))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle.");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([](auto& ls) { ls << "Invalid file handle."; });
+
 		return nullptr;
 	}
 
 	if (unlikely(size == 0))
 	{
 		log.OutWarning([size](auto& ls) { ls << "Invalid size = " << size; });
+
 		return nullptr;
 	}
 
 	const int protectionValue = protection.value;
-	HANDLE mapping = CreateFileMappingA(static_cast<HANDLE>(fileHandle.data), nullptr,
-		ToPageProtection(protectionValue), static_cast<DWORD>(size >> 32), static_cast<DWORD>(size), nullptr);
+	HANDLE mapping =
+			CreateFileMappingA(static_cast<HANDLE>(fileHandle.data), nullptr, ToPageProtection(protectionValue),
+							   static_cast<DWORD>(size >> 32), static_cast<DWORD>(size), nullptr);
 
 	if (unlikely(mapping == nullptr))
 	{
 		log.OutError([size, protectionValue, offset](auto& ls)
 		{
-			ls << "Failed to create a file mapping. ErrorMsg(" << GetLastError()
-			   << ") with arguments size = " << size << ", protection = " << protectionValue << ", offset = " << offset;
+			ls << "Failed to create a file mapping. ErrorMsg(" << GetLastError() << ") with arguments size = " << size
+			   << ", protection = " << protectionValue << ", offset = " << offset;
 		});
 
 		return nullptr;
 	}
 
 	void* ptr = MapViewOfFile(mapping, ToFileMapAccess(protectionValue), static_cast<DWORD>(offset >> 32),
-		static_cast<DWORD>(offset), size);
+							  static_cast<DWORD>(offset), size);
 
 	CloseHandle(mapping);
 
@@ -436,6 +479,7 @@ bool UnmapMemory(void* ptr, size_t size) noexcept
 	if (unlikely(ptr == nullptr))
 	{
 		log.OutWarning([](auto& ls) { ls << "Null pointer input."; });
+
 		return false;
 	}
 

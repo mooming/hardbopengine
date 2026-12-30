@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Hansol Park (mooming.go@gmail.com). All rights reserved.
 
+#include "Core/Debug.h"
 #include "Log/Logger.h"
 #include "OSFileHandle.h"
 #include "OSFileOpenMode.h"
@@ -74,10 +75,7 @@ bool CreatePipe(FileHandle& readEnd, FileHandle& writeEnd) noexcept
 	{
 		const int error = errno;
 		static auto log = hbe::Logger::Get("OS::InputOutput");
-		log.OutWarning([error](auto& ls)
-		{
-			ls << "CreatePipe failed. reason(" << std::strerror(error) << ").";
-		});
+		log.OutWarning([error](auto& ls) { ls << "CreatePipe failed. reason(" << std::strerror(error) << ")."; });
 
 		return false;
 	}
@@ -106,6 +104,9 @@ bool Close(FileHandle&& inHandle) noexcept
 
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file was closed through an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "File Close (fd:" << fd << ") failed."; });
 
 		return false;
@@ -150,6 +151,9 @@ size_t Read(const FileHandle& handle, void* buffer, size_t size) noexcept
 	int fd = GetHandle(handle);
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
 
 		return 0;
@@ -174,10 +178,7 @@ size_t Read(const FileHandle& handle, void* buffer, size_t size) noexcept
 	if (unlikely(bytesRead < 0))
 	{
 		log.OutWarning([size](auto& ls)
-		{
-			ls << "Read failed. Read done 0, but " << size << " is expected. Reason("
-			   << std::strerror(errno) << ')';
-		});
+		{ ls << "Read failed. Read done 0, but " << size << " is expected. Reason(" << std::strerror(errno) << ')'; });
 
 		return 0;
 	}
@@ -196,6 +197,9 @@ size_t Write(const FileHandle& handle, void* buffer, size_t size) noexcept
 	int fd = GetHandle(handle);
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
 
 		return 0;
@@ -240,6 +244,9 @@ size_t ReadAt(const FileHandle& handle, void* buffer, size_t size, size_t offset
 	int fd = handle.fd;
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
 
 		return 0;
@@ -284,6 +291,9 @@ size_t WriteAt(const FileHandle& handle, const void* buffer, size_t size, size_t
 	int fd = handle.fd;
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
 
 		return 0;
@@ -328,12 +338,15 @@ bool GetModificationTime(const FileHandle& handle, uint64_t& outNanoSecs) noexce
 	int fd = handle.fd;
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
 
 		return false;
 	}
 
-	struct stat fileStat {};
+	struct stat fileStat{};
 	if (unlikely(fstat(fd, &fileStat) < 0))
 	{
 		log.OutWarning([fd](auto& ls)
@@ -342,8 +355,8 @@ bool GetModificationTime(const FileHandle& handle, uint64_t& outNanoSecs) noexce
 		return false;
 	}
 
-	outNanoSecs = static_cast<uint64_t>(fileStat.st_mtimespec.tv_sec) * 1000000000ull
-		+ static_cast<uint64_t>(fileStat.st_mtimespec.tv_nsec);
+	outNanoSecs = static_cast<uint64_t>(fileStat.st_mtimespec.tv_sec) * 1000000000ull +
+				  static_cast<uint64_t>(fileStat.st_mtimespec.tv_nsec);
 
 	return true;
 }
@@ -359,6 +372,9 @@ bool Truncate(const FileHandle& handle, size_t size) noexcept
 	int fd = GetHandle(handle);
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle (fd:" << fd << ")."; });
 
 		return 0;
@@ -389,6 +405,9 @@ void* MapMemory(FileHandle& fileHandle, size_t size, ProtectionMode protection, 
 	int fd = FileHandleHelper::GetHandle(fileHandle);
 	if (unlikely(fd < 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file operation used an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto& ls) { ls << "Invalid file handle. fd = " << fd; });
 
 		return nullptr;
