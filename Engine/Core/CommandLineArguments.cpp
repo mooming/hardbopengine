@@ -19,14 +19,14 @@ void CommandLineArguments::Print()
 	using namespace std;
 
 	cout << "## Command Line Arguments" << endl;
-	cout << "# Path: " << executablePath << endl;
-	cout << "# Executable Filename: " << executableFilename << endl;
+	cout << "# Path: " << executablePath.c_str() << endl;
+	cout << "# Executable Filename: " << executableFilename.c_str() << endl;
 	cout << "# Number of Arguments = " << arguments.Size() << endl;
 
 	int index = 0;
 	for (auto& argument : arguments)
 	{
-		cout << ++index << " : " << argument << endl;
+		cout << ++index << " : " << argument.c_str() << endl;
 	}
 }
 

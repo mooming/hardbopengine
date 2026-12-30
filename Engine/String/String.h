@@ -34,7 +34,7 @@ public:
 		buffer->push_back('\0');
 	}
 
-	String(String& rhs) noexcept
+	String(const String& rhs) noexcept
 		: buffer(rhs.buffer)
 		, hashCode(rhs.hashCode)
 	{
@@ -142,7 +142,7 @@ public:
 		AppendSelf(str);
 	}
 
-	[[nodiscard]] operator const char*() const noexcept
+	[[nodiscard]] explicit operator const char*() const noexcept
 	{
 		return ToCharArray();
 	}

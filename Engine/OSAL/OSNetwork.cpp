@@ -69,12 +69,14 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(listening, ENetworkProtocol::Tcp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The listening socket was not created." << lferr;
+
 			return;
 		}
 
 		if (!listening.Bind(NetworkEndpoint("127.0.0.1", AnyPort)) || !listening.Listen(4))
 		{
 			ls << "The listening socket did not bind or listen." << lferr;
+
 			return;
 		}
 
@@ -82,6 +84,7 @@ void OSNetworkTest::Prepare()
 		if (!listening.GetLocalEndpoint(local) || local.port == 0)
 		{
 			ls << "The ephemeral port was not reported." << lferr;
+
 			return;
 		}
 
@@ -92,13 +95,15 @@ void OSNetworkTest::Prepare()
 			{
 				ls << "The client socket was not created." << lferr;
 				serverThread.join();
+
 				return;
 			}
 
 			if (!client.Connect(local))
 			{
-				ls << "The client could not connect to " << local.ToString() << '.' << lferr;
+				ls << "The client could not connect to " << local.ToString().c_str() << '.' << lferr;
 				serverThread.join();
+
 				return;
 			}
 
@@ -106,6 +111,7 @@ void OSNetworkTest::Prepare()
 			{
 				ls << "A connected socket does not report itself connected." << lferr;
 				serverThread.join();
+
 				return;
 			}
 
@@ -119,6 +125,7 @@ void OSNetworkTest::Prepare()
 			{
 				ls << "The echo came back broken: '" << response << "'." << lferr;
 				serverThread.join();
+
 				return;
 			}
 
@@ -131,6 +138,7 @@ void OSNetworkTest::Prepare()
 			{
 				ls << "The peer close was not observed after the shutdown." << lferr;
 				serverThread.join();
+
 				return;
 			}
 
@@ -147,12 +155,14 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(receiver, ENetworkProtocol::Udp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The receiving socket was not created." << lferr;
+
 			return;
 		}
 
 		if (!receiver.Bind(NetworkEndpoint("127.0.0.1", AnyPort)))
 		{
 			ls << "The receiving socket did not bind." << lferr;
+
 			return;
 		}
 
@@ -160,6 +170,7 @@ void OSNetworkTest::Prepare()
 		if (!receiver.GetLocalEndpoint(local) || local.port == 0)
 		{
 			ls << "The ephemeral port was not reported." << lferr;
+
 			return;
 		}
 
@@ -167,6 +178,7 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(sender, ENetworkProtocol::Udp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The sending socket was not created." << lferr;
+
 			return;
 		}
 
@@ -175,22 +187,25 @@ void OSNetworkTest::Prepare()
 		if (sender.SendTo(datagram, sizeof(datagram) - 1, local) != sizeof(datagram) - 1)
 		{
 			ls << "The datagram did not leave." << lferr;
+
 			return;
 		}
 
 		char buffer[MaxDatagramBytes] = {};
 		NetworkEndpoint peer;
 
-		if (receiver.ReceiveFrom(buffer, sizeof(buffer), peer) != sizeof(datagram) - 1
-			|| std::memcmp(buffer, datagram, sizeof(datagram) - 1) != 0)
+		if (receiver.ReceiveFrom(buffer, sizeof(buffer), peer) != sizeof(datagram) - 1 ||
+			std::memcmp(buffer, datagram, sizeof(datagram) - 1) != 0)
 		{
 			ls << "The datagram came back broken." << lferr;
+
 			return;
 		}
 
 		if (peer.port == 0)
 		{
 			ls << "The sender's endpoint was not reported." << lferr;
+
 			return;
 		}
 
@@ -204,18 +219,21 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(quiet, ENetworkProtocol::Udp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The socket was not created." << lferr;
+
 			return;
 		}
 
 		if (!quiet.Bind(NetworkEndpoint("127.0.0.1", AnyPort)))
 		{
 			ls << "The socket did not bind." << lferr;
+
 			return;
 		}
 
 		if (!quiet.SetBlocking(false))
 		{
 			ls << "The socket did not turn non-blocking." << lferr;
+
 			return;
 		}
 
@@ -226,6 +244,7 @@ void OSNetworkTest::Prepare()
 		if (result != EReceiveResult::WouldBlock)
 		{
 			ls << "An empty non-blocking receive answered " << static_cast<int>(result) << '.' << lferr;
+
 			return;
 		}
 
@@ -238,12 +257,14 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(quiet, ENetworkProtocol::Udp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The socket was not created." << lferr;
+
 			return;
 		}
 
 		if (!quiet.Bind(NetworkEndpoint("127.0.0.1", AnyPort)) || !quiet.SetReceiveTimeout(50))
 		{
 			ls << "The socket did not bind or set its timeout." << lferr;
+
 			return;
 		}
 
@@ -254,6 +275,7 @@ void OSNetworkTest::Prepare()
 		if (result != EReceiveResult::WouldBlock)
 		{
 			ls << "A timed-out receive answered " << static_cast<int>(result) << '.' << lferr;
+
 			return;
 		}
 
@@ -266,18 +288,21 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(client, ENetworkProtocol::Tcp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The socket was not created." << lferr;
+
 			return;
 		}
 
 		if (client.Connect(NetworkEndpoint("127.0.0.1", 1)))
 		{
 			ls << "Port 1 on the loopback accepted a connection." << lferr;
+
 			return;
 		}
 
 		if (client.IsConnected())
 		{
 			ls << "A refused socket reports itself connected." << lferr;
+
 			return;
 		}
 
@@ -291,18 +316,21 @@ void OSNetworkTest::Prepare()
 		if (!ResolveHost("localhost", endpoint))
 		{
 			ls << "localhost did not resolve." << lferr;
+
 			return;
 		}
 
 		if (endpoint.address != "127.0.0.1")
 		{
-			ls << "localhost resolved to " << endpoint.ToString() << '.' << lferr;
+			ls << "localhost resolved to " << endpoint.ToString().c_str() << '.' << lferr;
+
 			return;
 		}
 
 		if (!endpoint.IsValid())
 		{
 			ls << "The resolved endpoint is not valid." << lferr;
+
 			return;
 		}
 	});
@@ -313,7 +341,8 @@ void OSNetworkTest::Prepare()
 
 		if (endpoint.ToString() != "10.0.0.7:8080")
 		{
-			ls << "The endpoint formats as " << endpoint.ToString() << '.' << lferr;
+			ls << "The endpoint formats as " << endpoint.ToString().c_str() << '.' << lferr;
+
 			return;
 		}
 
@@ -321,6 +350,7 @@ void OSNetworkTest::Prepare()
 		if (!CreateSocket(moved, ENetworkProtocol::Udp, ENetworkAddressFamily::IPv4))
 		{
 			ls << "The socket was not created." << lferr;
+
 			return;
 		}
 
@@ -330,6 +360,7 @@ void OSNetworkTest::Prepare()
 		if (moved.IsValid() || !target.IsValid() || target.GetId() != id)
 		{
 			ls << "The move did not transfer the socket." << lferr;
+
 			return;
 		}
 
@@ -338,6 +369,7 @@ void OSNetworkTest::Prepare()
 		if (target.IsValid())
 		{
 			ls << "A closed socket still reports itself open." << lferr;
+
 			return;
 		}
 	});

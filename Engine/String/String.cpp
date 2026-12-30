@@ -1020,7 +1020,7 @@ void StringTest::Prepare()
 
 		if (str != "Hello? World!")
 		{
-			ls << "String Compare Failure. " << str << lferr;
+			ls << "String Compare Failure. " << str.c_str() << lferr;
 		}
 	});
 
@@ -1033,7 +1033,7 @@ void StringTest::Prepare()
 
 		if (lower != "hello? world!")
 		{
-			ls << "To lowercase failed. " << lower << lferr;
+			ls << "To lowercase failed. " << lower.c_str() << lferr;
 		}
 	});
 
@@ -1046,7 +1046,7 @@ void StringTest::Prepare()
 
 		if (upper != "HELLO? WORLD!")
 		{
-			ls << "To uppercase failed. " << upper << lferr;
+			ls << "To uppercase failed. " << upper.c_str() << lferr;
 		}
 	});
 
@@ -1083,7 +1083,7 @@ void StringTest::Prepare()
 
 		if (afterL != "ld!")
 		{
-			ls << "Substring failed: " << afterL << lferr;
+			ls << "Substring failed: " << afterL.c_str() << lferr;
 		}
 	});
 
