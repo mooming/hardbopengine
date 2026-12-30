@@ -1,5 +1,32 @@
 # Journal
 
+## 2026-12-31 09:40 — the sanitizer loop closes on the identity races, and the handler stops logging from inside a signal
+
+**The SignalHandler never belonged in the logging business.** The terminate backtrace pinned the shutdown crash: TSan's
+exit found warnings and aborted, the engine's `SignalHandler` caught the SIGABRT and ran the full logger — `StopTask`,
+`Flush`, `LogError` with a backtrace through the static string table — and the table's mutex, already destroyed by the
+static teardown in progress, answered `EINVAL` into an uncaught terminate. Logging from a signal handler was a deadlock
+waiting to happen even in healthy teardown (the faulting thread may hold a logger lock). The handler now writes the
+signal number straight to standard error and `_exit`s — no allocator, no logger, no mutex — and the sanitizer's exit no
+longer aborts (`abort_on_error=0`, `exitcode=66`), so the script reads the summary instead of burying it under a crash.
+
+**The identity race had a twin.** The first TSan run's 710 warnings were dominated (436) by `TaskStream::Update` claiming
+`threadID` with a plain write — the same write-write pattern the logger's `threadID` had, here racing the IO stream's own
+`Start`. `Start` now owns the claim (release store), the field is atomic, the two configuration guards and `GetThreadID`
+load it, and the logger page and TaskStream page record the new contracts. Second run: 232 warnings, 476 testlets
+executed, zero exit crashes.
+
+**What the remaining 232 are, and the next task.** The cluster is the task record's lifecycle: `Task::LoadIntoRecord`
+and `TaskRegistry::Create` write a pooled record's fields — including constructing its atomics — while another thread
+still reads the record it released (the `c11.h:37` atomic-construction races are the same memory reused as a new
+record). Whether the registry's reuse protocol is missing a synchronisation edge or the reader is genuinely late is the
+next investigation; `LogUtil`'s start-time write and two container edges (`ResultPacket::Clear`, `Deque::Size`) make up
+the rest. The tool that surfaced all of this is `Scripts/run_tsan_suite.sh`: it builds the suite under TSan in a throwaway
+worktree (the module CMakeLists install their `.a` files into the source tree's `lib/`, so an in-tree sanitizer configure
+overwrites the normal libraries — measured on the first attempt), raises the testlet deadline through
+`HBE_TESTLET_TIMEOUT_MS` (120 s; one testlet still hit it), and reads the children's findings from the session log the
+runner drains them into. The suite in the normal build stays 74 collections / 476 testlets green.
+
 ## 2026-12-31 05:20 — the conversion goes explicit, the false alarms die, and the sanitizer joins the loop
 
 **The owner's decision: `operator const char*` is explicit now.** The build sweep surfaced what the implicit
