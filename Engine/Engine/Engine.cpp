@@ -6,6 +6,12 @@
 #include <iostream>
 #include <thread>
 
+#if PLATFORM_WINDOWS
+#include <io.h>
+#else
+#include <unistd.h>
+#endif // PLATFORM_WINDOWS
+
 #include "Config/ConfigParam.h"
 #include "Config/ConfigSystem.h"
 #include "Core/Debug.h"
@@ -13,7 +19,7 @@
 #include "Core/Time.h"
 #include "EngineInitLevel.h"
 #include "Log/LogUtil.h"
-#include "OSAL/OSDebug.h"
+#include "OSAL/Application.h"
 #include "OSAL/OSThread.h"
 #include "String/StaticStringTable.h"
 
@@ -22,30 +28,36 @@ namespace
 {
 void SignalHandler(int sigNum)
 {
-	using namespace hbe;
+	static const char header[] = "\nERROR: signal ";
+	static const char tail[] = " received. The application shall be terminated.\n";
 
-	auto& engine = Engine::Get();
-	if (engine.GetLogger().IsDrainTaskRunning())
+	const auto writeAll = [](const char* text, size_t length)
 	{
-		engine.GetLogger().StopTask(engine.GetTaskSystem());
+#if PLATFORM_WINDOWS
+		(void) ::_write(2, text, static_cast<unsigned>(length));
+#else
+		(void) ::write(STDERR_FILENO, text, length);
+#endif // PLATFORM_WINDOWS
+	};
+
+	writeAll(header, sizeof(header) - 1);
+
+	char digits[3] = {};
+	int length = 0;
+	const int tens = sigNum / 10;
+
+	if (tens > 0)
+	{
+		digits[length++] = static_cast<char>('0' + tens);
 	}
-	else
-	{
-		engine.GetLogger().Flush();
-	}
 
-	engine.LogError([sigNum](auto& ls)
-	{ ls << "ERROR: signal(" << sigNum << ") received. The application shall be terminated."; });
-	engine.LogError([](auto& ls)
-	{
-		auto stackTrace = OS::GetBackTrace();
-		ls << stackTrace << std::endl;
-	});
+	digits[length++] = static_cast<char>('0' + sigNum % 10);
+	digits[length++] = '\n';
+	writeAll(digits, length);
 
-	engine.LogError([](auto& ls) { ls << "Thank you for playing. Have a great day! :)" << std::endl; });
-	engine.CloseLog();
+	writeAll(tail, sizeof(tail) - 1);
 
-	exit(128 + sigNum);
+	::_exit(128 + sigNum);
 }
 } // namespace
 

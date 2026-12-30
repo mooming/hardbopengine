@@ -55,7 +55,7 @@ if ! cmake --build build-tsan --config Dev --target EngineTest; then
 fi
 
 BIN="$WT/build-tsan/Applications/EngineTest/Dev/EngineTest"
-export TSAN_OPTIONS="halt_on_error=0 second_deadlock_stack=1"
+export TSAN_OPTIONS="halt_on_error=0 abort_on_error=0 exitcode=66 second_deadlock_stack=1"
 export HBE_TESTLET_TIMEOUT_MS=$TIMEOUT_MS
 
 echo "Running the full suite under ThreadSanitizer (--all, testlet deadline ${TIMEOUT_MS}ms)..."
