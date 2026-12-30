@@ -1,5 +1,26 @@
 # Journal
 
+## 2026-12-30 23:30 — the Pop race gets its recurrence guard, and the guard is proven able to fire
+
+**Why the suite missed the race.** The lost-reference symptom is a memory-ordering defect: the pop side
+published with release and never acquired, so a stale reader could CAS the head away using a link value
+written before the re-push it belonged to. On real hardware that reorder is essentially unreachable —
+the recycled-node stress measured 0 losses in every plain run and 127 of 128 under ThreadSanitizer —
+so no stress test of realistic length detects it. The deterministic half of the defect is different: the
+late plain `node->next = nullptr` is visible single-threaded, and deleting it is what takes the
+container out of the race by construction.
+
+**The guard.** A new AtomicStackViewTest testlet, "Pop leaves the link Push wrote", enforces the
+contract pop.html documents: the container writes no word of the handed-over node, so the link field
+keeps exactly what the successful Push stored (the last node keeps its null link — a null is not
+evidence of a fresh object). Three nodes are pushed and popped one by one, each link compared against
+the pusher's value, and a final pop must answer nullptr. **Negative control:** with the old body
+temporarily restored the testlet fails, naming the written link ("its link is 0 but Push stored
+0x…") — so a reintroduced write cannot slip past the suite again. The memory-order half stays
+ThreadSanitizer's domain; a sanitizer run of the suite is the recommended periodic check.
+
+Suite: 74 collections / 476 testlets green in Debug, Dev and Release.
+
 ## 2026-12-30 22:30 — the old branches are judged: one real race lands, the rest go
 
 The four kept WIP branches were reviewed against master. **fix/atomic-stack-view-recycle carried a real, unlanded bug:**
