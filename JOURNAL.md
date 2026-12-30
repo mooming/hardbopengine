@@ -1,5 +1,19 @@
 # Journal
 
+## 2026-12-30 22:30 — the old branches are judged: one real race lands, the rest go
+
+The four kept WIP branches were reviewed against master. **fix/atomic-stack-view-recycle carried a real, unlanded bug:**
+master's `AtomicStackView::Pop` still did `top.load(relaxed)` and a release-only CAS while writing `node->next = nullptr`
+plainly after the successful CAS — the ThreadSanitizer-proven race that lost 127 of 128 references on the branch's probe
+(JOURNAL.md 2026-10-15), still live in the proxy pool `MemoryManager` runs on. The fix cherry-picked onto the evolved header
+(load acquire, CAS acq_rel/acquire, the plain write deleted) and its API-page retraction landed with it; the proxy-pool
+measurement entry joined the journal in its chronological place. **The other three go:** every substantive commit of
+`wip/option-c-sharded` landed through other paths (the free-list sentinel, the monotonic parent release — both verified in
+master's sources), and what remains is the unfinished sharded-locking rewrite whose design document master already owns;
+`wip/pipeline-2026-11-01`'s pipeline work is in the suite as `pipeline::BatchTest` and its CMake half is stale (master's
+/DNOMINMAX must stay), so only `PLAN_pipeline.md` is salvaged, status-marked; `feature/software-renderer-fix` targets
+`TriangleExample`, which master never had. Kept: `backup/pre-regroup-2026-12-30` as this week's restore point.
+
 ## 2026-12-30 21:20 — the branch garden is pruned to what still carries unlanded work
 
 Twenty local branches and ten remote refs are gone, each deletion proved before it ran: patch
@@ -3012,6 +3026,25 @@ missing application but a missing `.module.config`, which kept `Examples/` out o
 next day, see the entry above.
 
 
+
+## 2026-10-15 14:38 — The stack's proxy pool is measured before its reclamation is chosen
+
+**A container fix turned out to be worth 14 sanitizer warnings.** `AtomicStackView::Pop` cleared the detached node's link
+after a successful CAS and published with release while never acquiring; under ThreadSanitizer the recycled-node testlet lost
+127 of 128 references, and the API page asserted the whole race was harmless. Both halves are now corrected on
+`fix/atomic-stack-view-recycle`, and the same testlet measures 0 lost references, 0 aliased pops, 0 double hand-offs.
+
+**Measured, so the remaining choice is not argued from taste.** A temporary probe on `MemoryManager.cpp:147`/`:260` — removed
+before any commit — counted the pool over a whole unit-test run: 2,504 pops, 2,505 pushes, peak **181** proxies checked out at
+once, **2** distinct threads ever popping, and no proxy released by a thread that had not itself acquired one. Against
+68,684,257 allocation requests in the same run, the stack is touched once per ~27,000 allocations. The ABA window is therefore
+reachable and cold, which makes a lock a serious candidate rather than a fallback, and makes a tagged head or a
+hazard-pointer scheme a protocol bought for 2,504 operations.
+
+**Two debts found on the way, both pre-existing and neither fixed here.** `Engine/Container/AtomicStackView.h` carries no
+`/// API reference:` pointer and still holds a `/// @brief` block, so `docs_coverage.py check-file` reports a blocker on a
+header whose page has existed all along; and `check.sh` names `WindowExample` in its `TARGETS` array although no master
+revision defines that target, so its build gate can never go green in a clean worktree.
 
 ## 2026-10-13 07:07 — the queue's cache-line layout was wrong for this machine, and fixing it bought nothing measurable
 
