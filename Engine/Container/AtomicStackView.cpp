@@ -289,6 +289,57 @@ void AtomicStackViewTest::Prepare()
 			ls << "The same node came out twice at quiescence, so the list had a cycle or a duplicate link." << lferr;
 		}
 	});
+
+	AddTest("Pop leaves the link Push wrote", [this](auto& ls)
+	{
+		struct Node
+		{
+			Node* next = nullptr;
+			int stamp = -1;
+		};
+
+		constexpr int nodeCount = 3;
+		std::array<Node, nodeCount> nodes{};
+
+		for (int index = 0; index < nodeCount; ++index)
+		{
+			nodes[index].stamp = index;
+		}
+
+		AtomicStackView<Node> stack;
+
+		for (auto& node : nodes)
+		{
+			stack.Push(node);
+		}
+
+		const auto pushedLink = [&nodes](int index) -> Node* { return index == 0 ? nullptr : &nodes[index - 1]; };
+
+		for (int index = nodeCount - 1; index >= 0; --index)
+		{
+			Node* popped = stack.Pop();
+
+			if (popped != &nodes[index])
+			{
+				ls << "Pop returned node " << (popped != nullptr ? popped->stamp : -1) << ", expected " << index << '.'
+				   << lferr;
+
+				return;
+			}
+
+			if (popped->next != pushedLink(index))
+			{
+				ls << "Pop wrote the handed-over node: its link is " << popped->next << " but Push stored "
+				   << pushedLink(index) << ". A container write after publication races a concurrent re-push and "
+				   << "loses every node under the stale head." << lferr;
+			}
+		}
+
+		if (stack.Pop() != nullptr)
+		{
+			ls << "The stack answered a node after its last one was popped." << lferr;
+		}
+	});
 }
 } // namespace hbe
 #endif // TEST_ENABLED
