@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <fstream>
 #include <thread>
@@ -18,6 +19,7 @@
 #include "Memory/ThreadSafeMultiPoolAllocator.h"
 #include "String/InlineStringBuilder.h"
 #include "String/StaticString.h"
+
 
 namespace hbe
 {
@@ -112,7 +114,7 @@ private:
 	TFilters filters;
 
 	std::ofstream outFileStream;
-	std::thread::id threadID;
+	std::atomic<std::thread::id> threadID;
 
 	std::thread driverThread;
 	std::atomic<bool> driverRunning{false};

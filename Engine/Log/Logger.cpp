@@ -183,7 +183,6 @@ Logger::Logger(Engine& engine, const char* path, const char* filename) noexcept
 
 	driverRunning.store(true, std::memory_order_release);
 	driverThread = std::thread([this] { DriverLoop(); });
-	threadID = driverThread.get_id();
 
 	engine.SetLoggerReady();
 }
@@ -327,7 +326,7 @@ void Logger::StartTask(TaskSystem& taskSys)
 	{
 		auto& mmgr = MemoryManager::GetInstance();
 		auto& allocatorProxy = mmgr.GetAllocatorProxy(allocator.GetID());
-		allocatorProxy.threadId = threadID;
+		allocatorProxy.threadId = threadID.load();
 	}
 #endif // MEMORY_VERIFICATION_ENABLED
 }
@@ -443,7 +442,7 @@ void Logger::AddLog(StaticString category, ELogLevel level, const TLogFunction& 
 	return;
 #endif
 
-	if (unlikely(level >= ELogLevel::Error && std::this_thread::get_id() == threadID))
+	if (unlikely(level >= ELogLevel::Error && std::this_thread::get_id() == threadID.load()))
 	{
 		AllocatorScope memAllocScope(MemoryManager::SystemAllocatorID);
 
@@ -512,7 +511,7 @@ void Logger::SetFilter(StaticString category, TLogFilter&& filter) noexcept
 
 void Logger::Flush() noexcept
 {
-	if (std::this_thread::get_id() == threadID)
+	if (std::this_thread::get_id() == threadID.load())
 	{
 		ProcessBuffer();
 
