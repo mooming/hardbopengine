@@ -1,5 +1,15 @@
 # Journal
 
+## 2026-12-31 10:05 — three orphaned EngineTest processes, and the old handler ignoring SIGTERM
+
+Three EngineTest binaries left from the timed-out sanitizer runs had been spinning at ~99% CPU for hours: two console
+children (`--console --session=…`) whose parent runs the 3600 s tool limit had killed, and one `--consoledemo` — the demo
+never exits by design. SIGTERM did not stop the two console children: they are pre-fix binaries whose `SignalHandler`
+still ran the full logger inside the signal, which hangs rather than exits — the same defect the backtrace proved, seen
+from the other side. `kill -9` cleared all three. Two follow-ups: a console child whose parent dies should exit, not
+spin (its binary predates the handler fix, so re-test with the current binary before claiming a live defect), and the
+sanitizer script's timeout path should kill the process group, not just the parent.
+
 ## 2026-12-31 09:40 — the sanitizer loop closes on the identity races, and the handler stops logging from inside a signal
 
 **The SignalHandler never belonged in the logging business.** The terminate backtrace pinned the shutdown crash: TSan's
