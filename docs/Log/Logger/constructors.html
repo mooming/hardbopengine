@@ -97,8 +97,7 @@ Logger(Engine&amp; engine, const char* path, const char* filename) noexcept</cod
 <p>
   Construction is the whole setup, and it happens in one order that matters. The pools come first as members
   (<code>"LoggerMemoryPool"</code>, then <code>"LoggerInputPool"</code>), then the body publishes
-  <code>instance = this</code> and touches <a href="../LogUtil/get-start-time.html"><code>LogUtil::GetStartTime()</code></a>
-  purely to create the log clock's epoch. From that point on every allocation the constructor makes is inside
+  <code>instance = this</code>. From that point on every allocation the constructor makes is inside
   <code>AllocatorScope scope(allocator)</code>, with a nested scope for <code>inputAlloc</code> around the two
   queue reserves — so the logger's own storage is its own, never whatever scope happened to be open.
 </p>
@@ -224,9 +223,11 @@ Logger(Engine&amp; engine, const char* path, const char* filename) noexcept</cod
   Two ordering facts are visible in that snippet and both are load-bearing. The logger is constructed after
   <code>memoryManager</code> and <code>statistics</code>, which is what makes the
   <code>IsMemoryManagerReady</code> assertion satisfiable — members initialise in declaration order, not in the order
-  you write them. And <a href="../LogUtil/reset-start-time.html"><code>LogUtil::ResetStartTime()</code></a> runs in
-  the constructor <em>body</em>, that is, after this constructor has already logged nothing but has created the epoch,
-  so the epoch is then moved to the end of engine construction.
+  you write them. And the logger is constructed after <code>taskSystem</code> — the declaration order puts the task
+  system first — because this constructor spawns the driver thread, whose first log asks
+  <code>TaskSystem::IsRunning()</code> on its way through <a href="../LogUtil/get-time-stamp-string.html">the
+  formatters</a>; ThreadSanitizer measured that read racing the task system's own construction when the logger
+  came first, which is why the order is what it is.
 </p>
 
 <footer class="prevnext">

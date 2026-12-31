@@ -66,24 +66,28 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Defined in <code>Engine/Core/TaskStream.cpp</code> as <code>TaskStream::CountPendingItems()</code>; the body is one expression.
+  Defined in <code>Engine/Core/TaskStream.cpp</code> as <code>TaskStream::CountPendingItems()</code>; the body
+  is one locked read.
 </p>
 
-<pre><code>return fifoQueue.Size() + priorityQueue.Size();</code></pre>
+<pre><code>std::scoped_lock&lt;std::mutex&gt; lock(queueLock);
 
-<p class="meta">From Engine/Core/TaskStream.cpp</p>
+return fifoQueue.Size() + priorityQueue.Size();</code></pre>
+
+<p class="meta">From Engine/Core/TaskStream.cpp, TaskStream::CountPendingItems()</p>
 
 <p>
   How many work items this stream holds in its two lanes. It is the measurement a caller uses to ask "is this task's work still queued?", because a task's
   own done-flag cannot tell a completed task from one that was never dispatched (<a href="../Task/hasdone.html">Task::HasDone</a>).
 </p>
 
-<div class="gap">
-  <strong>The read is unsynchronised, and every other reader of those containers takes the lock.</strong>
+<div class="note">
+  <strong>The read holds <code>queueLock</code>, the same lock the writers hold.</strong>
   <a href="enqueuefifo.html">EnqueueFifo</a>, <a href="enqueuepriority.html">EnqueuePriority</a>, <a href="dequeue.html">Dequeue</a> and
-  <a href="update.html">Update</a> all hold <code>queueLock</code> around the lanes; this <code>const</code> method reads both container sizes with no lock
-  at all (<code>Engine/Core/TaskStream.cpp</code>). Both containers are growable, so a concurrent enqueue can be moving their bookkeeping while this adds
-  the two numbers. The answer is approximate by construction, and nothing warns when it is wrong.
+  <a href="update.html">Update</a> hold <code>queueLock</code> around the lanes, and this <code>const</code> method takes it too — the mutex is
+  <code>mutable</code>, so a lock from a const method is possible. ThreadSanitizer measured the old unlocked read racing a worker's
+  <a href="update.html">Update</a> push on a throttled stream, which is why the lock is here. The answer is still approximate by construction:
+  the two lane sizes are read under one lock, but the stream keeps moving the moment it is released.
 </div>
 
 <div class="note">

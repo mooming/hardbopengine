@@ -46,8 +46,6 @@
 
   <h3>Methods</h3>
   <ul class="methods">
-    <li><a href="get-start-time.html">GetStartTime</a></li>
-    <li><a href="reset-start-time.html">ResetStartTime</a></li>
     <li><a href="get-time-stamp-string.html">GetTimeStampString</a></li>
     <li><a href="get-log-level-string.html">GetLogLevelString</a></li>
   </ul>
@@ -64,9 +62,9 @@
 <p class="subtitle">
   <span class="tag">Engine/Log/LogUtil.h</span>
   <span class="tag">namespace hbe::LogUtil</span>
-  <span class="tag">4 functions</span>
+  <span class="tag">2 functions</span>
   <span class="tag">1 member type</span>
-  the log's own elapsed-time clock and the two formatters every stored line is built from
+  the formatters every stored line is built from, measured against the engine epoch
 </p>
 
 <h2 id="description">Class description</h2>
@@ -81,28 +79,22 @@
 </p>
 
 <p>
-  The clock is deliberately relative. <code>GetStartTime</code> answers with a
-  <code>steady_clock</code> instant captured the first time anybody asks, and
-  <a href="reset-start-time.html"><code>ResetStartTime</code></a> moves that instant to "now". A log therefore
-  reads as time-since-start rather than as a wall-clock value — which is the right unit for a frame-rate or
-  stall report and the wrong one for correlating with another process's log.
+  The clock is deliberately relative, and its zero point is not this module's own: the instant is
+  <a href="../../Core/index.html"><code>time</code></a>'s engine epoch, set once by
+  <code>Engine</code>'s constructor through <code>time::ResetEngineEpoch()</code> and published through the
+  atomic <code>time::GetEngineEpoch()</code>. A log therefore reads as time-since-start rather than as a
+  wall-clock value — the right unit for a frame-rate or stall report and the wrong one for correlating with
+  another process's log — and the log's zero point and the engine's task ages are the same instant.
 </p>
 
 <div class="note">
-  <strong>Asking for the start time sets it.</strong> The epoch is a function-local static inside
-  <code>LogUtil.cpp</code>, initialised on first call, so <code>GetStartTime()</code> is not a pure read: the
-  first call fixes the zero point. <a href="../Logger/constructors.html"><code>Logger</code>'s constructor</a>
-  calls it and discards the result precisely to make that happen at logger construction.
-</div>
-
-<div class="gap">
-  <strong>The epoch is ordinary mutable storage with no lock and no atomic around it.</strong>
-  <a href="reset-start-time.html"><code>ResetStartTime</code></a> writes it while
-  <a href="get-time-stamp-string.html"><code>GetTimeStampString</code></a> reads it, and nothing serialises the
-  two. That is safe only because the engine writes it exactly once, in
-  <code>Engine::Engine()</code>, before any thread that logs exists. A subsystem that calls
-  <a href="reset-start-time.html"><code>ResetStartTime</code></a> at runtime is a data race before it is a
-  confusing log.
+  <strong>The epoch is atomic storage, so the formatters are safe beside the engine's own threads.</strong>
+  <a href="get-time-stamp-string.html"><code>GetTimeStampString</code></a> reads the epoch with an acquire
+  load on every line it formats; the write happened once in <code>Engine</code>'s constructor, before the
+  logger's driver thread existed. The two functions this namespace used to own for the epoch —
+  <code>GetStartTime</code> and <code>ResetStartTime</code> — are gone: their non-atomic static raced the
+  driver's first reads, which ThreadSanitizer measured as the logger's start-up finding, and the engine epoch
+  already held the same value.
 </div>
 
 <h2 id="template">Template parameters</h2>
@@ -127,27 +119,15 @@
 </table>
 
 <p>
-  No variables. The epoch is a function-local static inside <code>LogUtil.cpp</code>'s anonymous namespace
-  (<code>MutableStartTime()</code>), so there is no object at namespace scope to take the address of, reset by
-  hand, or observe from another translation unit. The only way in or out is the two functions.
+  No variables. The zero point lives in <code>time</code>'s epoch storage, not here, so there is no object at
+  namespace scope to take the address of, reset by hand, or observe from another translation unit. The only
+  way in or out is the two functions.
 </p>
 
 <h2 id="methods">Class methods</h2>
 
 <table>
   <tr><th>Method</th><th>Signature</th><th>What a caller depends on</th></tr>
-  <tr>
-    <td><a href="get-start-time.html">GetStartTime</a></td>
-    <td class="sig">const TTimePoint&amp; GetStartTime() noexcept</td>
-    <td>The zero point, by reference — valid for the rest of the process, including across a reset, because the
-        reference names the same object that changes value</td>
-  </tr>
-  <tr>
-    <td><a href="reset-start-time.html">ResetStartTime</a></td>
-    <td class="sig">void ResetStartTime() noexcept</td>
-    <td>Moves the zero point to now. Call it once, before any thread logs; every line already written keeps its
-        old number and reads as if time ran backwards</td>
-  </tr>
   <tr>
     <td><a href="get-time-stamp-string.html">GetTimeStampString</a></td>
     <td class="sig">void GetTimeStampString(InlineStringBuilder&lt;64&gt;&amp; outStr,<br>const TTimePoint&amp; currentTime = std::chrono::steady_clock::now()) noexcept</td>
@@ -165,8 +145,8 @@
 <h2 id="non-member">Non-member helper functions</h2>
 
 <p>
-  None. <code>LogUtil.h</code> declares nothing outside the namespace — the four functions above are the whole
-  file's public surface, and all four are defined once in <code>Engine/Log/LogUtil.cpp</code> with external
+  None. <code>LogUtil.h</code> declares nothing outside the namespace — the two functions above are the whole
+  file's public surface, and both are defined once in <code>Engine/Log/LogUtil.cpp</code> with external
   linkage, so every translation unit shares them. Contrast
   <a href="../PrintArgs/index.html"><code>PrintArgs</code></a>, whose copies are per translation unit.
 </p>
@@ -176,17 +156,10 @@
 <table>
   <tr><th>Gap</th><th>Detail</th></tr>
   <tr>
-    <td><code>MutableStartTime()</code></td>
-    <td>The accessor that owns the epoch is in <code>LogUtil.cpp</code>'s anonymous namespace, so it is not API —
-        it is described here because it is what makes <a href="get-start-time.html"><code>GetStartTime</code></a>
-        a mutation on first call and what makes
-        <a href="reset-start-time.html"><code>ResetStartTime</code></a> a plain write</td>
-  </tr>
-  <tr>
     <td>Where the epoch is set</td>
-    <td><code>Engine::Engine()</code> calls <a href="reset-start-time.html"><code>ResetStartTime</code></a> in its
-        member-initialiser body — the constructor, not <code>Initialize</code> — which is the only call site in
-        the repository. That belongs to <a href="../../Engine/index.html#engine">Engine</a></td>
+    <td><code>Engine::Engine()</code> calls <code>time::ResetEngineEpoch()</code> in its constructor body —
+        the constructor, not <code>Initialize</code> — which is the only write in the repository. That belongs
+        to <a href="../../Engine/index.html#engine">Engine</a></td>
   </tr>
   <tr>
     <td>The rendering of the result</td>
