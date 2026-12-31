@@ -9,31 +9,11 @@ namespace hbe
 {
 namespace LogUtil
 {
-namespace
-{
-TTimePoint& MutableStartTime() noexcept
-{
-	static TTimePoint startTime = std::chrono::steady_clock::now();
-
-	return startTime;
-}
-} // namespace
-
-const TTimePoint& GetStartTime() noexcept
-{
-	return MutableStartTime();
-}
-
-void ResetStartTime() noexcept
-{
-	MutableStartTime() = std::chrono::steady_clock::now();
-}
-
 void GetTimeStampString(InlineStringBuilder<64>& outStr, const TTimePoint& currentTime) noexcept
 {
 	using namespace std;
 
-	auto diff = currentTime - GetStartTime();
+	auto diff = currentTime - time::GetEngineEpoch();
 
 	auto hours = chrono::duration_cast<chrono::hours>(diff);
 	auto minutes = chrono::duration_cast<chrono::minutes>(diff);

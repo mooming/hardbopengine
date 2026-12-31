@@ -18,7 +18,6 @@
 #include "Core/ScopedLock.h"
 #include "Core/Time.h"
 #include "EngineInitLevel.h"
-#include "Log/LogUtil.h"
 #include "OSAL/Application.h"
 #include "OSAL/OSThread.h"
 #include "String/StaticStringTable.h"
@@ -90,7 +89,6 @@ Engine::Engine()
 	, logger(*this, "./", "hardbop.log")
 {
 	time::ResetEngineEpoch();
-	LogUtil::ResetStartTime();
 	std::signal(SIGABRT, SignalHandler);
 #ifdef SIGBUS
 	std::signal(SIGBUS, SignalHandler);

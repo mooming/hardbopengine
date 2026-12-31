@@ -143,7 +143,6 @@ Logger::Logger(Engine& engine, const char* path, const char* filename) noexcept
 	Assert(engine.IsMemoryManagerReady());
 
 	instance = this;
-	LogUtil::GetStartTime();
 
 	AllocatorScope scope(allocator);
 	{

@@ -548,11 +548,13 @@ bool TaskStream::Update()
 	{
 		budget.BeginTask();
 	}
+
+	const TaskID finishedID = task->GetID();
 	{
 		time::ScopedTime timer(duration);
 		if (workItem->Run(*task))
 		{
-			taskSys.DispatchSuccessor(task->GetID());
+			taskSys.DispatchSuccessor(finishedID);
 		}
 	}
 
@@ -691,6 +693,8 @@ std::chrono::nanoseconds TaskStream::GetAccumulatedCPUTime() const noexcept
 
 std::size_t TaskStream::CountPendingItems() const noexcept
 {
+	std::scoped_lock<std::mutex> lock(queueLock);
+
 	return fifoQueue.Size() + priorityQueue.Size();
 }
 

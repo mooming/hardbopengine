@@ -66,7 +66,7 @@ private:
 	HVector<WorkItem> readdingPriority;
 	CPUBudget budget;
 
-	std::mutex queueLock;
+	mutable std::mutex queueLock;
 	std::condition_variable cv;
 
 	std::thread thread;

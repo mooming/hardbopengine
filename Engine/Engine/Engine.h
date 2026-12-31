@@ -45,8 +45,8 @@ private:
 
 	MemoryManager memoryManager;
 	SystemStatistics statistics;
-	Logger logger;
 	TaskSystem taskSystem;
+	Logger logger;
 	ResourceManager resourceManager;
 	std::unique_ptr<OS::Application> application;
 
