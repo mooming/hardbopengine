@@ -1,5 +1,28 @@
 # Journal
 
+## 2026-12-31 13:20 — the teardown race was the original crash, and the record lifetime is the last family
+
+**The 173-child crash had a second identity.** With the signal handler writing instead of logging, TSan's own SIGSEGV
+report finally named it: the logger driver sat in the IO stream's condition wait while `JoinAndClear` cleared the
+logger's stream pointer and destroyed the streams — a pointer clear cannot reach a thread already inside
+`WaitForWork`, so the driver woke into a destroyed mutex. The driver now waits on the stream's condition variable
+while holding the driver lock, which makes the pointer handoff in `SetLoggerTaskStream_MainThread` wait the driver out
+of the stream before it returns (bounded by the 20 ms patience). That one lock move took the sanitizer suite from 310
+failing testlets to 18, and the exit path is clean: the only crashes left are `RunnerFaultTest`'s designed ones.
+
+**Update stopped reading the record it is about to run, twice.** The post-run `task->GetID()` became a pre-run capture
+from the record, and then the capture itself moved onto the work item, which has carried the task's ID since it was
+generated - between `FindTask` and any record read, another thread can release the record and recycle it, so the
+stream now reads `workItem->taskID` and lets `DispatchSuccessor`'s generation check refuse a recycled record.
+
+**What remains, and what it is.** 102 warnings, one family: a task record's lifetime versus its in-flight work items.
+The read side is `WorkItem::Run`'s `task.GetRunnable()`; the write side is `CreateTask` re-loading the recycled
+record. A testlet that observes `HasDone` and releases the record races the last `Run` still in flight, and the
+current design cannot tell a released record from a live one without a lock held across the runnable, which is not
+acceptable. The shape of the fix is a self-contained work item - carry the runnable and the user data at generation
+time, report sub-task completion through the registry by generation-checked ID - which is a design change and needs
+its own session. The `MemoryManager::DeregisterAllocator` vptr finding (12) rides along in that investigation.
+
 ## 2026-12-31 10:05 — three orphaned EngineTest processes, and the old handler ignoring SIGTERM
 
 Three EngineTest binaries left from the timed-out sanitizer runs had been spinning at ~99% CPU for hours: two console
