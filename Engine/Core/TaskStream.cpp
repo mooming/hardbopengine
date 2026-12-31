@@ -549,7 +549,7 @@ bool TaskStream::Update()
 		budget.BeginTask();
 	}
 
-	const TaskID finishedID = task->GetID();
+	const TaskID finishedID = workItem->taskID;
 	{
 		time::ScopedTime timer(duration);
 		if (workItem->Run(*task))
