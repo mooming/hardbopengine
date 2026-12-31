@@ -214,14 +214,11 @@ void Logger::DriverLoop() noexcept
 			if (stream != nullptr)
 			{
 				(void) stream->Update();
+				stream->WaitForWork(std::chrono::milliseconds(20));
 			}
 		}
 
-		if (stream != nullptr)
-		{
-			stream->WaitForWork(std::chrono::milliseconds(20));
-		}
-		else
+		if (stream == nullptr)
 		{
 			ProcessBuffer();
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
