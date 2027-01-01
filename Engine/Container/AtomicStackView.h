@@ -6,7 +6,6 @@
 
 #include "OSAL/Intrinsic.h"
 
-
 namespace hbe
 {
 template <typename T>
@@ -35,10 +34,13 @@ public:
 
 	void Push(T& newItem) noexcept
 	{
-		newItem.next = top.load(std::memory_order_relaxed);
+		T* expected = top.load(std::memory_order_relaxed);
+		newItem.next.store(expected, std::memory_order_relaxed);
 
-		while (!top.compare_exchange_weak(newItem.next, &newItem, std::memory_order_release, std::memory_order_relaxed))
-			;
+		while (!top.compare_exchange_weak(expected, &newItem, std::memory_order_release, std::memory_order_relaxed))
+		{
+			newItem.next.store(expected, std::memory_order_relaxed);
+		}
 	}
 
 	T* Pop() noexcept
@@ -48,7 +50,9 @@ public:
 		{
 			return nullptr;
 		}
-		while (!top.compare_exchange_weak(node, node->next, std::memory_order_acq_rel, std::memory_order_acquire))
+
+		while (!top.compare_exchange_weak(node, node->next.load(std::memory_order_acquire),
+										  std::memory_order_acq_rel, std::memory_order_acquire))
 		{
 			if (node == nullptr)
 			{

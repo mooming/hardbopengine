@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <functional>
 #include <thread>
 
@@ -20,7 +21,7 @@ public:
 	using TDeallocBytes = void (*)(void*, void*, size_t);
 
 	TAllocatorID id;
-	AllocatorProxy* next;
+	std::atomic<AllocatorProxy*> next;
 	void* allocator;
 	TAllocBytes allocate;
 	TDeallocBytes deallocate;

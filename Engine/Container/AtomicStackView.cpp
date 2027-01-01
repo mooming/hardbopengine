@@ -19,7 +19,13 @@ class TNode final
 {
 public:
 	T value;
-	TNode* next;
+	std::atomic<TNode*> next;
+
+	TNode() noexcept
+		: value{}
+		, next(nullptr)
+	{
+	}
 
 	TNode(const T& value)
 		: value(value)
@@ -86,12 +92,11 @@ void AtomicStackViewTest::Prepare()
 		constexpr int NumItem = 1000;
 		constexpr int NumLoop = 500;
 
-		hbe::HVector<TNode<int>> values;
-		values.reserve(NumItem);
+		std::array<TNode<int>, NumItem> values{};
 
 		for (int i = 0; i < NumItem; ++i)
 		{
-			values.push_back(i);
+			values[i].value = i;
 		}
 
 		AtomicStackView<TNode<int>> stack;
@@ -122,7 +127,7 @@ void AtomicStackViewTest::Prepare()
 		};
 
 		hbe::HVector<std::thread> threads;
-		values.reserve(5);
+		threads.reserve(5);
 
 		for (int j = 0; j < NumLoop; ++j)
 		{
@@ -152,7 +157,7 @@ void AtomicStackViewTest::Prepare()
 	{
 		struct StressNode
 		{
-			StressNode* next = nullptr;
+			std::atomic<StressNode*> next{nullptr};
 			std::atomic<bool> claimed{false};
 			int serial = -1;
 		};
@@ -273,8 +278,7 @@ void AtomicStackViewTest::Prepare()
 		if (duplicateHandoffs.load() != 0)
 		{
 			ls << "A node was claimed while another thread still held it: the same node reached two threads at once, "
-				  "which "
-				  "is exactly what a plain next field read by a non-owner allows."
+				  "which is the double hand-off the claimed flag exists to catch."
 			   << lferr;
 		}
 
@@ -294,7 +298,7 @@ void AtomicStackViewTest::Prepare()
 	{
 		struct Node
 		{
-			Node* next = nullptr;
+			std::atomic<Node*> next{nullptr};
 			int stamp = -1;
 		};
 
@@ -314,7 +318,6 @@ void AtomicStackViewTest::Prepare()
 		}
 
 		const auto pushedLink = [&nodes](int index) -> Node* { return index == 0 ? nullptr : &nodes[index - 1]; };
-
 		for (int index = nodeCount - 1; index >= 0; --index)
 		{
 			Node* popped = stack.Pop();
@@ -327,11 +330,11 @@ void AtomicStackViewTest::Prepare()
 				return;
 			}
 
-			if (popped->next != pushedLink(index))
+			if (popped->next.load(std::memory_order_acquire) != pushedLink(index))
 			{
-				ls << "Pop wrote the handed-over node: its link is " << popped->next << " but Push stored "
-				   << pushedLink(index) << ". A container write after publication races a concurrent re-push and "
-				   << "loses every node under the stale head." << lferr;
+				ls << "Pop wrote the handed-over node: its link is " << popped->next.load(std::memory_order_acquire)
+				   << " but Push stored " << pushedLink(index) << ". A container write after publication races a "
+				   << "concurrent re-push and loses every node under the stale head." << lferr;
 			}
 		}
 
