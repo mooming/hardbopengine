@@ -11,6 +11,7 @@
 
 namespace hbe::pipeline
 {
+/// API reference: docs/Core/PipelineTypes/index.html
 using TStageID = uint32_t;
 using TypeID = std::uintptr_t;
 using RequestID = uint64_t;

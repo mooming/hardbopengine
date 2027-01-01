@@ -11,6 +11,7 @@
 
 namespace hbe::pipeline
 {
+/// API reference: docs/Core/PipelineStageConfig/index.html
 class PipelineStageConfig final
 {
 public:

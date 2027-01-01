@@ -7,6 +7,7 @@
 
 namespace hbe::pipeline
 {
+/// API reference: docs/Core/PipelineDefinition/index.html
 class PipelineDefinition
 {
 	using TJob = void (*)(TSize index);

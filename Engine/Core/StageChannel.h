@@ -15,6 +15,7 @@
 namespace hbe::pipeline
 {
 template <typename T, size_t TBlockCapacity = DefaultBlockCapacity>
+/// API reference: docs/Core/StageChannel/index.html
 class StageChannel final
 {
 public:

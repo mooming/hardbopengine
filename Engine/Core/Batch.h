@@ -7,6 +7,7 @@
 
 namespace hbe::pipeline
 {
+/// API reference: docs/Core/Batch/index.html
 class Batch final
 {
 public:
