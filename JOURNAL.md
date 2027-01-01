@@ -1,5 +1,28 @@
 # Journal
 
+## 2026-12-31 16:40 — the sanitizer suite is clean: 476 testlets, zero race warnings
+
+The last family fell in three moves. The work item became a snapshot of its task - it carries the runnable and the
+user data copied at generation time, `Run()` touches no record, and the stream reports the finished subtask through
+the registry by generation-checked ID under the registry lock, which is what makes a report that lands milliseconds
+after the dequeue safe against a record recycled in between. `DispatchSuccessor` makes its whole decision under the
+same lock through `PrepareSuccessor`. `NumFinishedSubTasks` loads with acquire so an owner that sees done also sees
+the result writes. The item grew 80 to 96 bytes and the price test records why the name copy stayed out.
+
+What was left after that was test code racing itself: providers attached to two streams wrote plain counters under
+two different queue locks (atomics now), and the bagel test summed five concurrent subtasks into one double - a
+write-write race that could move the result off Pi squared over six (per-subtask slots now). The stack's link field
+became atomic, which closes the stale-reader race the recycled-node stress measured; the ABA window itself stays
+open deliberately - closing it needs a sixteen-byte tagged head whose lock-freedom differs per platform, recorded as
+a separate decision. The MemoryManager vptr findings never came back: they were the record-recycle family wearing
+another shape.
+
+Final sanitizer run: **74 collections, 476 testlets, 0 warnings, 0 crashes** - the one deadline hit is the designed
+hang test. Arc this session: 710 warnings, 471 failing testlets → 0 and 0. The docs follow the code: WorkItem,
+TaskRegistry (two new method pages plus the nested types), TaskSystem, Task, TaskStream, CPUBudget and
+AtomicStackView pages all carry the new contracts, signatures verified verbatim against the headers, 775 pages
+valid, search index rebuilt.
+
 ## 2026-12-31 15:05 — the orphans had three sources, and every child now watches its parent
 
 The user's process view filled with spinners and they had to kill them by hand. Three sources: the
