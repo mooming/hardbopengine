@@ -255,6 +255,7 @@ void StartChild(const char* selfPath, TestEnv& testEnv, const std::size_t testle
 	OS::ProcessSpawnDesc desc;
 	desc.path = selfPath;
 	desc.arguments.push_back(("--child-testlet=" + std::to_string(testletIndex)).c_str());
+	desc.arguments.push_back(("--parent-pid=" + std::to_string(OS::Process::GetCurrentProcess().GetId())).c_str());
 	desc.strOut = std::move(outWrite);
 	desc.strErr = std::move(errWrite);
 

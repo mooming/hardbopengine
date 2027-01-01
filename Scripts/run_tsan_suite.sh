@@ -12,6 +12,10 @@
 # deadline through HBE_TESTLET_TIMEOUT_MS; a testlet that still misses it reports TIMEOUT, not
 # a race. Real races print "WARNING: ThreadSanitizer" and fail the script.
 #
+# The suite runs with --adopt so no console window opens, under a wall clock that kills the
+# runner on overrun; every child the runner owns watches its parent and exits with it, so an
+# interrupted or overrun run leaves no spinning orphans behind.
+#
 # Usage: Scripts/run_tsan_suite.sh
 #
 # Exit status: 0 = suite passed with no sanitizer report, 1 = races or failures found,
@@ -59,8 +63,28 @@ export TSAN_OPTIONS="halt_on_error=0 abort_on_error=0 exitcode=66 second_deadloc
 export HBE_TESTLET_TIMEOUT_MS=$TIMEOUT_MS
 
 echo "Running the full suite under ThreadSanitizer (--all, testlet deadline ${TIMEOUT_MS}ms)..."
-"$BIN" --all >"$LOG" 2>&1
-RC=$?
+
+# The suite runs under a wall clock of its own: a run that misses it is killed, and the child
+# testlets die with it through their parent watchdog, so an interrupted run cannot leave
+# spinning orphans behind.
+SUITE_TIMEOUT_SECS=${HBE_SUITE_TIMEOUT_SECS:-3600}
+"$BIN" --adopt --all >"$LOG" 2>&1 &
+SUITE_PID=$!
+
+while kill -0 "$SUITE_PID" 2>/dev/null && (( SECONDS < SUITE_TIMEOUT_SECS )); do
+	sleep 5
+done
+
+RC=0
+if kill -0 "$SUITE_PID" 2>/dev/null; then
+	echo "The suite exceeded its ${SUITE_TIMEOUT_SECS}s wall clock; it was killed."
+	kill -9 "$SUITE_PID" 2>/dev/null
+	wait "$SUITE_PID" 2>/dev/null
+	RC=124
+else
+	wait "$SUITE_PID"
+	RC=$?
+fi
 
 # The children's output reaches this process only through the session log (the runner drains
 # it there), so the sanitizer's findings are read from the newest session log, with the

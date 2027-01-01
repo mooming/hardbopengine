@@ -188,7 +188,7 @@ void OSConsoleTest::Prepare()
 		const std::string scriptPath = "/tmp/hbe-consoledemo.sh";
 		{
 			std::ofstream script(scriptPath);
-			script << "#!/bin/sh\n\"" << selfPath << "\" --consoledemo\n";
+			script << "#!/bin/sh\n\"" << selfPath << "\" --consoledemo --parent-pid=" << self.GetId() << '\n';
 		}
 
 		std::filesystem::permissions(scriptPath, static_cast<std::filesystem::perms>(0755));

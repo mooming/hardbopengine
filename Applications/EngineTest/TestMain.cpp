@@ -19,6 +19,7 @@
 #include <fcntl.h>
 #include <io.h>
 #else
+#include <signal.h>
 #include <unistd.h>
 #endif // PLATFORM_WINDOWS
 
@@ -38,8 +39,58 @@ namespace
 #ifdef TEST_ENABLED
 constexpr auto BaseStreamPassBudget = std::chrono::duration<double>(0.001);
 
-int RunChildTestlet(const int argc, const char* argv[], hbe::TestEnv& testEnv, const std::size_t testletIndex)
+void StartParentWatchdog(const std::uint64_t parentPid)
 {
+#if PLATFORM_WINDOWS
+	if (parentPid == 0)
+	{
+		return;
+	}
+
+	std::thread([parentPid]()
+	{
+		const void* parent = ::OpenProcess(SYNCHRONIZE, FALSE, static_cast<::DWORD>(parentPid));
+		if (parent == nullptr)
+		{
+			return;
+		}
+
+		while (::WaitForSingleObject(parent, 50) == WAIT_TIMEOUT)
+		{
+		}
+
+		::ExitProcess(129);
+	}).detach();
+#else
+	std::thread([parentPid]()
+	{
+		if (parentPid == 0)
+		{
+			const pid_t initialParent = ::getppid();
+
+			while (::getppid() == initialParent)
+			{
+				std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			}
+		}
+		else
+		{
+			while (::kill(static_cast<pid_t>(parentPid), 0) == 0)
+			{
+				std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			}
+		}
+
+		::_exit(129);
+	}).detach();
+#endif // PLATFORM_WINDOWS
+}
+
+int RunChildTestlet(const int argc, const char* argv[], hbe::TestEnv& testEnv, const std::size_t testletIndex,
+					const std::uint64_t parentPid)
+{
+	StartParentWatchdog(parentPid);
+
 	hbe::Engine childEngine;
 	childEngine.Initialize(argc, argv);
 
@@ -123,12 +174,14 @@ void RestoreStdout(int savedOutFd, int savedErrFd)
 #endif // PLATFORM_WINDOWS
 }
 
-bool SpawnConsoleChild(const char* selfPath, bool pickRequested, const std::string& sessionArg)
+bool SpawnConsoleChild(const char* selfPath, bool pickRequested, const std::string& sessionArg,
+					   const std::uint64_t parentPid)
 {
 	OS::ProcessSpawnDesc desc;
 	desc.path = selfPath;
 	desc.arguments.push_back("--console");
 	desc.arguments.push_back(("--session=" + sessionArg).c_str());
+	desc.arguments.push_back(("--parent-pid=" + std::to_string(parentPid)).c_str());
 
 	if (pickRequested)
 	{
@@ -223,6 +276,7 @@ int main(int argc, const char* argv[]) noexcept
 	bool wantAdopt = false;
 	bool isChildTestlet = false;
 	std::size_t childTestletIndex = 0;
+	std::uint64_t parentPid = 0;
 	std::string sessionArg;
 
 	for (int i = 1; i < argc; ++i)
@@ -358,6 +412,14 @@ int main(int argc, const char* argv[]) noexcept
 			continue;
 		}
 
+		constexpr std::string_view ParentPidPrefix = "--parent-pid=";
+		if (arg.starts_with(ParentPidPrefix))
+		{
+			parentPid = std::strtoull(std::string(arg.substr(ParentPidPrefix.size())).c_str(), nullptr, 10);
+
+			continue;
+		}
+
 		if (arg == "--testlet" && i + 1 < argc)
 		{
 			char* parseEnd = nullptr;
@@ -401,7 +463,7 @@ int main(int argc, const char* argv[]) noexcept
 
 	if (isChildTestlet)
 	{
-		return RunChildTestlet(argc, argv, testEnv, childTestletIndex);
+		return RunChildTestlet(argc, argv, testEnv, childTestletIndex, parentPid);
 	}
 
 	const bool childConsole = wantConsole;
@@ -419,6 +481,7 @@ int main(int argc, const char* argv[]) noexcept
 
 	if (childConsole)
 	{
+		StartParentWatchdog(parentPid);
 		if (wantPick)
 		{
 			if (hbe::TestSelector::IsInteractive())
@@ -518,6 +581,8 @@ int main(int argc, const char* argv[]) noexcept
 
 	if (wantConsoleDemo)
 	{
+		StartParentWatchdog(parentPid);
+
 		hbe::ConsoleDemo::Run();
 
 		return 0;
@@ -530,7 +595,7 @@ int main(int argc, const char* argv[]) noexcept
 	else
 	{
 		consoleUp = self.IsValid() && selfPath != nullptr && selfPath[0] != '\0' &&
-					SpawnConsoleChild(selfPath, needsPick, sessionId);
+					SpawnConsoleChild(selfPath, needsPick, sessionId, self.GetId());
 
 		if (!consoleUp)
 		{
