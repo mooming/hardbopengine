@@ -128,6 +128,15 @@
   <tr><td><a href="get-max-retained-global-bytes.html"><code>GetMaxRetainedGlobalBytes</code></a></td>
       <td class="sig">[[nodiscard]] std::size_t GetMaxRetainedGlobalBytes() const noexcept</td>
       <td>The ceiling this testlet was registered with.</td></tr>
+  <tr><td><a href="is-sole.html"><code>IsSole</code></a></td>
+      <td class="sig">[[nodiscard]] bool IsSole() const noexcept</td>
+      <td>Whether the testlet demanded the whole machine while it ran.</td></tr>
+  <tr><td><a href="get-expected-outcome.html"><code>GetExpectedOutcome</code></a></td>
+      <td class="sig">[[nodiscard]] EExpectedOutcome GetExpectedOutcome() const noexcept</td>
+      <td>The end the testlet declared — <a href="../EExpectedOutcome/index.html"><code>Success</code>, <code>Crash</code> or <code>Timeout</code></a>.</td></tr>
+  <tr><td><a href="get-timeout-millisecs.html"><code>GetTimeoutMilliSecs</code></a></td>
+      <td class="sig">[[nodiscard]] std::uint32_t GetTimeoutMilliSecs() const noexcept</td>
+      <td>The registered deadline; zero hands the choice to the runner's default.</td></tr>
 </table>
 
 <h2 id="non-member">Non-member helpers</h2>
@@ -138,7 +147,7 @@
 <h2 id="coverage">Coverage</h2>
 
 <p>
-  This page documents the class completely: the template parameter, all four data members, all five method
+  This page documents the class completely: the template parameter, all four data members, all eight method
   names, and the four compile-time refusals the constructor raises. The harness-level story — who registers,
   who runs, who judges — is owned by <a href="../TestCollection/index.html">TestCollection</a> and
   <a href="../TestEnv/index.html">TestEnv</a>.

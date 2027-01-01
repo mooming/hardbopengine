@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EExpectedOutcome — Test module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a class="current" href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helpers</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Test</a> /
+  EExpectedOutcome
+</p>
+
+<h1>EExpectedOutcome</h1>
+<p class="subtitle">
+  <span class="tag">Engine/Test/Testlet.h</span>
+  <span class="tag">enum class</span>
+  <span class="tag">namespace hbe</span>
+  what a testlet declares will happen to it — Success, Crash, Timeout
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>hbe::EExpectedOutcome</code> is the claim a testlet registers about its own end. Most testlets run to
+  completion and are passed or failed on their own assertions, so the default is <code>Success</code>. Two kinds of
+  testlet cannot end that way: one that destroys the process on purpose — a deliberate
+  <code>FatalAssert</code>, say — and one that hangs on purpose, so the runner's deadline, not the body, is what
+  ends it. The engine test runner (<code>Applications/EngineTest/TestRunner.cpp</code>) reads the claim back through
+  <a href="../TestEnv/get-testlet-expected-outcome.html"><code>TestEnv::GetTestletExpectedOutcome</code></a> and
+  calls the run <em>as designed</em> only when the observed verdict is the exact partner value —
+  <code>Success</code> pairs with <a href="../ETestletResult/index.html"><code>ETestletResult::Passed</code></a>,
+  <code>Crash</code> with <code>Crashed</code>, <code>Timeout</code> with <code>TimedOut</code>. A <code>Crash</code>
+  claim the runner does not observe is a failure like any other.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the entry is an <code>enum class</code> over <code>unsigned char</code>, not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>Success</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The body should run to completion — the ordinary claim, and the one every <code>AddTest</code> overload without an expectation argument applies.</td></tr>
+  <tr><td><code>Crash</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The body ends the process on purpose — the runner treats a death as the designed result, not a failure.</td></tr>
+  <tr><td><code>Timeout</code> <span class="badge">enumerator</span></td>
+      <td><span class="muted">not applicable</span></td>
+      <td>The body hangs on purpose and the runner's deadline kills it — pair the claim with the deadline in the <code>timeoutMilliSecs</code> argument of <a href="../TestCollection/add-test.html"><code>AddTest</code></a>, since the runner applies its default deadline when the argument is zero.</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — an enumeration declares no members.</p>
+
+<h2 id="non-member">Non-member helpers</h2>
+
+<p>None — the enumeration is consumed where it is stored: <a href="../Testlet/index.html"><code>Testlet</code></a>
+carries it per testlet, and <a href="../TestCollection/index.html"><code>TestCollection::AddTest</code></a> is the
+only way a test body sets it.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr>
+    <td>Numeric values of the enumerators</td>
+    <td>The header gives none — the enumerators are unordered by design, and no page may invent an
+        ordering a caller could rely on</td>
+  </tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; EExpectedOutcome</a></span>
+  <span><a href="index.html#methods">All EExpectedOutcome methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

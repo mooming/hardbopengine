@@ -377,6 +377,21 @@
     <td class="sig">bool IsSuccess() const noexcept</td>
     <td>True when the last run produced no error message — including the case where nothing ran at all, or where the Logger swallowed the errors</td>
   </tr>
+  <tr>
+    <td><a href="is-test-sole.html">IsTestSole</a></td>
+    <td class="sig">[[nodiscard]] bool IsTestSole(std::size_t testIndex) const noexcept</td>
+    <td>Whether one registered test demanded the whole machine — the collection-side view the harness flattens into <a href="../TestEnv/is-testlet-sole.html"><code>IsTestletSole</code></a></td>
+  </tr>
+  <tr>
+    <td><a href="get-test-expected-outcome.html">GetTestExpectedOutcome</a></td>
+    <td class="sig">[[nodiscard]] EExpectedOutcome GetTestExpectedOutcome(std::size_t testIndex) const noexcept</td>
+    <td>The end one registered test declared — <a href="../EExpectedOutcome/index.html"><code>Success</code>, <code>Crash</code> or <code>Timeout</code></a></td>
+  </tr>
+  <tr>
+    <td><a href="get-test-timeout-millisecs.html">GetTestTimeoutMilliSecs</a></td>
+    <td class="sig">[[nodiscard]] std::uint32_t GetTestTimeoutMilliSecs(std::size_t testIndex) const noexcept</td>
+    <td>The registered deadline; zero hands the choice to the runner's default, never to an unbounded wait</td>
+  </tr>
 </table>
 
 <h2 id="non-member">Non-member helper functions</h2>

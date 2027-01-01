@@ -1,5 +1,20 @@
 # Journal
 
+## 2026-12-31 19:05 — the documentation backlog is closed, and the sweep reports zero
+
+The gate's remaining backlog is gone. The Test module's two enum entries now own their pages — the claim a testlet
+registers and the verdict the runner observes, written as the paired vocabulary they are — and the twenty-two method
+pages the method gate demanded behind them exist: twelve on TestEnv, three on Testlet, three on TestCollection, and
+the FileHandle move assignment. The OSAL module page links its five network entries, which had pages but no way in,
+and WindowsIntrinsic has the page set its header promised — the constants, both constexpr translations, and the
+pointer in the header. While the gate's scope reached it, the sweep also caught three defects of this week's own
+making in Atomic128: two pointers aimed at method pages instead of the entry's page, and a closing label that named
+a concept rather than its construct.
+
+Verification: coverage, method pages, html validity and quotations all report zero across every module, the sweep
+backlog line reads zero for the first time, and the build gate passes twelve of twelve with the Dev suite's 478
+testlets green.
+
 ## 2026-12-31 18:20 — the stack's ABA window is closed by a tagged head
 
 The one exposure the recycled-node stress could not prove away is gone. The head is a sixteen-byte pair - node pointer

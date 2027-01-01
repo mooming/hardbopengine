@@ -112,6 +112,12 @@
   <tr><td><a href="TextWindow/index.html">TextWindow</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A bordered window drawn at a fixed place, with a title embedded in the top border</td></tr>
   <tr><td><a href="Table/index.html">Table</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A columnar table with a frame, a header row and per-cell colours</td></tr>
   <tr><td><a href="Atomic128/index.html">Atomic128</a></td><td>Struct and free functions</td><td>Atomic128.h</td><td>The sixteen-byte operand of the double-width compare-and-swap, with its acquire load and strong exchange — all lock-free hardware, no locked fallback</td></tr>
+  <tr><td><a href="ENetworkProtocol/index.html">ENetworkProtocol</a></td><td>Enum class</td><td>OSNetwork.h</td><td><code>Tcp</code> or <code>Udp</code> — what a <code>Socket</code> carries</td></tr>
+  <tr><td><a href="ENetworkAddressFamily/index.html">ENetworkAddressFamily</a></td><td>Enum class</td><td>OSNetwork.h</td><td><code>IPv4</code> or <code>IPv6</code> — the family a socket is created for; this phase creates and tests IPv4 only</td></tr>
+  <tr><td><a href="EReceiveResult/index.html">EReceiveResult</a></td><td>Enum class</td><td>OSNetwork.h</td><td>How a <code>Receive</code> or <code>ReceiveFrom</code> ended — <code>Completed</code>, <code>Disconnected</code>, <code>WouldBlock</code>, <code>Failed</code></td></tr>
+  <tr><td><a href="NetworkEndpoint/index.html">NetworkEndpoint</a></td><td>Class</td><td>OSNetwork.h</td><td>An address and port the socket calls speak in</td></tr>
+  <tr><td><a href="Socket/index.html">Socket</a></td><td>Class</td><td>OSNetwork.h</td><td>A TCP or UDP socket handle over IPv4</td></tr>
+  <tr><td><a href="WindowsIntrinsic/index.html">WindowsIntrinsic</a></td><td>Free functions, <code>PLATFORM_WINDOWS</code> only</td><td>WindowsIntrinsic.h</td><td>The page-protection and file-map constants the Windows mapping calls take, with the two translations from the portable <code>ProtectionMode</code> / <code>MapSyncMode</code> words</td></tr>
 </table>
 
 <h2 id="variables">Module variables</h2>
@@ -232,6 +238,19 @@ own page, which lives in the folder of the entry whose header declares it.</p>
   <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
   <tr><td><a href="Atomic128/atomic-load-128.html"><code>AtomicLoad128</code></a></td><td><code>volatile Atomic128&amp; source</code></td><td><code>Atomic128</code></td><td>Acquire read; the parameter is not const because the MSVC read is a compare-and-swap, which writes</td></tr>
   <tr><td><a href="Atomic128/atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a></td><td><code>volatile Atomic128&amp; destination</code>, <code>Atomic128&amp; expected</code>, <code>Atomic128 desired</code></td><td><code>bool</code></td><td>Strong double-width exchange; <code>expected</code> receives the pre-image on success and the current value on failure</td></tr>
+</table>
+
+<h3>WindowsIntrinsic (<code>WindowsIntrinsic.h</code>)</h3>
+
+<p>The Windows spellings of the memory-protection vocabulary: six constants and two
+<code>constexpr</code> translations, each page in <a href="WindowsIntrinsic/index.html"><code>WindowsIntrinsic</code></a>.
+The constants mirror <code>ProtectionMode</code>'s bits and <code>MapSyncMode</code>'s, so the translation is a bit
+test, not a table:</p>
+
+<table>
+  <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
+  <tr><td><a href="WindowsIntrinsic/to-page-protection.html"><code>ToPageProtection</code></a></td><td><code>int value</code></td><td><code>int</code></td><td>The <code>ProtectionMode</code> word as a <code>PAGE_*</code> constant; execute-writable wins over execute-readable, and an empty word is <code>PAGE_NOACCESS</code></td></tr>
+  <tr><td><a href="WindowsIntrinsic/to-file-map-access.html"><code>ToFileMapAccess</code></a></td><td><code>int value</code></td><td><code>int</code></td><td>The <code>ProtectionMode</code> word as <code>FILE_MAP_WRITE</code> or <code>FILE_MAP_READ</code> — a mapped view is writable or readable, nothing between</td></tr>
 </table>
 
 <h2 id="intrinsic">Intrinsic macros (<code>Engine/OSAL/Intrinsic.h</code>)</h2>

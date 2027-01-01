@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TestCollection::GetTestName — Test module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a class="current" href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Test</a> /
+  <a href="index.html">TestCollection</a> / IsTestSole
+</p>
+
+<h1><span class="fn">IsTestSole</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::TestCollection</span>
+  <span class="tag">Engine/Test/TestCollection.h</span>
+  whether one registered test demanded the whole machine
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] bool IsTestSole(std::size_t testIndex) const noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Reads the <code>sole</code> flag of the test at the given registered position — the flag the <code>AddTest</code> overloads with a <code>sole</code> argument set. <a href="../TestEnv/prepare-testlets.html"><code>TestEnv::PrepareTestlets</code></a> flattens it into the environment's table, where the runner reads it again as <a href="../TestEnv/is-testlet-sole.html"><code>IsTestletSole</code></a>; this is the collection-side view of the same fact.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>testIndex</code></td><td><code>std::size_t</code></td>
+  <td>The registered position of the test inside this collection.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p><code>true</code> when the test was registered sole, <code>false</code> when it may share a stream pass.</p>
+
+<h2 id="example">Examples</h2>
+
+<p>
+  A collection whose tests measure allocation ceilings registers them sole so their numbers are taken on a quiet machine.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TestCollection</a></span>
+  <span><a href="index.html#methods">All TestCollection methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

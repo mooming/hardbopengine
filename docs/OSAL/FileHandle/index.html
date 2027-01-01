@@ -134,6 +134,9 @@
   <tr><td><a href="invalidate.html"><code>Invalidate</code></a></td>
       <td class="sig">void Invalidate() noexcept</td>
       <td>Sets the descriptor to <code>-1</code> without closing anything — the raw-storage escape hatch is the only caller.</td></tr>
+  <tr><td><a href="operator-assign.html"><code>operator=</code></a></td>
+      <td class="sig">FileHandle&amp; operator=(FileHandle&amp;&amp; rhs) noexcept</td>
+      <td>Move assignment: closes what this handle held, takes the source's descriptor, empties the source. Copy assignment is deleted with the copy constructor.</td></tr>
 </table>
 
 <h2 id="non-member">Non-member helpers</h2>

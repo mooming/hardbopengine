@@ -46,7 +46,9 @@
 
   <h3>Classes</h3>
   <ul>
+    <li><a href="EExpectedOutcome/index.html">EExpectedOutcome</a></li>
     <li><a href="EPerfGrade/index.html">EPerfGrade</a></li>
+    <li><a href="ETestletResult/index.html">ETestletResult</a></li>
     <li><a href="PerfBenchmark/index.html">PerfBenchmark</a></li>
     <li><a href="PerfSample/index.html">PerfSample</a></li>
     <li><a href="RingBufferPerfBenchmarkTest/index.html">RingBufferPerfBenchmarkTest</a></li>
@@ -209,6 +211,24 @@
     <td>
       One arm's round: wall nanoseconds, items moved, invariant violations. What a measure function returns, and the
       only contract between a cell and the harness
+    </td>
+  </tr>
+  <tr id="eexpectedoutcome">
+    <td><a href="EExpectedOutcome/index.html">EExpectedOutcome</a><span class="badge">scoped enum</span></td>
+    <td>Enumeration, <code>hbe</code></td>
+    <td>Testlet.h</td>
+    <td>
+      What a testlet declares will happen to it — <code>Success</code>, <code>Crash</code>, <code>Timeout</code>.
+      The claim the runner judges the run against
+    </td>
+  </tr>
+  <tr id="etestletresult">
+    <td><a href="ETestletResult/index.html">ETestletResult</a><span class="badge">scoped enum</span></td>
+    <td>Enumeration, <code>hbe</code></td>
+    <td>TestEnv.h</td>
+    <td>
+      The verdict the runner observed — <code>Passed</code>, <code>Failed</code>, <code>Crashed</code>,
+      <code>TimedOut</code>, <code>SpawnFailed</code>. Paired with the claim, never equal to it
     </td>
   </tr>
   <tr id="eperfgrade">

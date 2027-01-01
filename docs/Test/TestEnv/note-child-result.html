@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TestEnv::NoteChildResult — Test module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a class="current" href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Test</a> /
+  <a href="index.html">TestEnv</a> / NoteChildResult
+</p>
+
+<h1><span class="fn">NoteChildResult</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::TestEnv</span>
+  <span class="tag">Engine/Test/TestEnv.h</span>
+  the child-process runner's verdict, folded into the tallies
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void NoteChildResult(std::size_t testletIndex, ETestletResult result)</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Receives the <a href="../ETestletResult/index.html"><code>ETestletResult</code></a> the child-process runner
+  classified and turns it into the environment's bookkeeping. A passed verdict increments the owning collection's
+  passed-testlet count and promotes the collection into <code>passCount</code> when its last testlet lands;
+  a failed or crashed verdict becomes a labelled entry in <code>failedTests</code>; a timed-out or spawn-failed
+  verdict fails the run with its own message. An index past the end is refused with a printed message and no state
+  change. Every accepted call counts one executed testlet, whatever the verdict.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>testletIndex</code></td><td><code>std::size_t</code></td>
+  <td>Index into the flattened sequence, not into a collection.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None — the result is visible in the tallies and the failure lists the report prints.</p>
+
+<h2 id="example">Examples</h2>
+
+<p>
+  The runner calls this once per finished child, which is why a collection's pass lands exactly when its last
+  testlet passes — a collection is never counted twice.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TestEnv</a></span>
+  <span><a href="index.html#methods">All TestEnv methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

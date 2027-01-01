@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WindowsIntrinsic — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This entry</h3>
+  <ul>
+    <li><a href="#description">Entry description</a></li>
+    <li><a href="#variables">Constants</a></li>
+    <li><a href="#methods">Functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  WindowsIntrinsic
+</p>
+
+<h1>WindowsIntrinsic</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/WindowsIntrinsic.h</span>
+  <span class="tag">free functions and constants, namespace OS</span>
+  <span class="tag">compiled only under <code>PLATFORM_WINDOWS</code></span>
+  the Windows spellings of the memory-protection vocabulary
+</p>
+
+<h2 id="description">Entry description</h2>
+
+<p>
+  <code>OS::WindowsIntrinsic</code> is the one Windows-only corner of the OSAL's memory vocabulary: the
+  <code>PAGE_*</code> and <code>FILE_MAP_*</code> constants the Win32 mapping calls take, and the two
+  <code>constexpr</code> translations from the portable words the rest of the engine speaks — the bit values
+  <a href="../ProtectionMode/index.html"><code>ProtectionMode</code></a> and
+  <a href="../MapSyncMode/index.html"><code>MapSyncMode</code></a> carry — into those constants. The whole header is
+  guarded by <code>PLATFORM_WINDOWS</code>, and it is included only by the four Windows implementation units
+  (<code>WindowsInputOutput.cpp</code>, <code>WindowsProtectionMode.cpp</code>, <code>WindowsMapSyncMode.cpp</code>,
+  <code>WindowsNetwork.cpp</code>); no portable file names it, so a Linux or macOS build never sees the Windows SDK
+  header it pulls in. The translations are <code>constexpr</code>, so a protection word known at compile time turns
+  into its Win32 constant with no runtime work.
+</p>
+
+<h2 id="variables">Constants</h2>
+
+<p>
+  The portable vocabulary's Windows mirror — bit positions identical to the portable words, so the translation is a
+  bit test rather than a table:
+</p>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>int ProtectionNone</code></td><td><code>0</code></td><td>No access bit — the empty protection word</td></tr>
+  <tr><td><code>int ProtectionRead</code></td><td><code>1</code></td><td>The read bit, matching <code>ProtectionMode</code>'s</td></tr>
+  <tr><td><code>int ProtectionWrite</code></td><td><code>2</code></td><td>The write bit, matching <code>ProtectionMode</code>'s</td></tr>
+  <tr><td><code>int ProtectionExec</code></td><td><code>4</code></td><td>The execute bit, matching <code>ProtectionMode</code>'s</td></tr>
+  <tr><td><code>int MapSyncAsync</code></td><td><code>1</code></td><td>The async bit of the sync word <code>MapSyncMode</code> carries</td></tr>
+  <tr><td><code>int MapSyncSync</code></td><td><code>2</code></td><td>The sync bit of the sync word <code>MapSyncMode</code> carries</td></tr>
+  <tr><td><code>int MapSyncInvalidate</code></td><td><code>4</code></td><td>The invalidate bit of the sync word <code>MapSyncMode</code> carries</td></tr>
+</table>
+
+<h2 id="methods">Functions</h2>
+
+<table>
+  <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
+  <tr><td><a href="to-page-protection.html"><code>ToPageProtection</code></a></td>
+      <td><code>int value</code></td>
+      <td><code>int</code></td>
+      <td>The protection word as a <code>PAGE_*</code> constant for <code>CreateFileMappingA</code> and <code>VirtualAlloc</code></td></tr>
+  <tr><td><a href="to-file-map-access.html"><code>ToFileMapAccess</code></a></td>
+      <td><code>int value</code></td>
+      <td><code>int</code></td>
+      <td>The protection word as <code>FILE_MAP_WRITE</code> or <code>FILE_MAP_READ</code> for <code>MapViewOfFile</code></td></tr>
+</table>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>
+  This page documents the header completely: all seven constants and both functions. The per-platform sibling
+  headers (<code>LinuxIntrinsic.h</code>, <code>OSXIntrinsic.h</code>) carry only preprocessor spellings of the
+  <a href="../index.html#intrinsic">intrinsic macros</a> and are documented on the
+  <a href="../index.html">module page</a> instead — they declare no functions, so this page is the only one of the
+  three that exists.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; WindowsIntrinsic</a></span>
+  <span><a href="index.html#methods">All WindowsIntrinsic functions</a></span>
+</footer>
+
+</main>
+</body>
+</html>

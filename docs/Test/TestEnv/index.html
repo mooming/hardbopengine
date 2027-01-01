@@ -229,7 +229,9 @@
 
 <p>
   Two further members are <code>private</code> and documented here instead of on pages of their own, because no
-  caller can reach them:
+  caller can reach them; a third private,
+  <a href="collection-index-for.html"><code>CollectionIndexFor</code></a>, owns a page because the child-result
+  bookkeeping is unreadable without it:
 </p>
 
 <ul>
@@ -257,27 +259,103 @@
     <td>The one instance whose tallies the executable reads; a function-local static, so first call constructs it</td>
   </tr>
   <tr>
-  <td><code>PrepareTestlets</code></td>
-  <td><code>void PrepareTestlets()</code></td>
-  <td>Prepares every registered collection's tests and flattens them into one schedulable sequence. Call it after the
-      last <code>AddTestCollection</code> and before anything is posted, because the flattened sequence is the total
-      the run is counted against</td>
-</tr>
-<tr>
-  <td><code>RunTestlet</code></td>
-  <td><code>void RunTestlet(std::size_t testletIndex)</code></td>
-  <td>Runs one test by index in the flattened sequence and finalises its collection once that collection's last test
-      has run. Counts runs per test and reports a repeat, since the totals alone cannot see double execution</td>
-</tr>
-<tr>
-  <td><code>Finalize</code></td>
-  <td><code>void Finalize()</code></td>
-  <td>Prints the suite report, once, after the last test</td>
-</tr>
-  <tr>
     <td><a href="add-test-collection.html">AddTestCollection</a></td>
     <td class="sig">template &lt;typename T, typename... Types&gt;<br>void AddTestCollection(Types&amp;&amp;... args)</td>
     <td>Constructs a <code>T</code> in place into the registry from <code>args</code>. The type is a template argument, not a function argument</td>
+  </tr>
+  <tr>
+    <td><a href="prepare-testlets.html">PrepareTestlets</a></td>
+    <td class="sig">void PrepareTestlets()</td>
+    <td>Prepares every registered collection's tests and flattens them into one schedulable sequence. Call it after the
+        last <code>AddTestCollection</code> and before anything is posted, because the flattened sequence is the total
+        the run is counted against</td>
+  </tr>
+  <tr>
+    <td><a href="select-testlets.html">SelectTestlets</a></td>
+    <td class="sig">bool SelectTestlets(std::vector&lt;std::size_t&gt; indices)</td>
+    <td>Restricts the run to the given flattened indices; any index past the end refuses the whole selection</td>
+  </tr>
+  <tr>
+    <td><a href="select-collections.html">SelectCollections</a></td>
+    <td class="sig">void SelectCollections(const std::vector&lt;std::size_t&gt;&amp; collectionIndices)</td>
+    <td>Expands whole collections into their testlet spans and selects them through
+        <a href="select-testlets.html"><code>SelectTestlets</code></a></td>
+  </tr>
+  <tr>
+    <td><a href="get-testlet-count.html">GetTestletCount</a></td>
+    <td class="sig">[[nodiscard]] std::size_t GetTestletCount() const noexcept</td>
+    <td>The flattened total <code>PrepareTestlets</code> produced — the number a full run is counted against</td>
+  </tr>
+  <tr>
+    <td><a href="get-selected-testlet-count.html">GetSelectedTestletCount</a></td>
+    <td class="sig">[[nodiscard]] std::size_t GetSelectedTestletCount() const noexcept</td>
+    <td>The selection's size, or the flattened total when nothing was selected — one call serves both run shapes</td>
+  </tr>
+  <tr>
+    <td><a href="get-selected-testlet-indices.html">GetSelectedTestletIndices</a></td>
+    <td class="sig">[[nodiscard]] std::vector&lt;std::size_t&gt; GetSelectedTestletIndices() const</td>
+    <td>The selection materialised; a full run materialises the complete index list on the spot</td>
+  </tr>
+  <tr>
+    <td><a href="get-executed-testlet-count.html">GetExecutedTestletCount</a></td>
+    <td class="sig">[[nodiscard]] std::size_t GetExecutedTestletCount() const noexcept</td>
+    <td>How many testlets actually ran — the plan-versus-reached comparison the report states</td>
+  </tr>
+  <tr>
+    <td><a href="get-testlet-label.html">GetTestletLabel</a></td>
+    <td class="sig">[[nodiscard]] const char* GetTestletLabel(std::size_t testletIndex) const</td>
+    <td>The "Collection TC&lt;n&gt;.&lt;name&gt;" label that names a stuck testlet in the registry</td>
+  </tr>
+  <tr>
+    <td><a href="is-testlet-sole.html">IsTestletSole</a></td>
+    <td class="sig">[[nodiscard]] bool IsTestletSole(std::size_t testletIndex) const noexcept</td>
+    <td>Whether a flattened testlet demanded the whole machine; an out-of-range index reads <code>false</code></td>
+  </tr>
+  <tr>
+    <td><a href="get-testlet-expected-outcome.html">GetTestletExpectedOutcome</a></td>
+    <td class="sig">[[nodiscard]] EExpectedOutcome GetTestletExpectedOutcome(std::size_t testletIndex) const noexcept</td>
+    <td>The claim the runner judges the run against; an out-of-range index reads <code>Success</code></td>
+  </tr>
+  <tr>
+    <td><a href="get-testlet-timeout-millisecs.html">GetTestletTimeoutMilliSecs</a></td>
+    <td class="sig">[[nodiscard]] std::uint32_t GetTestletTimeoutMilliSecs(std::size_t testletIndex) const noexcept</td>
+    <td>The registered deadline; zero routes the testlet to the runner's default, never to an unbounded wait</td>
+  </tr>
+  <tr>
+    <td><a href="get-testlet-result.html">GetTestletResult</a></td>
+    <td class="sig">[[nodiscard]] int GetTestletResult(std::size_t testletIndex) const noexcept</td>
+    <td><code>1</code> passed, <code>0</code> failed, <code>-1</code> not executed — one slot read by both driving styles</td>
+  </tr>
+  <tr>
+    <td><a href="note-child-result.html">NoteChildResult</a></td>
+    <td class="sig">void NoteChildResult(std::size_t testletIndex, ETestletResult result)</td>
+    <td>The child-process runner's verdict, folded into the tallies; a collection passes exactly when its last testlet does</td>
+  </tr>
+  <tr>
+    <td><a href="run-testlet.html">RunTestlet</a></td>
+    <td class="sig">void RunTestlet(std::size_t testletIndex)</td>
+    <td>Runs one test by index in the flattened sequence and finalises its collection once that collection's last test
+        has run. Counts runs per test and reports a repeat, since the totals alone cannot see double execution</td>
+  </tr>
+  <tr>
+    <td><a href="finalize.html">Finalize</a></td>
+    <td class="sig">void Finalize()</td>
+    <td>Prints the suite report, once, after the last test</td>
+  </tr>
+  <tr>
+    <td><a href="get-global-allocation-bytes.html">GetGlobalAllocationBytes</a></td>
+    <td class="sig">[[nodiscard]] std::size_t GetGlobalAllocationBytes() const noexcept</td>
+    <td>The global allocator's byte total — what a collection's retention ceiling is measured against</td>
+  </tr>
+  <tr>
+    <td><a href="get-global-allocation-count.html">GetGlobalAllocationCount</a></td>
+    <td class="sig">[[nodiscard]] std::uint64_t GetGlobalAllocationCount() const noexcept</td>
+    <td>The global allocator's allocation count — read with the byte total, since a count can pass while bytes leak</td>
+  </tr>
+  <tr>
+    <td><a href="get-testlet-count-with-global-allocations.html">GetTestletCountWithGlobalAllocations</a></td>
+    <td class="sig">[[nodiscard]] std::size_t GetTestletCountWithGlobalAllocations() const noexcept</td>
+    <td>How many testlets left global allocations behind — the leak ledger's line count</td>
   </tr>
   <tr>
     <td><a href="get-pass-count.html">GetPassCount</a></td>
@@ -285,9 +363,34 @@
     <td>Collections that completed without an error message. Never reset, so a second run adds to it</td>
   </tr>
   <tr>
+    <td><a href="get-collection-count.html">GetCollectionCount</a></td>
+    <td class="sig">[[nodiscard]] unsigned int GetCollectionCount() const noexcept</td>
+    <td>The registered total — the bound every registry walk uses</td>
+  </tr>
+  <tr>
+    <td><a href="get-collection.html">GetCollection</a></td>
+    <td class="sig">[[nodiscard]] const TestCollection&amp; GetCollection(std::size_t index) const noexcept</td>
+    <td>The collection at a registry index, const and owned by the environment</td>
+  </tr>
+  <tr>
+    <td><a href="get-collection-description.html">GetCollectionDescription</a></td>
+    <td class="sig">[[nodiscard]] std::string_view GetCollectionDescription(std::size_t index) const noexcept</td>
+    <td>The one-line description the registration carried; a view into the environment's table, never a copy</td>
+  </tr>
+  <tr>
     <td><a href="get-failure-count.html">GetFailureCount</a></td>
     <td class="sig">unsigned int GetFailureCount() const noexcept</td>
     <td>Failed collections plus collections that never completed, computed from the two lists on demand</td>
+  </tr>
+  <tr>
+    <td><a href="note-testlet-repeated.html">NoteTestletRepeated</a></td>
+    <td class="sig">void NoteTestletRepeated(std::size_t testletIndex)</td>
+    <td>Records a testlet that ran more than once — the failure the per-run counts alone cannot see</td>
+  </tr>
+  <tr>
+    <td><a href="note-suite-driven-by-shutdown-pump.html">NoteSuiteDrivenByShutdownPump</a></td>
+    <td class="sig">void NoteSuiteDrivenByShutdownPump() noexcept</td>
+    <td>Marks that the shutdown pump drove part of the suite, which <code>GetFailureCount</code> counts as a failure</td>
   </tr>
 </table>
 
