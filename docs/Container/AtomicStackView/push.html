@@ -63,7 +63,7 @@
   <span class="tag">member of hbe::AtomicStackView</span>
   <span class="tag">Engine/Container/AtomicStackView.h</span>
   <span class="tag">noexcept</span>
-  compare-and-swap an object you already own onto the head of an intrusive lock-free list
+  compare-and-swap an object you already own onto the head of an intrusive lock-free list, and bump the head's tag
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -73,28 +73,31 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Three steps. The object's own <code>next</code> field — an <code>std::atomic&lt;T*&gt;</code> — is stored with the
-  current head (<code>top.load(std::memory_order_relaxed)</code>), then a compare-and-swap-weak loop tries to install
-  <code>&amp;newItem</code> as the new head, expecting the old head it just read. On failure the CAS has written the
-  head it actually saw into <code>expected</code>, and the loop stores that into <code>newItem.next</code> before
-  retrying — which is why <code>compare_exchange_weak</code> is acceptable despite its spurious failures: each retry
-  simply re-publishes the head it saw. Success publishes with <code>std::memory_order_release</code>, so a thread that
-  later loads the head with acquire sees the link this thread wrote.
+  Three steps, repeated until one succeeds. The object's own <code>next</code> field — an <code>std::atomic&lt;T*&gt;</code> —
+  is stored with the current head, then an
+  <a href="../../OSAL/Atomic128/atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a> loop tries to
+  install the pair of <code>&amp;newItem</code> and the tag it read, incremented by one, as the new head. On failure the
+  exchange has written the head it actually saw into <code>expected</code>, and the loop stores that node into
+  <code>newItem.next</code> and re-derives the tagged pair before retrying — the strong form loses nothing to spurious
+  failures because there are none to tolerate. Success publishes with acquire-and-release ordering, so a thread that later
+  loads the head with acquire sees the link this thread wrote.
 </p>
 
 <p>
-  The link being atomic is what keeps a <strong>stale reader</strong> from racing the write: a thread whose head load
-  predates this push may still dereference the node this call is publishing, and an unsynchronised read of
-  <code>next</code> against that store was a data race the sanitizer caught on the recycled-node stress. What the
-  atomic does <em>not</em> close is the logical window where that stale reader's compare-and-swap succeeds against a
-  re-published head and installs the link it read earlier — see <a href="pop.html">Pop</a> for the shape of that window
-  and what would close it.
+  The tag increment is what makes the install safe against a <strong>re-pushed node</strong>: if another thread pops this
+  call's expectation and pushes it back while this loop is in flight, the head is back at the same address with a different
+  tag, and the sixteen-byte comparison fails where a pointer-only comparison would have accepted the stale pair. That window
+  — the compare-and-swap stack's classic exposure — is closed here, and the one caveat is the tag's width: sixty-four bits,
+  wrapping only after more successful head changes than the engine can perform in its lifetime
+  (<a href="pop.html"><code>Pop</code></a> records it). The link field being atomic is a separate closure, kept for the
+  sanitizer: a stale reader that loses the race still dereferences a node another thread is re-pushing, and that read must
+  stay synchronised.
 </p>
 
 <p>
-  Nothing is allocated. The stack is a single <code>std::atomic&lt;T*&gt;</code> and the link is a field of the element
-  itself — that is what the "View" in the class name means, and it is the reason the parameter is a non-const
-  <code>T&amp;</code>: the call has to write into your object.
+  Nothing is allocated. The stack is one sixteen-byte tagged head and the link is a field of the element itself — that is
+  what the "View" in the class name means, and it is the reason the parameter is a non-const <code>T&amp;</code>: the call
+  has to write into your object.
 </p>
 
 <div class="gap">

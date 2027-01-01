@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomic128::AtomicCompareExchange128 — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Atomic128</a> / AtomicCompareExchange128
+</p>
+
+<h1><span class="fn">AtomicCompareExchange128</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Atomic128</span>
+  <span class="tag">Engine/OSAL/Atomic128.h</span>
+  one strong double-width compare-and-swap that updates expected in place — pre-image on success, current value on failure
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>bool AtomicCompareExchange128(volatile Atomic128&amp; destination, Atomic128&amp; expected, Atomic128 desired) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  One strong double-width compare-and-swap: when all sixteen bytes of <code>destination</code> equal
+  <code>expected</code>, the exchange stores <code>desired</code> and returns <code>true</code>; otherwise it stores nothing
+  and returns <code>false</code>. There is no weak form — the engine's compare-and-swap loops retry on failure anyway, and a
+  spurious-failure tolerance buys nothing there. On success the exchange publishes with acquire-and-release ordering, so
+  everything the winning thread wrote before the exchange — a pushed node's link field, a counter's neighbours — is visible to
+  the thread whose acquire load or failed exchange reads the destination next; on failure the read is acquire, which is what a
+  retry loop that dereferences the value it just received needs.
+</p>
+
+<p>
+  <code>expected</code> is in-and-out, which is the whole ergonomics of the primitive. The caller passes the value it saw; the
+  function overwrites it with what the destination held — the pre-image on success, the current value on failure — so a retry
+  loop needs no second load, and a caller that must know what it raced reads it out of the parameter it passed. The two
+  engine call sites are
+  <a href="../../Container/AtomicStackView/push.html"><code>AtomicStackView::Push</code></a> and
+  <a href="../../Container/AtomicStackView/pop.html"><code>AtomicStackView::Pop</code></a>, whose loops re-derive their
+  desired value from the updated <code>expected</code> on every failed exchange.
+</p>
+
+<p>
+  The implementation is one instruction on every platform the engine targets, selected in
+  <code>Engine/OSAL/Atomic128.cpp</code>: GCC and Clang lower <code>__atomic_compare_exchange_n</code> over
+  <code>__uint128_t</code> to <code>cmpxchg16b</code> on x86-64 — the function carries a
+  <code>target("cx16")</code> attribute so the instruction is available without a global build flag — and to the
+  single-instruction <code>caspal</code> on arm64, while MSVC x64 calls <code>_InterlockedCompareExchange128</code>. A
+  compiler with neither path hits the file's <code>#error</code> guard at build time.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>destination</code></td><td><code>volatile Atomic128&amp;</code></td>
+      <td>Sixteen-byte-aligned storage, as <code>alignas(16)</code> on <code>Atomic128</code> guarantees — both
+        <code>cmpxchg16b</code> and <code>caspal</code> fault on a misaligned destination. Mutated only when the exchange
+        succeeds</td></tr>
+  <tr><td><code>expected</code></td><td><code>Atomic128&amp;</code></td>
+      <td>The value the caller believes <code>destination</code> holds, and the out-parameter that receives what it actually
+        held. Updated on every call, success or failure; a caller that needs its original back must copy it first</td></tr>
+  <tr><td><code>desired</code></td><td><code>Atomic128</code></td>
+      <td>The replacement, stored whole when <code>destination</code> still equals the incoming <code>expected</code></td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  <code>true</code> when the exchange happened — <code>destination</code> now holds <code>desired</code> — and
+  <code>false</code> when it did not, in which case <code>destination</code> is untouched and <code>expected</code> holds the
+  value that defeated the comparison.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<p class="note">Real call site — <code>Engine/Container/AtomicStackView.h</code>, the push loop that installs a node and
+bumps the head's tag in one exchange:</p>
+
+<pre><code>Atomic128 desired = Pack(TaggedHead{&amp;newItem, current.tag + 1});
+while (!AtomicCompareExchange128(head, expected, desired))
+{
+	current = Unpack(expected);
+	newItem.next.store(current.node, std::memory_order_relaxed);
+	desired = Pack(TaggedHead{&amp;newItem, current.tag + 1});
+}</code></pre>
+
+<p class="meta">From Engine/Container/AtomicStackView.h, AtomicStackView::Push()</p>
+
+<p>
+  The tag increment is the point of the whole primitive: a node re-pushed between this thread's load and its exchange changes
+  <code>high</code>, so the sixteen-byte comparison fails where a pointer-only comparison would have accepted the stale
+  pair — that is how <a href="../../Container/AtomicStackView/index.html"><code>AtomicStackView</code></a> closes its
+  compare-and-swap window.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Atomic128</a></span>
+  <span><a href="index.html#methods">All Atomic128 methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

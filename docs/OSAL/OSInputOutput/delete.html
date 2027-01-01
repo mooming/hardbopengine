@@ -91,7 +91,7 @@
   The OSAL's own IO test cleans up after itself through it:
 </p>
 
-<pre><code>		if (Delete(path))
+<pre><code>		if (OS::Delete(path))
 		{
 			ls &lt;&lt; "File removal succeeded. path = " &lt;&lt; path &lt;&lt; lf;
 		}</code></pre>

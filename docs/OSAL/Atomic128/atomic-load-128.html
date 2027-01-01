@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomic128::AtomicLoad128 — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  <a href="index.html">Atomic128</a> / AtomicLoad128
+</p>
+
+<h1><span class="fn">AtomicLoad128</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::Atomic128</span>
+  <span class="tag">Engine/OSAL/Atomic128.h</span>
+  one acquire read of sixteen bytes, allowed to touch the source once — the reason the parameter is not const
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>Atomic128 AtomicLoad128(volatile Atomic128&amp; source) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  One acquire read of the sixteen bytes <code>source</code> names, returned by value. On GCC and Clang the read is
+  <code>__atomic_load_n</code> over a <code>__uint128_t</code> alias — on x86-64 that lowers to a
+  <code>cmpxchg16b</code> whose failure return carries the current value, and on arm64 to a register-pair load followed by an
+  acquire barrier — and under MSVC x64 the read is a <code>_InterlockedCompareExchange128</code> with a zero expectation and a
+  zero replacement, which leaves the destination untouched but overwrites the comparand buffer with the current value. The
+  microsecond-level details differ; the contract does not: the caller receives some value the destination held, with acquire
+  ordering against whatever exchange published it.
+</p>
+
+<p>
+  The parameter is <strong>not</strong> <code>const</code>, and that is deliberate rather than an oversight: the MSVC
+  implementation's only lock-free read of sixteen bytes is a compare-and-swap, and a compare-and-swap writes — on success it
+  stores the replacement, which for a load is the same bits that were already there, and the engine does not pretend a write
+  into a const object is well-formed because the bits match. Callers that want to read an <code>Atomic128</code> they can not
+  mutate must keep the object itself non-const;
+  <a href="../../Container/AtomicStackView/index.html"><code>AtomicStackView</code></a> marks its head member
+  <code>mutable</code> for exactly this reason — its <code>IsEmpty()</code> is const while the read behind it is not.
+</p>
+
+<p>
+  A torn read is harmless by construction, and the contract leans on it. The x86-64 and arm64 lowers are single instructions
+  over aligned sixteen bytes, but the contract does not promise atomicity of the read — it promises that validation happens in
+  the caller's compare-and-swap. A read that mixes the halves of two neighbouring generations yields a pair that either matches
+  the destination exactly when the compare-and-swap validates it, or fails the compare-and-swap and sends the caller's loop
+  around again; no interleaving turns a torn read into a false success, because the exchange compares all sixteen bytes.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>source</code></td><td><code>volatile Atomic128&amp;</code></td>
+      <td>Sixteen-byte-aligned storage, as the <code>alignas(16)</code> on <code>Atomic128</code> gives every direct instance
+        and every member of the type. The object must outlive the call, as any reference parameter must, and the caller must
+        accept that the implementation may store to it once — see above</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  The pair as <code>source</code> held it at some instant during the call, ordered with acquire against the exchange that
+  wrote it. The words carry no interpretation of their own — the packing contract belongs to the caller, and the engine's one
+  packing is node pointer in <code>low</code>, generation tag in <code>high</code>.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<p class="note">Real call site — <code>Engine/Container/AtomicStackView.h</code>, where the pop's loop seeds its expectation
+with a load before every exchange:</p>
+
+<pre><code>Atomic128 expected = AtomicLoad128(head);
+TaggedHead current = Unpack(expected);</code></pre>
+
+<p class="meta">From Engine/Container/AtomicStackView.h, AtomicStackView::Pop()</p>
+
+<p>
+  The load is the loop's entry, not its authority: what makes the subsequent
+  <a href="atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a> safe is that the exchange re-validates
+  all sixteen bytes, so this load only has to be close enough for the exchange to try.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Atomic128</a></span>
+  <span><a href="index.html#methods">All Atomic128 methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

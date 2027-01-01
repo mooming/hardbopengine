@@ -48,6 +48,8 @@
   <ul class="methods">
     <li><a href="push.html">Push</a></li>
     <li><a href="pop.html">Pop</a></li>
+    <li><a href="pack.html">Pack</a></li>
+    <li><a href="unpack.html">Unpack</a></li>
   </ul>
 </nav>
 
@@ -64,17 +66,18 @@
   <span class="tag">namespace hbe</span>
   <span class="tag">template &lt;CNext T&gt;</span>
   <span class="tag">final</span>
-  one atomic pointer, a compare-and-swap loop, and nodes the caller owns — the thread-safe one of this module
+  one tagged sixteen-byte head, a compare-and-swap loop, and nodes the caller owns — the thread-safe one of this module
 </p>
 
 <h2 id="description">Class description</h2>
 
 <p>
-  This is a lock-free stack in the textbook shape: a single <code>std::atomic&lt;T*&gt; top;</code>, a push that installs a
-  node at the head, and a pop that detaches it, both driven by
-  <code>compare_exchange_weak</code>. The linkage lives inside the elements — the type parameter has to carry a
-  <code>next</code> member, expressed as the <a href="#non-member"><code>CNext</code></a> concept — so the container itself
-  allocates nothing and stores nothing but one pointer.
+  This is a lock-free stack in the Treiber shape: one sixteen-byte head holding a node pointer and a generation tag, a push
+  that installs a node at the head, and a pop that detaches it, both driven by
+  <a href="../../OSAL/Atomic128/atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a>. The linkage lives
+  inside the elements — the type parameter has to carry a <code>next</code> member, expressed as the
+  <a href="#non-member"><code>CNext</code></a> concept — so the container itself allocates nothing and stores nothing but the
+  tagged head.
 </p>
 
 <p>
@@ -104,11 +107,13 @@
 </div>
 
 <div class="note">
-  <strong>A platform gate is enforced at compile time.</strong> The class body opens with
-  <code>static_assert(std::atomic&lt;T*&gt;::is_always_lock_free, …)</code>, so a type whose pointer is not lock-free on the target
-  is rejected where the class is instantiated rather than silently taking a locked implementation. The rest of the memory model is
-  fixed rather than configurable: <code>std::memory_order_acquire</code> on the initial load, <code>std::memory_order_acq_rel</code> on success and <code>std::memory_order_acquire</code> on failure — see
-  <a href="pop.html"><code>Pop</code></a> for what that buys and for the two exposure points the algorithm leaves open.
+  <strong>Two platform gates are enforced at compile time.</strong> The class body opens with
+  <code>static_assert(sizeof(T*) == 8, …)</code> — the tagged head packs a node pointer and a sixty-four-bit tag into sixteen
+  bytes, so a platform with wider or narrower pointers is rejected where the class is instantiated — and the head moves only
+  through <a href="../../OSAL/Atomic128/index.html"><code>Atomic128</code></a>, whose per-compiler paths are all lock-free
+  hardware with an <code>#error</code> guard for anything else. The rest of the memory model is fixed rather than configurable:
+  acquire on the head load, acquire-and-release on a successful exchange and acquire on a failed one — see
+  <a href="pop.html"><code>Pop</code></a> for what that buys.
 </div>
 
 <h2 id="template">Template parameters</h2>
@@ -134,11 +139,19 @@
 <table>
   <tr><th>Name</th><th>Declaration</th><th>What it means</th></tr>
   <tr>
-    <td><code>top</code></td>
-    <td><code>std::atomic&lt;T*&gt; top;</code></td>
-    <td><span class="badge">private</span> The entire container: the address of the most recently pushed node, or null.
-      <code>Push</code> and <code>Pop</code> are the only ways to change it, and there is no accessor for reading it — even a
-      non-destructive peek at the head is not offered</td>
+    <td><code>TaggedHead</code></td>
+    <td><code>struct TaggedHead { T* node; std::uint64_t tag; }</code></td>
+    <td><span class="badge">private nested</span> The head's two words: the most recently pushed node, and the generation
+      that every successful head change increments — the tag is what makes a re-pushed node unconfusable with its past</td>
+  </tr>
+  <tr>
+    <td><code>head</code></td>
+    <td><code>mutable Atomic128 head;</code></td>
+    <td><span class="badge">private</span> The entire container, as the tagged pair above packed into sixteen bytes.
+      <code>mutable</code> because <a href="isempty.html"><code>IsEmpty</code></a> is const while the one lock-free read the
+      MSVC path offers may store once — <a href="../../OSAL/Atomic128/atomic-load-128.html"><code>AtomicLoad128</code></a>
+      explains. <code>Push</code> and <code>Pop</code> are the only ways to change it, and there is no accessor beyond the
+      null test</td>
   </tr>
   <tr>
     <td><code>Iterator</code></td>
@@ -162,8 +175,8 @@
   <tr>
     <td><a href="constructors.html"><code>AtomicStackView</code></a></td>
     <td class="sig">AtomicStackView() noexcept</td>
-    <td>Sets <code>top</code> to <code>nullptr</code>. Allocates nothing, and is the only constructor — there is no
-      range-constructing or pre-sizing form</td>
+    <td>Zeroes the head — null node, tag zero. Allocates nothing, and is the only constructing form — there is no
+      range-constructing or pre-sizing one</td>
   </tr>
   <tr>
     <td><a href="destructor.html"><code>~AtomicStackView</code></a></td>
@@ -172,10 +185,11 @@
       above</td>
   </tr>
   <tr>
-    <td><code>copy and move</code><span class="badge">all implicitly removed</span></td>
-    <td class="sig">not declared</td>
-    <td>The atomic member makes every copy and move form unavailable. Nothing can be declared to fix it either: two owners of one
-      head pointer is the bug the deletion prevents</td>
+    <td><code>copy and move</code><span class="badge">deleted</span></td>
+    <td class="sig">AtomicStackView(const AtomicStackView&amp;) = delete<br>AtomicStackView&amp; operator=(const AtomicStackView&amp;) = delete</td>
+    <td>Two owners of one head pointer is the bug the deletion prevents. The deletion is explicit because the tagged head is
+      plain, copyable storage — the previous head, an <code>std::atomic</code>, deleted these forms without a word, and this
+      class states the contract instead of inheriting it from a member's type</td>
   </tr>
   <tr>
     <td><a href="push.html">Push</a></td>
@@ -193,10 +207,22 @@
     <td><a href="isempty.html"><code>IsEmpty</code></a></td>
     <td class="sig">[[nodiscard]] bool IsEmpty() const noexcept</td>
     <td>
-      One relaxed load compared against null. It is a snapshot, not a guarantee: by the time you act on
+      One acquire load of the tagged head compared against null. It is a snapshot, not a guarantee: by the time you act on
       <code>IsEmpty() == false</code> another thread may have drained the stack, which is why the engine's real caller tests the
       result of <code>Pop()</code> rather than the result of <code>IsEmpty()</code> before using a proxy
     </td>
+  </tr>
+  <tr>
+    <td><a href="pack.html"><code>Pack</code></a></td>
+    <td class="sig">static Atomic128 Pack(const TaggedHead&amp; tagged) noexcept</td>
+    <td>Flattens the head's pair into the sixteen-byte word an exchange carries — pointer into <code>low</code>, tag into
+      <code>high</code>. Private; the two head loops are its only callers</td>
+  </tr>
+  <tr>
+    <td><a href="unpack.html"><code>Unpack</code></a></td>
+    <td class="sig">static TaggedHead Unpack(const Atomic128&amp; word) noexcept</td>
+    <td>Restores the pair from a loaded or exchange-returned word — the first thing every head loop does with what it raced.
+      Private for the same reason</td>
   </tr>
 </table>
 
@@ -228,11 +254,13 @@
       <code>IsEmpty()</code>. Whether a bounded, tagged variant is planned is not recorded anywhere in the header</td>
   </tr>
   <tr>
-    <td>ABA exposure and the plain-link race</td>
-    <td>Both are documented on <a href="pop.html"><code>Pop</code></a> as properties of the algorithm as written. The container
-      used to add a third exposure of its own — a late plain write to a node it had already handed over — and measurement showed
-      it was not benign, so it is gone and the orders are acquire on both sides of the detach. Closing the two that remain needs
-      a tagged pointer, deferred reclamation or a lock, which is a different class, not a documentation fix</td>
+    <td>The compare-and-swap window</td>
+    <td>Closed by the tag: a head change increments it, so a node re-pushed between a reader's load and its exchange fails the
+      reader's sixteen-byte comparison instead of being mistaken for its past self. <a href="pop.html"><code>Pop</code></a>
+      records the one caveat that remains — the tag is sixty-four bits and wraps only after more successful head changes than
+      the engine can perform in its lifetime. The container's own third exposure — a late plain write to a node it had already
+      handed over — was closed earlier, and the link field's race with a re-push was closed by making
+      <code>next</code> an <code>std::atomic</code></td>
   </tr>
   <tr>
     <td>The caller-side protocol</td>

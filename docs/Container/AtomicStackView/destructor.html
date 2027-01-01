@@ -56,7 +56,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::AtomicStackView</span>
   <span class="tag">Engine/Container/AtomicStackView.h</span>
-  destroys the head pointer only — nodes still linked are neither unlinked nor freed
+  destroys the tagged head only — nodes still linked are neither unlinked nor freed
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -66,7 +66,7 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Destroys the <code>std::atomic&lt;T*&gt;</code> head and nothing else. Being defaulted, it walks no chain, frees no node and
+  Destroys the sixteen-byte tagged head and nothing else. Being defaulted, it walks no chain, frees no node and
   reports no leftovers: a stack destroyed while nodes are still linked simply loses the links, and the nodes — which the
   caller owns, because <a href="index.html">AtomicStackView</a> is a view — survive wherever their real owner keeps them.
 </p>

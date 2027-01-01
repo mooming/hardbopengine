@@ -114,8 +114,10 @@
 			if (ptr == nullptr)
 			{
 				Close(std::move(fh));
-				Delete(path);
-				...
+				OS::Delete(path);
+
+				ls &lt;&lt; "Memory Map failed." &lt;&lt; path &lt;&lt; lferr;
+
 				return;
 			}</code></pre>
 <p class="meta">From Engine/OSAL/OSInputOutput.cpp, the MapMemory testlet of hbe::OSInputOutputTest::Prepare() — middle lines elided</p>

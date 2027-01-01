@@ -56,27 +56,30 @@
 <p class="subtitle">
   <span class="tag">member of hbe::AtomicStackView</span>
   <span class="tag">Engine/Container/AtomicStackView.h</span>
-  the only constructor — one null head, nothing allocated
+  the only constructor — one zeroed tagged head, nothing allocated
 </p>
 
 <h2 id="signature">Signature</h2>
 
 <pre><code>AtomicStackView() noexcept
-		: top(nullptr)</code></pre>
+		: head
+
+AtomicStackView(const AtomicStackView&amp;) = delete</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
-  The only constructor. It initialises the single member — the <code>std::atomic&lt;T*&gt; top;</code> head — to
-  <code>nullptr</code>, so a fresh <a href="index.html">AtomicStackView</a> is an empty stack and the first
-  <a href="push.html"><code>Push</code></a> becomes the head. It allocates nothing and touches nothing but that one
-  pointer: the container owns no storage of its own, because the nodes live in objects the caller created.
+  The only constructor. It zeroes the single member — the sixteen-byte tagged head: node pointer null, generation tag zero —
+  so a fresh <a href="index.html">AtomicStackView</a> is an empty stack and the first
+  <a href="push.html"><code>Push</code></a> becomes the head. It allocates nothing and touches nothing but that one pair:
+  the container owns no storage of its own, because the nodes live in objects the caller created.
 </p>
 
 <p>
   It is <code>noexcept</code>, and it is the whole constructor list: there is no copy or move form, no sizing form and
-  no range form. The copy and move operations are unavailable because <code>std::atomic</code> is neither copyable nor
-  movable — two owners of one head pointer is the bug their deletion prevents.
+  no range form. The copy and move operations are deleted explicitly — two owners of one head pointer is the bug their
+  deletion prevents — because the tagged head is plain, copyable storage and would otherwise let the implicit forms through
+  where the previous head, an <code>std::atomic</code>, silently removed them.
 </p>
 
 <h2 id="parameters">Parameters</h2>

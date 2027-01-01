@@ -106,8 +106,11 @@
 			if (readBytes != TestSize)
 			{
 				Close(std::move(fh));
-				Delete(path);
-				...
+				OS::Delete(path);
+
+				ls &lt;&lt; "File read failed. Returned Size = " &lt;&lt; readBytes &lt;&lt; ", but " &lt;&lt; TestSize &lt;&lt; " is expected."
+				   &lt;&lt; lferr;
+
 				return;
 			}</code></pre>
 <p class="meta">From Engine/OSAL/OSInputOutput.cpp, the MapMemory testlet of hbe::OSInputOutputTest::Prepare() — middle lines elided</p>

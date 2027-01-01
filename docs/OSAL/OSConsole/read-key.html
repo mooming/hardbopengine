@@ -130,13 +130,13 @@
 <pre><code>	while (!quitRequested)
 	{
 		char character = '\0';
-		const auto key = OS::Console::ReadKey(character, childRunning ? 100 : 500);
+		const auto key = OS::Console::ReadKey(character, sessionState == ESessionState::Running ? 100 : 500);
 
 		if (key != OS::EConsoleKey::None)
 		{
 			HandleKey(key, character);
 		}</code></pre>
-<p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::Run()</p>
+<p class="meta">From Engine/Console/ConsoleApp.cpp, ConsoleApp::Run()</p>
 <footer class="prevnext">
   <span><a href="index.html">&larr; Console</a></span>
   <span><a href="index.html#methods">All Console methods</a></span>

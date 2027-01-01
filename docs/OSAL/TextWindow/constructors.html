@@ -103,11 +103,11 @@
 
 <h2 id="example">Examples</h2>
 
-<pre><code>	OS::Console::TextWindow logWindow(1, 1, columns, static_cast&lt;uint16_t&gt;(rows - 4),
-		OS::Console::TextWindow::EBorder::Single);
+<pre><code>	OS::Console::TextWindow logWindow(1, 1, columns, static_cast&lt;uint16_t&gt;(rows - 5),
+									  OS::Console::TextWindow::EBorder::Single);
 	OS::Console::TextWindow commandWindow(1, static_cast&lt;uint16_t&gt;(rows - 3), columns, 4,
-		OS::Console::TextWindow::EBorder::Single);</code></pre>
-<p class="meta">From Applications/EngineTest/ConsoleApp.cpp, ConsoleApp::Run()</p>
+										  OS::Console::TextWindow::EBorder::Single);</code></pre>
+<p class="meta">From Engine/Console/ConsoleApp.cpp, ConsoleApp::DrawLayout()</p>
 <footer class="prevnext">
   <span><a href="index.html">&larr; TextWindow</a></span>
   <span><a href="index.html#methods">All TextWindow methods</a></span>

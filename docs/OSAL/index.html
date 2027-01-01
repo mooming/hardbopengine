@@ -111,6 +111,7 @@
   <tr><td><a href="OSConsoleBuffer/index.html">OSConsoleBuffer</a></td><td>Free functions</td><td>OSConsoleBuffer.h</td><td>The screen text buffer the drawing functions record into, and <code>CaptureScreenText</code> reads back</td></tr>
   <tr><td><a href="TextWindow/index.html">TextWindow</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A bordered window drawn at a fixed place, with a title embedded in the top border</td></tr>
   <tr><td><a href="Table/index.html">Table</a></td><td>Class</td><td>OSConsoleWidgets.h</td><td>A columnar table with a frame, a header row and per-cell colours</td></tr>
+  <tr><td><a href="Atomic128/index.html">Atomic128</a></td><td>Struct and free functions</td><td>Atomic128.h</td><td>The sixteen-byte operand of the double-width compare-and-swap, with its acquire load and strong exchange — all lock-free hardware, no locked fallback</td></tr>
 </table>
 
 <h2 id="variables">Module variables</h2>
@@ -221,6 +222,16 @@ own page, which lives in the folder of the entry whose header declares it.</p>
   <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
   <tr><td><a href="OSConsoleBuffer/record-write-at.html"><code>RecordWriteAt</code></a></td><td><code>uint16_t column</code>, <code>uint16_t row</code>, <code>const char* text</code></td><td><code>void</code></td><td>Overwrites the codepoints at a 1-based column and row, padding with spaces as needed</td></tr>
   <tr><td><a href="OSConsoleBuffer/record-clear-screen.html"><code>RecordClearScreen</code></a></td><td>none</td><td><code>void</code></td><td>Discards every row, so the next capture starts blank</td></tr>
+</table>
+
+<h3>Atomic128 (<code>Atomic128.h</code>)</h3>
+
+<p>A sixteen-byte struct and the two free functions that move it, each page in <a href="Atomic128/index.html"><code>Atomic128</code></a>:</p>
+
+<table>
+  <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
+  <tr><td><a href="Atomic128/atomic-load-128.html"><code>AtomicLoad128</code></a></td><td><code>volatile Atomic128&amp; source</code></td><td><code>Atomic128</code></td><td>Acquire read; the parameter is not const because the MSVC read is a compare-and-swap, which writes</td></tr>
+  <tr><td><a href="Atomic128/atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a></td><td><code>volatile Atomic128&amp; destination</code>, <code>Atomic128&amp; expected</code>, <code>Atomic128 desired</code></td><td><code>bool</code></td><td>Strong double-width exchange; <code>expected</code> receives the pre-image on success and the current value on failure</td></tr>
 </table>
 
 <h2 id="intrinsic">Intrinsic macros (<code>Engine/OSAL/Intrinsic.h</code>)</h2>

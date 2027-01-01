@@ -81,6 +81,9 @@
 
 	if (unlikely(fd &lt; 0))
 	{
+#if DEV_BUILD || DEBUG_BUILD
+		hbe::FatalAssert(false, "A file was closed through an invalid handle (fd:", fd, ").");
+#endif // DEV_BUILD || DEBUG_BUILD
 		log.OutWarning([fd](auto&amp; ls) { ls &lt;&lt; "File Close (fd:" &lt;&lt; fd &lt;&lt; ") failed."; });
 
 		return false;

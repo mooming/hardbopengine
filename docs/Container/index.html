@@ -441,7 +441,9 @@
 <h2 id="atomicstackview">AtomicStackView (<code>Engine/Container/AtomicStackView.h</code>)</h2>
 
 <p>
-  Lock-free LIFO stack built on compare-and-swap over a single <code>std::atomic&lt;T*&gt;</code>. It is a <em>view</em>: the
+  Lock-free LIFO stack built on double-width compare-and-swap over a tagged sixteen-byte head — node pointer plus generation
+  tag — so a node re-pushed between a reader's load and its exchange fails the reader instead of being mistaken for its past
+  self. It is a <em>view</em>: the
   nodes it links are owned elsewhere and are never destroyed here, which is what the
   <a href="AtomicStackView/index.html#non-member"><code>CNext</code></a> constraint on the element type is for.
   <a href="AtomicStackView/pop.html"><code>Pop</code></a> returns <code>nullptr</code> both when the stack is empty and when

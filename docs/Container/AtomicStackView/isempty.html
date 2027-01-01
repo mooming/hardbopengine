@@ -56,7 +56,7 @@
 <p class="subtitle">
   <span class="tag">member of hbe::AtomicStackView</span>
   <span class="tag">Engine/Container/AtomicStackView.h</span>
-  a relaxed load compared against null — a snapshot, not a reservation
+  an acquire load of the tagged head compared against null — a snapshot, not a reservation
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -66,11 +66,18 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  One relaxed load of the <code>top</code> head compared against <code>nullptr</code>. It is a snapshot, not a reservation:
-  the answer holds only at the instant of the load, and another thread can push or pop immediately after, so
+  One acquire load of the tagged head — <a href="../../OSAL/Atomic128/atomic-load-128.html"><code>AtomicLoad128</code></a>
+  through the <code>mutable</code> member, unpacked, node compared against <code>nullptr</code>. It is a snapshot, not a
+  reservation: the answer holds only at the instant of the load, and another thread can push or pop immediately after, so
   <code>IsEmpty() == false</code> does not make a subsequent <a href="pop.html"><code>Pop</code></a> succeed — under
-  contention that <code>Pop</code> can still return <code>nullptr</code>, and <code>IsEmpty() == true</code> can be stale in
-  the other direction as well, because the load takes no part in the release ordering the push and pop use.
+  contention that <code>Pop</code> can still return <code>nullptr</code>. The acquire at least orders the load against the
+  exchanges the push and pop publish, so a node this call observes is a node some thread really did push, link and all.
+</p>
+
+<p>
+  The method is <code>const</code> while the load behind it may store once — the MSVC implementation of the sixteen-byte read
+  is a compare-and-swap, and a compare-and-swap writes — which is why the head member is <code>mutable</code>;
+  <a href="../../OSAL/Atomic128/atomic-load-128.html"><code>AtomicLoad128</code></a> owns that explanation.
 </p>
 
 <p>

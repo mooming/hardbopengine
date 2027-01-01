@@ -63,7 +63,7 @@
   <span class="tag">member of hbe::AtomicStackView</span>
   <span class="tag">Engine/Container/AtomicStackView.h</span>
   <span class="tag">noexcept</span>
-  detach the head by compare-and-swap and hand back the pointer — or <code>nullptr</code>, and not only when empty
+  detach the head by double-width compare-and-swap and hand back the pointer — or <code>nullptr</code>, and not only when empty
 </p>
 
 <h2 id="signature">Signature</h2>
@@ -73,11 +73,19 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  The head is loaded with <code>std::memory_order_acquire</code> and guarded by <code>unlikely(node == nullptr)</code> — the branch hint from
-  <a href="../../OSAL/index.html"><code>OSAL/Intrinsic.h</code></a> — returning <code>nullptr</code> at once if the stack is
-  empty. Otherwise a compare-and-swap-weak loop tries to replace the head with <code>node-&gt;next</code>, publishing with
-    <code>std::memory_order_acq_rel</code> and retrying with <code>std::memory_order_acquire</code> on failure, and the loop re-tests <code>node</code> for null on
-  every iteration because a failed CAS loads whatever head it found into <code>node</code>. On success the object is returned and the container has written no word of it — the link field keeps whatever the successful <code>Push</code> left there. Both orders are acquire because the head value is <em>dereferenced</em>, not just tested: <code>node-&gt;next</code> becomes the desired value of the CAS, so the load that produced <code>node</code> must synchronise with the <code>Push</code> that wrote that link, and a failed CAS hands the loop a fresh head that the next iteration dereferences for the same reason.
+  The head is loaded with <a href="../../OSAL/Atomic128/atomic-load-128.html"><code>AtomicLoad128</code></a>, whose acquire
+  ordering is fixed by the primitive, and the unpacked node is guarded by <code>unlikely(node == nullptr)</code> — the branch
+  hint from <a href="../../OSAL/index.html"><code>OSAL/Intrinsic.h</code></a> — returning <code>nullptr</code> at once if the
+  stack is empty. Otherwise an
+  <a href="../../OSAL/Atomic128/atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a> loop tries to
+  replace the head with the pair of <code>node-&gt;next</code> and the tag it read, incremented by one, publishing with
+  acquire-and-release and retrying with acquire on failure; the loop re-tests the node for null on every iteration because a
+  failed exchange writes the head it actually saw into <code>expected</code>. On success the object is returned and the
+  container has written no word of it — the link field keeps whatever the successful <code>Push</code> left there. The orders
+  are acquire on both sides because the head value is <em>dereferenced</em>, not just tested: <code>node-&gt;next</code>
+  becomes the desired value of the exchange, so the load that produced <code>node</code> must synchronise with the
+  <code>Push</code> that wrote that link, and a failed exchange hands the loop a fresh head that the next iteration
+  dereferences for the same reason.
 </p>
 
 <div class="gap">
@@ -103,13 +111,12 @@
   other.</strong> Both were properties of the algorithm as written, not of a particular platform:
   <ul>
     <li>
-      <em>The ABA window — still open.</em> <code>top</code> is a single-word pointer CAS with no tag, counter or version. A
-      thread that reads head = A, loses the race, and later finds top == A again will succeed its CAS on the strength of the
-      address alone — so reusing a node's slot and re-pushing it can make a stale CAS succeed and lose the chain the stale
-      reader never saw. That is possible here precisely because node addresses are recycled by design, and the
-      recycled-node testlet's zero-loss measurements are evidence about the stress it runs, not a proof about every
-      interleaving. Closing it needs a tagged head — pointer plus counter in one sixteen-byte compare-and-swap — whose
-      lock-freedom differs per platform, which is why it is a separate decision rather than a fix already made.
+      <em>The compare-and-swap window — closed by the tag.</em> The head is a node pointer plus a sixty-four-bit generation
+      that every successful head change increments, and the two travel as one sixteen-byte compare-and-swap: a node re-pushed
+      between a reader's load and its exchange returns to the same address under a different tag, so the reader's comparison
+      fails and its loop reloads, where a pointer-only comparison would have accepted the stale pair and lost the chain. The
+      one caveat that remains is the tag's width: it wraps after two to the sixty-four successful head changes, which no
+      engine run reaches, and the honest statement is that the window is closed modulo that wrap, not absolutely.
     </li>
     <li>
       <em>A race on <code>next</code> while a node is recycled — closed.</em> The link field is an

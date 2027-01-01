@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomic128 — OSAL module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This class</h3>
+  <ul>
+    <li><a href="#description">Class description</a></li>
+    <li><a href="#template">Template parameters</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Class methods</a></li>
+    <li><a href="#non-member">Non-member helper functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">OSAL</a> /
+  Atomic128
+</p>
+
+<h1>Atomic128</h1>
+<p class="subtitle">
+  <span class="tag">Engine/OSAL/Atomic128.h</span>
+  <span class="tag">namespace hbe</span>
+  <span class="tag">final</span>
+  <span class="tag">alignas(16)</span>
+  the sixteen-byte operand of the engine's double-width compare-and-swap, with the load and the exchange that move it
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  <code>Atomic128</code> is the sixteen-byte operand of the engine's only double-width compare-and-swap. Two
+  <code>std::uint64_t</code> words — <code>low</code> and <code>high</code> — travel as one unit through
+  <a href="atomic-load-128.html"><code>AtomicLoad128</code></a> and
+  <a href="atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a>, the two free functions beside it, and
+  the <code>alignas(16)</code> on the struct is not decoration: both the x86-64 <code>cmpxchg16b</code> instruction and the
+  arm64 <code>caspal</code> instruction refuse a misaligned destination, so an <code>Atomic128</code> that the compiler placed
+  on an eight-byte boundary would fail at runtime on some platforms and silently take a locked path on others. The alignment
+  the struct demands is the alignment the instructions need.
+</p>
+
+<p>
+  The words have no meaning of their own — the struct is storage, not policy. Its one engine user packs a node pointer into
+  <code>low</code> and a generation tag into <code>high</code>
+  (<a href="../../Container/AtomicStackView/index.html"><code>AtomicStackView</code></a>'s tagged head), and that packing is the
+  caller's contract, not this unit's. The functions fix the memory orders so callers cannot get them wrong one call at a time:
+  the load is acquire, the exchange is acquire-and-release on success and acquire on failure — the orders a compare-and-swap
+  loop that dereferences what it loaded needs, which is the shape both of
+  <a href="../../Container/AtomicStackView/pop.html"><code>AtomicStackView::Pop</code></a> and of a lock-free counter.
+</p>
+
+<p>
+  The implementation is per compiler, selected in <code>Engine/OSAL/Atomic128.cpp</code>, and every path is lock-free hardware:
+  GCC and Clang run the <code>__atomic</code> builtins over <code>__uint128_t</code> — which lowers to <code>cmpxchg16b</code>
+  on x86-64 through a <code>target("cx16")</code> attribute on the exchange function itself, so no global build flag changes,
+  and to the single-instruction <code>caspal</code> on arm64 — and MSVC x64 runs
+  <code>_InterlockedCompareExchange128</code> from <code>&lt;intrin.h&gt;</code>. A compiler with neither path hits the
+  <code>#error</code> at the bottom of the file and the build stops there, so the guarantee is a compile-time fact rather than
+  a runtime measurement: no configuration of this engine takes a locked fallback for a sixteen-byte atomic.
+</p>
+
+<table>
+  <tr><th>Piece</th><th>What it is</th><th>Where the contract lives</th></tr>
+  <tr><td><code>Atomic128</code></td><td>The sixteen-byte storage the functions operate on</td>
+      <td><a href="#properties">Properties</a> below — the word order is the packing contract every caller inherits</td></tr>
+  <tr><td><code>AtomicLoad128</code></td><td>Acquire read of the pair</td>
+      <td><a href="atomic-load-128.html"><code>AtomicLoad128</code></a> — including why the parameter is not const</td></tr>
+  <tr><td><code>AtomicCompareExchange128</code></td><td>Strong double-width compare-and-swap with an in-and-out expected value</td>
+      <td><a href="atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a></td></tr>
+</table>
+
+<h2 id="template">Template parameters</h2>
+
+<p><code>Atomic128</code> is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>std::uint64_t low;</code> <span class="badge">public</span></td><td>none in the header</td>
+      <td>The first eight bytes — the node pointer in the one engine packing, and the caller's to define otherwise</td></tr>
+  <tr><td><code>std::uint64_t high;</code> <span class="badge">public</span></td><td>none in the header</td>
+      <td>The second eight bytes — the generation tag in the one engine packing, and the caller's to define otherwise</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — the struct is storage, and the operations are free functions beside it, each owning a page:</p>
+
+<table class="methods">
+  <tr><th>Name</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="atomic-load-128.html"><code>AtomicLoad128</code></a></td>
+      <td class="sig">Atomic128 AtomicLoad128(volatile Atomic128&amp; source) noexcept</td>
+      <td>An acquire read of the pair that is allowed to touch the source once, which is why the parameter is not const</td></tr>
+  <tr><td><a href="atomic-compare-exchange-128.html"><code>AtomicCompareExchange128</code></a></td>
+      <td class="sig">bool AtomicCompareExchange128(volatile Atomic128&amp; destination, Atomic128&amp; expected, Atomic128 desired) noexcept</td>
+      <td>A strong exchange that updates <code>expected</code> in place — the pre-image on success, the current value on failure — so a caller's retry loop needs no second load</td></tr>
+</table>
+
+<h2 id="non-member">Non-member helper functions</h2>
+
+<p>None. The two functions the unit offers are listed in the methods table above, because a page per function name is the
+reference's rule and these two are the whole surface.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<table>
+  <tr><th>Not documented here</th><th>Why</th></tr>
+  <tr><td>No weak exchange, no fetch-and-add, no exchange</td>
+      <td>The engine's compare-and-swap loops retry on failure anyway, so the strong form loses nothing; the other
+        operations have no caller. The <code>#error</code> guard and the two per-compiler paths are
+        <a href="#description">described above</a> rather than given pages of their own, because they are implementation, not
+        contract</td></tr>
+  <tr><td><code>Atomic128Test</code></td>
+      <td>Declared under <code>TEST_ENABLED</code> in <code>Engine/OSAL/Atomic128.h</code>, registered by
+        <code>Engine/Test/UnitTestCollection.cpp</code>; a fixture, not API —
+        <a href="../../Test/index.html">the Test module</a></td></tr>
+</table>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Atomic128</a></span>
+  <span><a href="index.html#methods">All Atomic128 methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

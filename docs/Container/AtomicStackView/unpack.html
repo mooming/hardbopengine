@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AtomicStackView::Unpack — Container module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a class="current" href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Container</a> /
+  <a href="index.html">AtomicStackView</a> / Unpack
+</p>
+
+<h1><span class="fn">Unpack</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::AtomicStackView</span>
+  <span class="tag">Engine/Container/AtomicStackView.h</span>
+  a loaded or exchange-returned word becomes the head pair again
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>static TaggedHead Unpack(const Atomic128&amp; word) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  The inverse of <a href="pack.html"><code>Pack</code></a>: reads the node pointer out of <code>low</code> and the generation
+  tag out of <code>high</code>, restoring the pair the head exchanges trade in. It is the first thing both
+  <a href="push.html"><code>Push</code></a> and <a href="pop.html"><code>Pop</code></a> do with a loaded head, and the first
+  thing a retry does with the value a failed exchange wrote into <code>expected</code> — the loop cannot re-derive its
+  desired pair until the head it actually raced is a <code>TaggedHead</code> again.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>word</code></td><td><code>const Atomic128&amp;</code></td>
+      <td>A word loaded from this stack's head, or written into <code>expected</code> by a failed exchange on it — unpacking
+        a word of some other packing yields a pointer that dereferences nothing sane, and nothing checks</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  The pair as a <code>TaggedHead</code> — the node to consider popping or pushing after, and the tag whose increment makes
+  the next exchange unconfusable with this one.
+</p>
+
+<h2 id="example">Examples</h2>
+
+<pre><code>TaggedHead current = Unpack(expected);
+if (current.node == nullptr)
+{
+	return nullptr;
+}</code></pre>
+
+<p class="meta">From Engine/Container/AtomicStackView.h, AtomicStackView::Pop()</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; AtomicStackView</a></span>
+  <span><a href="index.html#methods">All AtomicStackView methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>
