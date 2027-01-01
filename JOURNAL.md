@@ -1,5 +1,20 @@
 # Journal
 
+## 2026-12-31 15:05 — the orphans had three sources, and every child now watches its parent
+
+The user's process view filled with spinners and they had to kill them by hand. Three sources: the
+runner's testlet children outlived a killed runner (nobody left to enforce their deadline); every
+suite run opened a detached Terminal console session that outlived the runner; and OSConsoleTest's
+demo spawn launched an unowned forever-demo through `open -a Terminal`, where the handle it waits on
+is `open`'s, not the demo's. Children now take `--parent-pid` and exit (129) when the parent
+disappears - testlets via the runner's pid, the console session and the windowed demo via the pid
+they were handed, falling back to their own parent pid. The sanitizer script runs `--adopt` (no
+console window) under a wall clock (`HBE_SUITE_TIMEOUT_SECS`, default 3600) that kills the runner on
+overrun. Verified: kill -9 on the runner mid-suite drains every child inside three seconds, and a
+completed suite leaves zero processes. Measuring lesson from the verification: `cmd1 && cmd2 &` in a
+shell backgrounds the whole list, so `$!` is a subshell, not the binary - the first two kill tests
+killed nothing; `cmd &` as a simple statement execs directly and `$!` is the binary.
+
 ## 2026-12-31 13:20 — the teardown race was the original crash, and the record lifetime is the last family
 
 **The 173-child crash had a second identity.** With the signal handler writing instead of logging, TSan's own SIGSEGV
