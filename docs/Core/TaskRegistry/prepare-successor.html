@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskRegistry::PrepareSuccessor — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Example</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">TaskRegistry</a> / PrepareSuccessor
+</p>
+
+<h1><span class="fn">PrepareSuccessor</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::TaskRegistry</span>
+  <span class="tag">Engine/Core/TaskRegistry.cpp</span>
+  Makes the whole successor-dispatch decision under the registry's lock and hands the caller a ready item.
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void PrepareSuccessor(TaskID finishedTask, SuccessorDispatch&amp; outDispatch) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Defined in <code>Engine/Core/TaskRegistry.cpp</code> as <code>TaskRegistry::PrepareSuccessor()</code>. Dispatching a
+  successor reads the finished task's record (its result packet), reads the recorded successor, validates it, writes the
+  result packet into the successor's record, and generates the one whole-range item that delivers the outcome. Every one
+  of those touches a record that a concurrent <a href="release.html">Release</a> and
+  <a href="create.html">Create</a> can recycle between two of them — the same release-and-recycle window the work item
+  snapshot closed on the run path. So the entire decision happens under <code>registryLock</code>, and
+  <a href="../TaskSystem/dispatch-successor.html">TaskSystem::DispatchSuccessor</a> only logs by the returned state and
+  enqueues the item, which needs no registry state.
+</p>
+
+<p>
+  The outcome is one of <code>ESuccessorState</code>: <code>Ready</code> (the item is in
+  <code>outDispatch.item</code>), <code>FinishedMissing</code> (the finished task's record is gone — nothing to read),
+  <code>NoSuccessor</code> (the finished task recorded none), <code>SuccessorMissing</code> (a successor released while
+  its producer ran — the recorded outcome is abandoned), <code>NoReservedSubTask</code> (the successor reserved nothing,
+  so there is no item to queue), and <code>NoDestinationStream</code> (the result packet names no stream).
+</p>
+
+<div class="gap">
+  <strong>The lock is taken for the decision, not the enqueue.</strong> Enqueueing takes the destination stream's queue
+  lock, and the only legal nesting is registry lock then queue lock — a queue lock held while asking the registry for
+  anything would invert it. The caller enqueues <em>after</em> this call returns, with the lock released.
+</div>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Meaning</th></tr>
+  <tr><td><code>finishedTask</code></td><td>The ID whose join just closed; its record's successor and result packet are
+    the decision's inputs</td></tr>
+  <tr><td><code>outDispatch</code></td><td>Written on every path: <code>state</code> always, <code>successor</code> and
+    <code>destinationStream</code> where the decision got that far, and <code>item</code> only when the state is
+    <code>Ready</code></td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None — the state is <code>outDispatch.state</code>, and only <code>Ready</code> carries an item to enqueue.</p>
+
+<h2 id="example">Example</h2>
+
+<pre><code>SuccessorDispatch dispatch;
+registry.<span class="fn">PrepareSuccessor</span>(finishedTask, dispatch);
+
+<span class="kw">if</span> (dispatch.state == ESuccessorState::Ready)
+{
+    streams[dispatch.destinationStream].<span class="fn">EnqueueFifo</span>(*dispatch.item);
+}</code></pre>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TaskRegistry</a></span>
+  <span><a href="index.html#methods">All TaskRegistry methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

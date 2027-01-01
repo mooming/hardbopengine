@@ -56,57 +56,67 @@
 <p class="subtitle">
   <span class="tag">member of hbe::WorkItem</span>
   <span class="tag">Engine/Core/WorkItem.h</span>
-  run this item's slice of the task's work and report whether that call closed the join
+  run the slice this item carries and report whether the item finished its range
 </p>
 
 <h2 id="signature">Signature</h2>
 
-<pre><code>bool Run(Task&amp; task)</code></pre>
+<pre><code>bool Run()</code></pre>
 
 <h2 id="description">Function description</h2>
 
 <p>
-  Executes the slice this item carries — <code>current</code> up to <code>end</code> of the task's reserved range — and
-  reports whether that call <strong>closed the task's join</strong>. The item does not resolve its own task: the stream
-  looks <code>taskID</code> up and hands the live record in, which is what lets a
-  stream drop an item whose task is gone instead of running it against whatever task now occupies that slot.
+  Executes the slice this item carries — <code>current</code> up to <code>end</code> — using the runnable and the user
+  context <strong>copied into the item when it was generated</strong>. An item is a snapshot of its task: this call
+  touches no task record, which is what makes the stream's dequeue safe against a task being released and its record
+  recycled while the item sat in a queue. The early-release that would once have corrupted this call is a designed
+  feature — the abandonment contract — so the snapshot is the design's answer, not a workaround.
 </p>
 
 <p>
-  Closing the join means every reserved subtask has reported and the task's result, if any, is ready to route. Under the
-  join counting rules exactly one item of a task ever returns true, and it is the <em>last reserved</em> one rather than
-  merely one of the ones past the count — a task that handed out more items than it reserved is a bug the engine asserts
-  on, not a case this return value papers over.
+  A null runnable is the one case the snapshot cannot make safe: the item marks itself finished
+  (<code>current = end</code>), logs the task record's identity, and returns <code>false</code> — the join is never
+  reported, so the task never completes, and the stream re-adds nothing because the item says it is finished.
+</p>
+
+<p>
+  Whether the task's <strong>join</strong> closed is no longer this call's business: the runnable running to the end of
+  its range only means this item is done. The stream reports the finished subtask to the registry by ID —
+  <a href="../TaskSystem/report-finished-sub-task.html"><code>TaskSystem::ReportFinishedSubTask</code></a> — and it is
+  that report, generation-checked under the registry's lock, which decides whether the join closed and a successor
+  should dispatch. Exactly one item of a task ever draws a <code>true</code> report, and it is the <em>last reserved</em>
+  one rather than merely one past the count — a task that handed out more items than it reserved is a bug the engine
+  asserts on.
 </p>
 
 <h2 id="parameters">Parameters</h2>
 
-<table>
-  <tr><th>Parameter</th><th>Meaning</th></tr>
-  <tr><td><code>task</code></td><td>The task this item was issued for, already resolved by the calling stream. The
-    precondition is real: the caller has confirmed the ID names a live task. Nothing here reaches for a task by itself</td></tr>
-</table>
+<p>None — everything the call needs rides in the item.</p>
 
 <h2 id="return">Return value</h2>
 
 <p>
-  <code>true</code> when this call closed the join. That boolean is a transfer of obligation, not just information: the
-  thread that gets <code>true</code> is the one that finished the work, and <strong>it owes the successor a
-  dispatch</strong>. No other path delivers an outcome — successor routing happens at exactly one call site, so a
-  stream that runs the item, sees <code>true</code>, and does not dispatch leaves the whole chain waiting.
+  <code>true</code> when this call finished the item's whole range, so the item will not be re-added. It is not a claim
+  about the task: a finished item of a five-subtask task returns <code>true</code> four times on the way through, and
+  the fifth item's <code>true</code> is what the registry's report turns into the join closing. The obligation to
+  dispatch a successor belongs to whoever draws the <code>true</code> <em>report</em>, at one call site in the stream's
+  update — never to this function.
 </p>
 
 <div class="gap">
-  <strong>true means "you own the hand-off", not "the result was delivered".</strong> Reading this return value and
-  discarding it is the silent failure this engine's redesign calls out by name: the work completed, the record was
-  correct, and no successor ever ran.
+  <strong>Finished is about the item; done is about the task.</strong> A partial range returns <code>false</code> and
+  the stream re-adds the item to continue it; a finished range returns <code>true</code> and the stream reports the
+  subtask. Conflating the two is how a join closes early.
 </div>
 
 <h2 id="example">Example</h2>
 
-<pre><code><span class="kw">if</span> (item.<span class="fn">Run</span>(*task))
+<pre><code><span class="kw">if</span> (item.<span class="fn">Run</span>())
 {
-    taskSystem.<span class="fn">DispatchSuccessor</span>(item.taskID);   <span class="cm">// the obligation that came with true</span>
+    <span class="kw">if</span> (taskSystem.<span class="fn">ReportFinishedSubTask</span>(item.taskID))
+    {
+        taskSystem.<span class="fn">DispatchSuccessor</span>(item.taskID);   <span class="cm">// the obligation that came with the true report</span>
+    }
 }</code></pre>
 <footer class="prevnext">
   <span><a href="index.html">&larr; WorkItem</a></span>

@@ -120,12 +120,11 @@
     <td>constrained by <a href="#non-member"><code>CNext</code></a></td>
     <td>
       A type with a member named <code>next</code> — the concept checks only that the name exists. The real requirement is
-      stronger and is enforced later, inside <code>Push</code>: <code>next</code> has to be assignable from a
-      <code>T*</code>, so in practice <code>T*</code> or something convertible from it. <code>AllocatorProxy</code> qualifies with
-      <code>AllocatorProxy* next;</code> (<code>Engine/Memory/AllocatorProxy.h:21</code>). A type whose <code>next</code> is, say, an
-      <code>int</code> satisfies the constraint and then fails to compile in the body of <code>Push</code> — a confusing diagnostic
-      location that is a property of the concept as written, not of your type. The object must also outlive every concurrent
-      compare-and-swap that could touch it, which for a recycled pool means: never free a node another thread may still be reading
+      stronger: <code>next</code> is an <code>std::atomic&lt;T*&gt;</code> in practice, because a stale reader's dereference of a
+      node being re-pushed must be a synchronised access, not a race — <code>AllocatorProxy</code> qualifies with
+      <code>std::atomic&lt;AllocatorProxy*&gt; next;</code> (<code>Engine/Memory/AllocatorProxy.h</code>). The object must also
+      outlive every concurrent compare-and-swap that could touch it, which for a recycled pool means: never free a node another
+      thread may still be reading
     </td>
   </tr>
 </table>

@@ -67,15 +67,17 @@
 
 <p>
   Defined in the header <code>Engine/Core/Task.h</code> as <code>Task::NumFinishedSubTasks()</code>; the body is
-  <code>return numFinishedSubTasks.load(std::memory_order::relaxed);</code> and the deduced return type is
+  <code>return numFinishedSubTasks.load(std::memory_order::acquire);</code> and the deduced return type is
   <code>TNumSubTasks</code>. It is the join counter read as a number rather than as an event.
 </p>
 
 <p>
-  The relaxed load is the whole point of exposing it: this call answers "how many have reported", and it deliberately
-  takes no part in ordering the finished task's writes before anybody else observes them. That ordering belongs to
-  <a href="reportfinishedsubtask.html">ReportFinishedSubTask</a>, which increments the same counter with sequential
-  consistency and is the only call that says a join closed.
+  The load is <strong>acquire</strong>, and that is a contract about the result packet: an owner that polls this count,
+  sees it reach the reserved total, and then reads the task's <a href="getresult.html">result</a> must also see the
+  writes the last subtask made before it reported. The acquire pairs with
+  <a href="reportfinishedsubtask.html">ReportFinishedSubTask</a>'s sequentially-consistent increment, so "the count says
+  done" and "the result is visible" arrive together. Reading it as a mere number — for progress display, for a drain
+  heuristic — costs the same on hardware that keeps acquire loads cheap.
 </p>
 
 <div class="note">

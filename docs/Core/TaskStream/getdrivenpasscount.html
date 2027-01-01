@@ -68,6 +68,8 @@
 <p>
   Declared in the header <code>Engine/Core/TaskStream.h</code>, defined in
   <code>Engine/Core/TaskStream.cpp</code>. How many <a href="update.html">Update</a> passes this stream has run, on whichever thread drove it.
+  The count is an <code>std::atomic&lt;std::uint64_t&gt;</code> incremented with a relaxed fetch-add, because a stream can be driven from more
+  than one thread — the workers pump it and so does the main thread — and a plain increment from two drivers would lose passes.
 </p>
 
 <div class="note">

@@ -83,6 +83,15 @@ return finishedBefore + 1 == numSubTasks;</code></pre>
   <code>true</code> for a given join, and that thread is the one that completed the task.
 </p>
 
+<p>
+  <strong>The call is made under the registry's lock.</strong> In the engine's own flow the only production caller is
+  <a href="../TaskRegistry/report-finished-sub-task.html"><code>TaskRegistry::ReportFinishedSubTask</code></a>, which
+  validates the ID's generation under <code>registryLock</code> before reaching this method — the comparison against
+  <code>numSubTasks</code> reads a plain field, and the lock is what makes that read atomic with
+  <a href="loadintorecord.html"><code>LoadIntoRecord</code></a> re-issuing the record. A caller outside the lock owns a
+  live task and may call this directly; a caller holding only an ID must go through the registry.
+</p>
+
 <div class="gap">
   <strong>The winner owes a dispatch.</strong> Nothing else delivers an outcome.
   <code>TaskStream::TryExecuteWorkItem()</code> (<code>Engine/Core/TaskStream.cpp</code>) runs the item through

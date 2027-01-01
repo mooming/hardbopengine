@@ -105,14 +105,39 @@
   an item older than the stream's max age — return <code>true</code> after firing the item's notice:
 </p>
 
-<pre><code>auto* task = taskSys.FindTask(workItem-&gt;taskID);
-if (task == nullptr)
+<pre><code>if (taskSys.FindTask(workItem-&gt;taskID) == nullptr)
 {
     ReportReleasedTask(*workItem);
     FireAbandonedNotice(*workItem);
     restore();
     return true;
 }</code></pre>
+
+<p>
+  <strong>The run touches no record, and the join is reported through the registry.</strong> The item is a snapshot of
+  its task — the runnable and the user context were copied into it at generation time — so after the live check above,
+  the record pointer is never dereferenced again. The pass runs <code>workItem-&gt;Run()</code>, and when the item
+  finished its range the stream reports the finished subtask by ID:
+</p>
+
+<pre><code>const TaskID finishedID = workItem-&gt;taskID;
+{
+    time::ScopedTime timer(duration);
+    if (workItem-&gt;Run())
+    {
+        if (taskSys.ReportFinishedSubTask(finishedID))
+        {
+            taskSys.DispatchSuccessor(finishedID);
+        }
+    }
+}</code></pre>
+
+<p>
+  The report is <a href="../TaskSystem/report-finished-sub-task.html">generation-checked under the registry's lock</a>,
+  so a task released while its last item ran — the owner saw done and let go — is refused, and the successor is not
+  dispatched on somebody else's record. Between the live check and the run there is no window left to close: the check
+  is the only record-dependent step in the pass.
+</p>
 
 <p>
   <code>false</code> therefore means "nothing was taken and nothing was dropped", which is the only signal a driver has that

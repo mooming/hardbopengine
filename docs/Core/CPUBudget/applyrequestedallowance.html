@@ -76,9 +76,10 @@ if (requested == PendingAllowanceNone)
         return std::nullopt;
 }
 
-allowance = std::chrono::duration_cast&lt;std::chrono::duration&lt;double&gt;&gt;(std::chrono::nanoseconds(requested));
+allowance.store(std::chrono::duration&lt;double&gt;(std::chrono::nanoseconds(requested)).count(),
+                std::memory_order_release);
 
-return allowance;</code></pre>
+return GetAllowance();</code></pre>
 
 <p class="meta">From Engine/Core/CPUBudget.cpp, CPUBudget::ApplyRequestedAllowance()</p>
 

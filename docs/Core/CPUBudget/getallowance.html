@@ -66,14 +66,16 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::GetAllowance()</code>; the body is
-  <code>return allowance;</code>. The configured figure, unrounded and un-normalised, zero meaning unlimited.
+  Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::GetAllowance()</code>; the body is a relaxed load
+  of the atomic allowance re-wrapped as a <code>std::chrono::duration&lt;double&gt;</code>. The configured figure,
+  unrounded and un-normalised, zero meaning unlimited.
 </p>
 
 <p>
-  It is the read of a field that has no synchronisation, which is legitimate for exactly one reader — the owning stream thread — and
-  the reason both <a href="configure.html">Configure</a> and <a href="requestallowance.html">RequestAllowance</a> exist as a pair
-  rather than one call.
+  The allowance is an atomic because a stream's drivers are not one thread: one applies a requested allowance while
+  another is mid-pass reading it in <a href="cantakework.html">CanTakeWork</a>. That is also the reason
+  <a href="configure.html">Configure</a> and <a href="requestallowance.html">RequestAllowance</a> exist as a pair rather
+  than one call — the request is a handshake the driving thread applies to itself at a pass boundary.
 </p>
 
 <div class="gap">

@@ -99,35 +99,27 @@
 </div>
 
 <div class="gap">
-  <strong>The link field is a plain pointer, and this design has the two standard exposure points of a compare-and-swap
-  stack.</strong> Both are properties of the algorithm as written, not of a particular platform, and neither is defended
-  anywhere in the header:
+  <strong>This design keeps one of the two standard exposure points of a compare-and-swap stack, and has closed the
+  other.</strong> Both were properties of the algorithm as written, not of a particular platform:
   <ul>
     <li>
-      <em>The ABA window.</em> <code>top</code> is a single-word pointer CAS with no tag, counter or version. A thread that
-      reads head = A, loses the race, and later finds top == A again will succeed its CAS on the strength of the address
-      alone — so freeing a node, reusing its memory as a new node, and re-pushing it can make a stale CAS succeed. That is
-      possible here precisely because node addresses are recycled by design.
+      <em>The ABA window — still open.</em> <code>top</code> is a single-word pointer CAS with no tag, counter or version. A
+      thread that reads head = A, loses the race, and later finds top == A again will succeed its CAS on the strength of the
+      address alone — so reusing a node's slot and re-pushing it can make a stale CAS succeed and lose the chain the stale
+      reader never saw. That is possible here precisely because node addresses are recycled by design, and the
+      recycled-node testlet's zero-loss measurements are evidence about the stress it runs, not a proof about every
+      interleaving. Closing it needs a tagged head — pointer plus counter in one sixteen-byte compare-and-swap — whose
+      lock-freedom differs per platform, which is why it is a separate decision rather than a fix already made.
     </li>
     <li>
-        <em>A race on <code>next</code> while a node is recycled.</em> <code>node-&gt;next</code> is read as the desired value
-        of the CAS <em>before</em> the CAS decides whether this thread owns <code>node</code> at all — so a thread that has
-        already detached that node and re-pushed it (a <code>Push</code> writes the link field) is writing the very word this
-        read is taking. Both are plain accesses to the same scalar, so formally it is a data race, and it is not benign: while
-        the container also cleared the link after a successful detach, the stale value could be committed, and
-        <a href="../../index.html"><code>AtomicStackViewTest</code></a>'s recycled-node testlet measured
-        <strong>127 of 128 references lost</strong> under ThreadSanitizer. Removing that write takes the <em>container</em>
-        out of the race — it now writes no link field after publication, and the same testlet measures 0 lost references — but
-        it cannot take out a <em>caller's</em> write, so re-pushing a node another thread may still hold stays uncovered here.
-      </li>
+      <em>A race on <code>next</code> while a node is recycled — closed.</em> The link field is an
+      <code>std::atomic&lt;T*&gt;</code> now: <code>Pop</code> loads it with acquire as the desired value of its CAS, and a
+      concurrent <code>Push</code> storing the recycled node's link no longer races that read — the stale reader may still
+      read a value that a moment later is overwritten, but the access itself is synchronised, which is what the sanitizer
+      was measuring. The head's release still publishes the link, so the acquire that produced <code>node</code> orders the
+      link read that follows.
+    </li>
   </ul>
-  What the engine's own use does about the first point is a property of how it is driven, not of this class: the proxies are a
-    fixed array of static-lifetime objects (<code>AllocatorProxy allocators[MaxNumAllocators];</code> at
-    <code>Engine/Memory/MemoryManager.h:225</code>) that are never freed, and measured over a full unit-test run the pool is
-    touched 2,504 times by 2 distinct threads, with a peak of 181 proxies checked out at once and no proxy ever released by a
-    thread that had not itself acquired one. Static storage keeps a <em>node's</em> identity stable; it does not keep a
-    node's <em>successor</em> stable, and a stale CAS compares the head word alone, so the ABA window above stays open by
-    design and closes only with a tagged head, deferred reclamation or a lock. Any other use of this class inherits that duty.
 </div>
 
 <h2 id="parameters">Parameters</h2>

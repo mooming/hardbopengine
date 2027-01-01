@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskSystem::ReportFinishedSubTask — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Example</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">TaskSystem</a> / ReportFinishedSubTask
+</p>
+
+<h1><span class="fn">ReportFinishedSubTask</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::TaskSystem</span>
+  <span class="tag">Engine/Core/TaskSystem.cpp</span>
+  Reports a finished work item's subtask to the registry by ID, and answers whether the join closed.
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] bool ReportFinishedSubTask(TaskID id) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Defined in <code>Engine/Core/TaskSystem.cpp</code> as <code>TaskSystem::ReportFinishedSubTask()</code> — a one-line
+  forward to <a href="../TaskRegistry/report-finished-sub-task.html"><code>TaskRegistry::ReportFinishedSubTask</code></a>,
+  which holds the contract: the report is validated against the ID's generation under the registry's lock, so it can
+  never land on a record a concurrent release and create has recycled.
+</p>
+
+<p>
+  The stream's update calls this after <a href="../WorkItem/run.html"><code>WorkItem::Run</code></a> returns
+  <code>true</code> — the item finished its range — and dispatches a successor only when this report returns
+  <code>true</code>. An item's completion is reported long after it was dequeued, which is exactly why the report goes
+  through the registry by ID instead of through the record pointer the dequeue resolved: the record may be gone.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Meaning</th></tr>
+  <tr><td><code>id</code></td><td>The task ID the finished work item has carried since it was generated</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>
+  <code>true</code> when this was the task's last reserved subtask — the caller owes the successor a dispatch.
+  <code>false</code> when subtasks remain or the task is no longer tracked; a released task's finished work has no
+  owner to deliver to.
+</p>
+
+<h2 id="example">Example</h2>
+
+<pre><code><span class="kw">if</span> (workItem.<span class="fn">Run</span>())
+{
+    <span class="kw">if</span> (taskSys.<span class="fn">ReportFinishedSubTask</span>(finishedID))
+    {
+        taskSys.<span class="fn">DispatchSuccessor</span>(finishedID);
+    }
+}</code></pre>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; TaskSystem</a></span>
+  <span><a href="index.html#methods">All TaskSystem methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

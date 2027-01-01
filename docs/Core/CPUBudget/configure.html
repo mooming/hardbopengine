@@ -66,9 +66,11 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::Configure()</code>; the body is
-  <code>allowance = newAllowance;</code>. A plain store to a plain field, which is the whole point and the whole hazard: the
-  field is read once per pass by the owning stream in <a href="cantakework.html">CanTakeWork</a>, and nothing synchronises it.
+  Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::Configure()</code>; the body is a release store of
+  the allowance's seconds into an <code>std::atomic&lt;double&gt;</code>. The allowance is read once per pass by whichever
+  thread drives the stream in <a href="cantakework.html">CanTakeWork</a> — and a stream can be driven from more than one
+  thread, one of which may be applying a requested allowance while another reads — so the field is atomic and the store
+  releases what the readers acquire.
 </p>
 
 <div class="note">

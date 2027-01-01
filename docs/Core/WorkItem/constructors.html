@@ -75,7 +75,7 @@
 </p>
 
 <p>
-  Three things happen here that make an item more than a range, and none of them is visible in the field list:
+  Four things happen here that make an item more than a range, and none of them is visible in the field list:
 </p>
 
 <table>
@@ -83,6 +83,11 @@
   <tr><td>Takes <code>taskID</code> from <code>task.GetID()</code></td>
     <td>An item can never be built around an identity the registry did not issue, so a stale or forged ID is not a
       failure mode of this type</td></tr>
+  <tr><td>Copies <code>func</code> and <code>userData</code> off the task</td>
+    <td>This is what makes the item a <strong>snapshot of its task</strong>: the record may be released and recycled
+      while the item waits in a queue — early release is the abandonment contract's designed behaviour — so the stream
+      that dequeues the item runs it without touching the record at all. The copy happens while the record is
+      necessarily live, because the item is generated from the task's own generation path</td></tr>
   <tr><td>Copies <code>abandonedNotice</code>, <code>abandonedUserData</code> and <code>offerTime</code> off the task</td>
     <td>This is what makes a slice inherit its parent's notice and its parent's age without any call site remembering to
       set them — see <a href="../TaskSystem/set-abandoned-notice.html">SetAbandonedNotice</a> and the age rule in

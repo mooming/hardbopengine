@@ -73,13 +73,22 @@
 <h2 id="description">Function description</h2>
 
 <p>
-  Three lines. The object's own <code>next</code> field is loaded with the current head
-  (<code>top.load(std::memory_order_relaxed)</code>), then a compare-and-swap-weak loop tries to install
+  Three steps. The object's own <code>next</code> field — an <code>std::atomic&lt;T*&gt;</code> — is stored with the
+  current head (<code>top.load(std::memory_order_relaxed)</code>), then a compare-and-swap-weak loop tries to install
   <code>&amp;newItem</code> as the new head, expecting the old head it just read. On failure the CAS has written the
-  head it actually saw back into <code>newItem.next</code> — which is why the loop needs no re-load, and why
-  <code>compare_exchange_weak</code> is acceptable despite its spurious failures: each retry simply re-reads the head into
-  the same field. Success publishes with <code>std::memory_order_release</code>, so a thread that later loads the head
-  with acquire sees the link field this thread wrote.
+  head it actually saw into <code>expected</code>, and the loop stores that into <code>newItem.next</code> before
+  retrying — which is why <code>compare_exchange_weak</code> is acceptable despite its spurious failures: each retry
+  simply re-publishes the head it saw. Success publishes with <code>std::memory_order_release</code>, so a thread that
+  later loads the head with acquire sees the link this thread wrote.
+</p>
+
+<p>
+  The link being atomic is what keeps a <strong>stale reader</strong> from racing the write: a thread whose head load
+  predates this push may still dereference the node this call is publishing, and an unsynchronised read of
+  <code>next</code> against that store was a data race the sanitizer caught on the recycled-node stress. What the
+  atomic does <em>not</em> close is the logical window where that stale reader's compare-and-swap succeeds against a
+  re-published head and installs the link it read earlier — see <a href="pop.html">Pop</a> for the shape of that window
+  and what would close it.
 </p>
 
 <p>

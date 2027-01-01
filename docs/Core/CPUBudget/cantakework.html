@@ -69,12 +69,14 @@
   Defined in <code>Engine/Core/CPUBudget.cpp</code> as <code>CPUBudget::CanTakeWork()</code>.
 </p>
 
-<pre><code>if (allowance.count() &lt;= 0.0)
+<pre><code>const double currentAllowance = allowance.load(std::memory_order_relaxed);
+if (currentAllowance &lt;= 0.0)
 {
         return true;
 }
 
-return GetAccumulated() &lt; std::chrono::duration_cast&lt;std::chrono::nanoseconds&gt;(allowance);</code></pre>
+return GetAccumulated() &lt; std::chrono::duration_cast&lt;std::chrono::nanoseconds&gt;(
+           std::chrono::duration&lt;double&gt;(currentAllowance));</code></pre>
 
 <p class="meta">From Engine/Core/CPUBudget.cpp, CPUBudget::CanTakeWork()</p>
 
