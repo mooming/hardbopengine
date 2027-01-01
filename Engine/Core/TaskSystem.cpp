@@ -440,49 +440,54 @@ void TaskSystem::DispatchSuccessor(TaskID finishedTask) noexcept
 			return;
 
 		case TaskRegistry::ESuccessorState::NoDestinationStream:
-		{
-			const TaskID successorID = dispatch.successor;
-			auto log = Logger::Get(GetName());
-			log.OutError([finishedTask, successorID](auto& ls)
 			{
-				ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
-				   << " recorded a successor and closed its join, but its result packet names no destination stream, so"
-				   << " record " << successorID.index << " generation " << successorID.generation
-				   << " was never dispatched. A chain that stops here has no symptom until something downstream waits. ";
-			});
+				const TaskID successorID = dispatch.successor;
+				auto log = Logger::Get(GetName());
+				log.OutError([finishedTask, successorID](auto& ls)
+				{
+					ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
+					   << " recorded a successor and closed its join, but its result packet names no destination "
+						  "stream, so"
+					   << " record " << successorID.index << " generation " << successorID.generation
+					   << " was never dispatched. A chain that stops here has no symptom until something downstream "
+						  "waits. ";
+				});
 
-			return;
-		}
+				return;
+			}
 
 		case TaskRegistry::ESuccessorState::SuccessorMissing:
-		{
-			const TaskID successorID = dispatch.successor;
-			auto log = Logger::Get(GetName());
-			log.OutError([finishedTask, successorID](auto& ls)
 			{
-				ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
-				   << " finished, and its successor, record " << successorID.index << " generation "
-				   << successorID.generation << ", is no longer tracked. A successor released while its producer ran"
-				   << " abandoned the outcome it asked for, so nothing was dispatched. ";
-			});
+				const TaskID successorID = dispatch.successor;
+				auto log = Logger::Get(GetName());
+				log.OutError([finishedTask, successorID](auto& ls)
+				{
+					ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
+					   << " finished, and its successor, record " << successorID.index << " generation "
+					   << successorID.generation
+					   << ", is no longer tracked. A successor released while its producer ran"
+					   << " abandoned the outcome it asked for, so nothing was dispatched. ";
+				});
 
-			return;
-		}
+				return;
+			}
 
 		case TaskRegistry::ESuccessorState::NoReservedSubTask:
-		{
-			const TaskID successorID = dispatch.successor;
-			auto log = Logger::Get(GetName());
-			log.OutError([successorID](auto& ls)
 			{
-				ls << "Record " << successorID.index << " generation " << successorID.generation
-				   << " is named as a successor but reserved no subtask, so there is no work item to queue for it: an"
-				   << " outcome is delivered as one item covering the successor's whole range, which is one reserved"
-				   << " subtask. Nothing was dispatched. ";
-			});
+				const TaskID successorID = dispatch.successor;
+				auto log = Logger::Get(GetName());
+				log.OutError([successorID](auto& ls)
+				{
+					ls << "Record " << successorID.index << " generation " << successorID.generation
+					   << " is named as a successor but reserved no subtask, so there is no work item to queue for it: "
+						  "an"
+					   << " outcome is delivered as one item covering the successor's whole range, which is one "
+						  "reserved"
+					   << " subtask. Nothing was dispatched. ";
+				});
 
-			return;
-		}
+				return;
+			}
 	}
 
 	const auto destination = dispatch.destinationStream;
@@ -494,9 +499,9 @@ void TaskSystem::DispatchSuccessor(TaskID finishedTask) noexcept
 		log.OutError([finishedTask, successorID, destination, numStreams](auto& ls)
 		{
 			ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
-			   << " addressed stream " << static_cast<unsigned int>(destination) << " for record "
-			   << successorID.index << " generation " << successorID.generation << ", and this engine has "
-			   << numStreams << " streams. Nothing was dispatched. ";
+			   << " addressed stream " << static_cast<unsigned int>(destination) << " for record " << successorID.index
+			   << " generation " << successorID.generation << ", and this engine has " << numStreams
+			   << " streams. Nothing was dispatched. ";
 		});
 
 		return;

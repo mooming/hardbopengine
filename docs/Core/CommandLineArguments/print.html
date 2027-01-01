@@ -78,8 +78,8 @@
 </div>
 
 <pre><code>cout &lt;&lt; "## Command Line Arguments" &lt;&lt; endl;
-cout &lt;&lt; "# Path: " &lt;&lt; executablePath &lt;&lt; endl;
-cout &lt;&lt; "# Executable Filename: " &lt;&lt; executableFilename &lt;&lt; endl;
+cout &lt;&lt; "# Path: " &lt;&lt; executablePath.c_str() &lt;&lt; endl;
+cout &lt;&lt; "# Executable Filename: " &lt;&lt; executableFilename.c_str() &lt;&lt; endl;
 cout &lt;&lt; "# Number of Arguments = " &lt;&lt; arguments.Size() &lt;&lt; endl;</code></pre>
 
 <p class="meta">From Engine/Core/CommandLineArguments.cpp, CommandLineArguments::Print()</p>

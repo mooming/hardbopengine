@@ -93,11 +93,11 @@
   producer's destination byte along with the payload.
 </div>
 
-<pre><code>successor-&gt;GetResult() = packet;
+<pre><code>successor-&gt;task.GetResult() = packet;
+outDispatch.item = successor-&gt;task.GenerateSubTask(0, 1);
+outDispatch.state = ESuccessorState::Ready;</code></pre>
 
-streams[destination].EnqueueFifo(successor-&gt;GenerateSubTask(0, 1));</code></pre>
-
-<p class="meta">From Engine/Core/TaskSystem.cpp, TaskSystem::DispatchSuccessor()</p>
+<p class="meta">From Engine/Core/TaskRegistry.cpp, TaskRegistry::PrepareSuccessor()</p>
 
 <div class="note">
   <strong>Anything bigger than 120 bytes of payload is the task's problem.</strong> The engine's knowledge of results

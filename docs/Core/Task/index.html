@@ -94,9 +94,12 @@
   <a href="../TaskSystem/dispatch-successor.html">TaskSystem::DispatchSuccessor</a>).
 </p>
 
-<pre><code>if (workItem-&gt;Run(*task))
+<pre><code>if (workItem-&gt;Run())
 {
-        taskSys.DispatchSuccessor(task-&gt;GetID());
+        if (taskSys.ReportFinishedSubTask(finishedID))
+        {
+                taskSys.DispatchSuccessor(finishedID);
+        }
 }</code></pre>
 
 <p class="meta">From Engine/Core/TaskStream.cpp, in <code>TaskStream::Update()</code></p>

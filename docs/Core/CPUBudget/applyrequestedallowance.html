@@ -77,7 +77,7 @@ if (requested == PendingAllowanceNone)
 }
 
 allowance.store(std::chrono::duration&lt;double&gt;(std::chrono::nanoseconds(requested)).count(),
-                std::memory_order_release);
+                                std::memory_order_release);
 
 return GetAllowance();</code></pre>
 
