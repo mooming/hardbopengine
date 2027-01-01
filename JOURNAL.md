@@ -1,5 +1,25 @@
 # Journal
 
+## 2026-12-31 18:20 — the stack's ABA window is closed by a tagged head
+
+The one exposure the recycled-node stress could not prove away is gone. The head is a sixteen-byte pair - node pointer
+plus a sixty-four-bit generation that every successful head change increments - and the pair swaps through one
+double-width compare-and-swap, so a node re-pushed between a reader's load and its exchange fails the reader instead of
+impersonating its past self. The wrap after two to the sixty-four successful changes is the caveat the reference records.
+
+The primitive that makes it possible is new: `OSAL/Atomic128`, a load and a strong exchange over `__uint128_t` builtins
+on GCC and Clang - `cmpxchg16b` on x86-64 through a `target("cx16")` attribute on the function itself, the single-instruction
+`caspal` on arm64 - and `_InterlockedCompareExchange128` under MSVC x64, with an `#error` guard for anything else. No
+platform takes a locked fallback, which was the whole reason this fix had waited. Codegen verified by objdump on both
+architectures this machine builds; the Windows path compiles on the next Windows pass. Two side findings fixed on the
+way: the copy and move deletions had to become explicit, because the tagged head is copyable storage where `std::atomic`
+was not, and the Release build needed `<atomic>` back for the memory-order constants the links still use.
+
+Verification: Dev suite 75 collections / 478 testlets, build gate twelve of twelve, sanitizer suite 476 testlets with
+zero warnings, signatures verbatim on both classes, seven drifted OSAL quotations restored while the gate's scope
+reached that module. Unchanged and still recorded: the WindowsIntrinsic and Test-module pages the coverage sweep has
+listed all along.
+
 ## 2026-12-31 17:20 — gates all green, sixteen commits waiting for the push
 
 The reference followed every contract change: WorkItem as the snapshot, the two new TaskRegistry methods with their
