@@ -63,6 +63,7 @@
 #include "Memory/StackAllocator.h"
 #include "Memory/SystemAllocator.h"
 #include "Memory/ThreadSafeMultiPoolAllocator.h"
+#include "OSAL/Atomic128.h"
 #include "OSAL/OSConsole.h"
 #include "OSAL/OSDebug.h"
 #include "OSAL/OSInputOutput.h"
@@ -157,7 +158,8 @@ void RegisterSuite()
 
 	testEnv.AddTestCollection<SystemAllocatorTest>("System allocator round trips and alignment");
 	testEnv.AddTestCollection<BaseAllocatorTest>("The allocator funnel's base path");
-	testEnv.AddTestCollection<InlinePoolAllocatorTest>("Inline pool allocator blocks and fallback to the memory manager");
+	testEnv.AddTestCollection<InlinePoolAllocatorTest>(
+			"Inline pool allocator blocks and fallback to the memory manager");
 	testEnv.AddTestCollection<InlineMonotonicAllocatorTest>("Inline monotonic allocator bump allocation");
 	testEnv.AddTestCollection<StackAllocatorTest>("Stack allocator LIFO discipline");
 	testEnv.AddTestCollection<PoolAllocatorTest>("Fixed-size pool allocate and free cycles");
@@ -166,6 +168,7 @@ void RegisterSuite()
 	testEnv.AddTestCollection<ThreadSafeMultiPoolAllocatorTest>("Thread-safe multi-pool concurrent allocation");
 	testEnv.AddTestCollection<GlobalAllocationTest>("Global allocation counting and tracking");
 	testEnv.AddTestCollection<OSDebugTest>("OS debug helpers and diagnostics output");
+	testEnv.AddTestCollection<Atomic128Test>("128-bit atomic load and compare-exchange");
 	testEnv.AddTestCollection<OSInputOutputTest>("File open, read, write and mapping round trips");
 	testEnv.AddTestCollection<OSNetworkTest>("Socket TCP and UDP round trips on the loopback");
 	testEnv.AddTestCollection<VirtualFileTest>("Chunked virtual file with the ladder, LRU and refresh");

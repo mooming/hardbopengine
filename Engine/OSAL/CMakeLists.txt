@@ -38,6 +38,7 @@ include_directories ( ${CMAKE_SOURCE_DIR}
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
 add_library (OSAL STATIC 
  Application.cpp
+ Atomic128.cpp
  Directory.cpp
  LinuxAbstractLayer.cpp
  LinuxApplication.cpp
@@ -89,6 +90,7 @@ add_library (OSAL STATIC
  WindowsProtectionMode.cpp
  WindowsThread.cpp
  Application.h
+ Atomic128.h
  Directory.h
  OSConsole.h
  OSConsoleBuffer.h

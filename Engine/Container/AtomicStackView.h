@@ -3,8 +3,11 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 
+#include "OSAL/Atomic128.h"
 #include "OSAL/Intrinsic.h"
+
 
 namespace hbe
 {
@@ -20,52 +23,80 @@ public:
 	using ConstIterator = const T*;
 
 private:
-	static_assert(std::atomic<T*>::is_always_lock_free,
-				  "The speicified type is not always lock free on this platfrom.");
-	std::atomic<T*> top;
+	static_assert(sizeof(T*) == 8, "The tagged head needs a 64-bit node pointer.");
+
+	struct TaggedHead
+	{
+		T* node;
+		std::uint64_t tag;
+	};
+
+	mutable Atomic128 head;
 
 public:
 	AtomicStackView() noexcept
-		: top(nullptr)
+		: head{0, 0}
 	{
 	}
 
 	~AtomicStackView() = default;
 
+	AtomicStackView(const AtomicStackView&) = delete;
+	AtomicStackView& operator=(const AtomicStackView&) = delete;
+
 	void Push(T& newItem) noexcept
 	{
-		T* expected = top.load(std::memory_order_relaxed);
-		newItem.next.store(expected, std::memory_order_relaxed);
+		Atomic128 expected = AtomicLoad128(head);
+		TaggedHead current = Unpack(expected);
+		newItem.next.store(current.node, std::memory_order_relaxed);
 
-		while (!top.compare_exchange_weak(expected, &newItem, std::memory_order_release, std::memory_order_relaxed))
+		Atomic128 desired = Pack(TaggedHead{&newItem, current.tag + 1});
+		while (!AtomicCompareExchange128(head, expected, desired))
 		{
-			newItem.next.store(expected, std::memory_order_relaxed);
+			current = Unpack(expected);
+			newItem.next.store(current.node, std::memory_order_relaxed);
+			desired = Pack(TaggedHead{&newItem, current.tag + 1});
 		}
 	}
 
 	T* Pop() noexcept
 	{
-		T* node = top.load(std::memory_order_acquire);
-		if (unlikely(node == nullptr))
+		Atomic128 expected = AtomicLoad128(head);
+		TaggedHead current = Unpack(expected);
+		if (current.node == nullptr)
 		{
 			return nullptr;
 		}
 
-		while (!top.compare_exchange_weak(node, node->next.load(std::memory_order_acquire),
-										  std::memory_order_acq_rel, std::memory_order_acquire))
+		Atomic128 desired = Pack(TaggedHead{current.node->next.load(std::memory_order_acquire), current.tag + 1});
+		while (!AtomicCompareExchange128(head, expected, desired))
 		{
-			if (node == nullptr)
+			current = Unpack(expected);
+			if (current.node == nullptr)
 			{
 				return nullptr;
 			}
+
+			desired = Pack(TaggedHead{current.node->next.load(std::memory_order_acquire), current.tag + 1});
 		}
 
-		return node;
+		return current.node;
 	}
 
 	[[nodiscard]] bool IsEmpty() const noexcept
 	{
-		return top.load(std::memory_order_relaxed) == nullptr;
+		return Unpack(AtomicLoad128(head)).node == nullptr;
+	}
+
+private:
+	static Atomic128 Pack(const TaggedHead& tagged) noexcept
+	{
+		return Atomic128{reinterpret_cast<std::uint64_t>(tagged.node), tagged.tag};
+	}
+
+	static TaggedHead Unpack(const Atomic128& word) noexcept
+	{
+		return TaggedHead{reinterpret_cast<T*>(word.low), word.high};
 	}
 };
 } // namespace hbe
