@@ -312,9 +312,9 @@ private:
 
 	std::array<hbe::TaskID, MaxItems> ids{hbe::TaskID{}, hbe::TaskID{}, hbe::TaskID{}, hbe::TaskID{}};
 
-	int asks = 0;
+	std::atomic<int> asks{0};
 
-	int handed = 0;
+	std::atomic<int> handed{0};
 
 public:
 	DrainingProvider(hbe::StaticString name, hbe::TaskSystem& system, DrainObservation& target) noexcept
@@ -331,7 +331,7 @@ public:
 
 	std::optional<hbe::WorkItem> Produce(const hbe::TaskProduceContext& context) noexcept override
 	{
-		++asks;
+		asks.fetch_add(1, std::memory_order_relaxed);
 
 		if (handed >= MaxItems || !produceResult)
 		{
@@ -345,7 +345,7 @@ public:
 		}
 
 		ids[handed] = id;
-		++handed;
+		handed.fetch_add(1, std::memory_order_relaxed);
 
 		hbe::Task* task = system.FindTask(id);
 		if (task == nullptr)
@@ -365,12 +365,12 @@ public:
 
 	[[nodiscard]] int GetAsks() const noexcept
 	{
-		return asks;
+		return asks.load(std::memory_order_relaxed);
 	}
 
 	[[nodiscard]] int GetHanded() const noexcept
 	{
-		return handed;
+		return handed.load(std::memory_order_relaxed);
 	}
 
 	void ReleaseItems() noexcept

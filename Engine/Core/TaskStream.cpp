@@ -201,7 +201,7 @@ void TaskStream::CloseDrivenStream() noexcept
 		});
 	}
 
-	Logger::Get(name).Out([name = name, passes = drivenPassCount](auto& ls)
+	Logger::Get(name).Out([name = name, passes = drivenPassCount.load(std::memory_order_relaxed)](auto& ls)
 	{ ls << name.c_str() << " closed after " << passes << " driven pass(es)."; });
 }
 
@@ -376,7 +376,7 @@ bool TaskStream::Update()
 		}
 	} pumpGuard{isPumping};
 
-	++drivenPassCount;
+	drivenPassCount.fetch_add(1, std::memory_order_relaxed);
 
 	postedTasks.ProcessTasks();
 
@@ -702,7 +702,7 @@ std::size_t TaskStream::CountPendingItems() const noexcept
 
 std::uint64_t TaskStream::GetDrivenPassCount() const noexcept
 {
-	return drivenPassCount;
+	return drivenPassCount.load(std::memory_order_relaxed);
 }
 
 bool TaskStream::IsDrivenByShutdownPump() const noexcept

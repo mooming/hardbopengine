@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Config/BuildConfig.h"
+#include "Engine/Engine.h"
 #include "OSAL/OSFileHandle.h"
 #include "OSAL/OSInputOutput.h"
 #include "OSAL/OSProcess.h"
@@ -160,7 +161,13 @@ void EmitTaggedLine(const char* label, std::string& line)
 	}
 
 	StripEscapes(line);
-	std::fprintf(stdout, "[%s] %s\n", label, line.c_str());
+
+	std::string text = "[";
+	text += label;
+	text += "] ";
+	text += line;
+
+	Engine::Get().ConsoleOutLn(text.c_str());
 }
 
 void EmitCompleteLines(const char* label, std::string& pending)
@@ -202,6 +209,16 @@ ETestletResult ClassifyExitCode(const int exitCode)
 	return exitCode == 1 ? ETestletResult::Failed : ETestletResult::Crashed;
 }
 
+void ReportLine(const char* label, const char* text)
+{
+	std::string line = "[";
+	line += label;
+	line += "] ";
+	line += text;
+
+	Engine::Get().ConsoleOutLn(line.c_str());
+}
+
 void RecordOutcome(TestEnv& testEnv, const std::size_t testletIndex, const ETestletResult observed, const int exitCode)
 {
 	const char* label = testEnv.GetTestletLabel(testletIndex);
@@ -213,25 +230,25 @@ void RecordOutcome(TestEnv& testEnv, const std::size_t testletIndex, const ETest
 	switch (observed)
 	{
 		case ETestletResult::Passed:
-			std::fprintf(stdout, "[%s] passed\n", label);
+			ReportLine(label, "passed");
 			break;
 		case ETestletResult::Failed:
-			std::fprintf(stdout, "[%s] FAILED (exit code %d)\n", label, exitCode);
+			ReportLine(label, ("FAILED (exit code " + std::to_string(exitCode) + ")").c_str());
 			break;
 		case ETestletResult::Crashed:
-			std::fprintf(stdout, "[%s] crashed (exit code %d)\n", label, exitCode);
+			ReportLine(label, ("crashed (exit code " + std::to_string(exitCode) + ")").c_str());
 			break;
 		case ETestletResult::TimedOut:
-			std::fprintf(stdout, "[%s] TIMEOUT (killed past its deadline)\n", label);
+			ReportLine(label, "TIMEOUT (killed past its deadline)");
 			break;
 		case ETestletResult::SpawnFailed:
-			std::fprintf(stdout, "[%s] could not spawn a child process\n", label);
+			ReportLine(label, "could not spawn a child process");
 			break;
 	}
 
 	if (asDesigned && observed != ETestletResult::Passed)
 	{
-		std::fprintf(stdout, "[%s] passed as designed\n", label);
+		ReportLine(label, "passed as designed");
 	}
 
 	testEnv.NoteChildResult(testletIndex, asDesigned ? ETestletResult::Passed : observed);

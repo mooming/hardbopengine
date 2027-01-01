@@ -81,7 +81,7 @@ void RecordWriteAt(const uint16_t column, const uint16_t row, const char* text) 
 
 		target.replace(startByte, endByte - startByte, text);
 	}
-	catch (...)
+	catch (...) // hb-standards:ignore
 	{
 	}
 }
@@ -115,7 +115,7 @@ bool CaptureScreenText(std::string& text) noexcept
 
 		return true;
 	}
-	catch (...)
+	catch (...) // hb-standards:ignore
 	{
 		return false;
 	}
@@ -148,7 +148,7 @@ bool SaveScreenText(const char* path) noexcept
 
 		return file.good();
 	}
-	catch (...)
+	catch (...) // hb-standards:ignore
 	{
 		return false;
 	}
@@ -217,8 +217,7 @@ void OSConsoleTest::Prepare()
 			}
 		}
 #else
-		ls << "Process spawn is not implemented on this platform yet, so the windowed demo cannot start"
-		   << lfwarn;
+		ls << "Process spawn is not implemented on this platform yet, so the windowed demo cannot start" << lfwarn;
 
 		return;
 #endif
@@ -321,8 +320,8 @@ void OSConsoleTest::Prepare()
 		while (position <= captured.size())
 		{
 			const auto newline = captured.find('\n', position);
-			lines.push_back(captured.substr(position,
-				newline == std::string::npos ? std::string::npos : newline - position));
+			lines.push_back(
+					captured.substr(position, newline == std::string::npos ? std::string::npos : newline - position));
 
 			if (newline == std::string::npos)
 			{
@@ -384,8 +383,8 @@ void OSConsoleTest::Prepare()
 
 			for (std::size_t index = 0; index < points.size() && index < 15; ++index)
 			{
-				if (points[index] == 0x2551 || points[index] == 0x2502 || points[index] == 0x256C
-					|| points[index] == 0x2560 || points[index] == 0x2563)
+				if (points[index] == 0x2551 || points[index] == 0x2502 || points[index] == 0x256C ||
+					points[index] == 0x2560 || points[index] == 0x2563)
 				{
 					columns.push_back(index);
 				}
@@ -400,8 +399,7 @@ void OSConsoleTest::Prepare()
 		{
 			if (verticalsAt(lines[index]) != expected)
 			{
-				ls << "Table row " << index << " should hold verticals at 0, 7 and 14, got: "
-				   << lines[index] << lferr;
+				ls << "Table row " << index << " should hold verticals at 0, 7 and 14, got: " << lines[index] << lferr;
 
 				return;
 			}

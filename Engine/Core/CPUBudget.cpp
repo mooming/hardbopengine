@@ -9,12 +9,12 @@
 
 void hbe::CPUBudget::Configure(std::chrono::duration<double> newAllowance) noexcept
 {
-	allowance = newAllowance;
+	allowance.store(newAllowance.count(), std::memory_order_release);
 }
 
 std::chrono::duration<double> hbe::CPUBudget::GetAllowance() const noexcept
 {
-	return allowance;
+	return std::chrono::duration<double>(allowance.load(std::memory_order_relaxed));
 }
 
 void hbe::CPUBudget::BeginTask() noexcept
@@ -62,19 +62,22 @@ std::optional<std::chrono::duration<double>> hbe::CPUBudget::ApplyRequestedAllow
 		return std::nullopt;
 	}
 
-	allowance = std::chrono::duration_cast<std::chrono::duration<double>>(std::chrono::nanoseconds(requested));
+	allowance.store(std::chrono::duration<double>(std::chrono::nanoseconds(requested)).count(),
+					std::memory_order_release);
 
-	return allowance;
+	return GetAllowance();
 }
 
 bool hbe::CPUBudget::CanTakeWork() const noexcept
 {
-	if (allowance.count() <= 0.0)
+	const double currentAllowance = allowance.load(std::memory_order_relaxed);
+	if (currentAllowance <= 0.0)
 	{
 		return true;
 	}
 
-	return GetAccumulated() < std::chrono::duration_cast<std::chrono::nanoseconds>(allowance);
+	return GetAccumulated() < std::chrono::duration_cast<std::chrono::nanoseconds>(
+			   std::chrono::duration<double>(currentAllowance));
 }
 
 #ifdef TEST_ENABLED

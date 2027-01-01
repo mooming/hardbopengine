@@ -15,7 +15,7 @@ class CPUBudget
 private:
 	static constexpr long long PendingAllowanceNone = -1;
 
-	std::chrono::duration<double> allowance{};
+	std::atomic<double> allowance{0.0};
 
 	std::atomic<long long> requestedAllowanceNanos{PendingAllowanceNone};
 	std::atomic<uint64_t> accumulatedCycles{0};

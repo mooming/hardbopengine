@@ -81,7 +81,7 @@ private:
 	std::atomic<bool> closeRequested;
 	std::atomic<bool> isClosed;
 
-	std::uint64_t drivenPassCount;
+	std::atomic<std::uint64_t> drivenPassCount;
 
 	MainThreadTaskQueue postedTasks;
 

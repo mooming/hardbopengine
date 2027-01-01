@@ -54,7 +54,6 @@ void StartParentWatchdog(const std::uint64_t parentPid)
 		{
 			return;
 		}
-
 		while (::WaitForSingleObject(parent, 50) == WAIT_TIMEOUT)
 		{
 		}
@@ -702,15 +701,16 @@ int main(int argc, const char* argv[]) noexcept
 
 		if (!decided)
 		{
-			std::cout << "EngineTest: the picker closed without an answer, so the whole suite runs." << std::endl;
+			hengine.ConsoleOutLn("EngineTest: the picker closed without an answer, so the whole suite runs.");
 		}
 	}
 	else if (runAll || wantConsoleDemo || wantConsole)
 	{
 		if (runAll)
 		{
-			std::cout << "EngineTest: running all " << testEnv.GetTestletCount() << " testlets of "
-					  << testEnv.GetCollectionCount() << " collections." << std::endl;
+			hengine.ConsoleOutLn(("EngineTest: running all " + std::to_string(testEnv.GetTestletCount()) +
+								  " testlets of " + std::to_string(testEnv.GetCollectionCount()) + " collections.")
+										 .c_str());
 		}
 	}
 	else if (hbe::TestSelector::IsInteractive())
@@ -724,7 +724,7 @@ int main(int argc, const char* argv[]) noexcept
 
 		if (picked->empty())
 		{
-			std::cout << "EngineTest: nothing was ticked, so nothing runs" << std::endl;
+			hengine.ConsoleOutLn("EngineTest: nothing was ticked, so nothing runs");
 
 			return 0;
 		}
@@ -733,8 +733,8 @@ int main(int argc, const char* argv[]) noexcept
 	}
 	else
 	{
-		std::cout << "EngineTest: running the whole suite. --info lists the collections, --collection <name> "
-				  << "and --testlet <index> run a subset, --help shows everything." << std::endl;
+		hengine.ConsoleOutLn("EngineTest: running the whole suite. --info lists the collections, --collection <name> "
+							 "and --testlet <index> run a subset, --help shows everything.");
 	}
 
 	hbe::RunTestletsAsProcesses(selfPath, testEnv);
@@ -796,7 +796,7 @@ int main(int argc, const char* argv[]) noexcept
 	}
 	else
 	{
-		std::cout << tallyBlock << summaryLine << std::endl;
+		hengine.ConsoleOutLn((tallyBlock + summaryLine).c_str());
 	}
 
 	return exitCode;
