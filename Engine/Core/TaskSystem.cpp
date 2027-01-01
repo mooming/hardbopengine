@@ -814,8 +814,10 @@ void TaskSystem::BuildStreams()
 
 #ifdef TEST_ENABLED
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <vector>
 #include "Engine/Engine.h"
 #include "OSAL/Intrinsic.h"
@@ -1520,7 +1522,7 @@ void TaskSystemTest::Prepare()
 		constexpr std::size_t NumSubtasks = 5;
 		constexpr std::size_t Increment = Count / NumSubtasks;
 
-		double result = 0;
+		std::array<double, NumSubtasks> partials{};
 
 		auto func = [](void* userData, std::size_t start, std::size_t end) -> std::size_t
 		{
@@ -1534,14 +1536,13 @@ void TaskSystemTest::Prepare()
 				taskResult += value;
 			}
 
-			auto* totalSumPtr = static_cast<double*>(userData);
-			double& totalSum = *totalSumPtr;
-			totalSum += static_cast<float>(taskResult);
+			auto* partialSumPtr = static_cast<double*>(userData);
+			partialSumPtr[start / Increment] += static_cast<float>(taskResult);
 
 			return incEnd - start;
 		};
 
-		const TrackedTask trackedTask("TestTask", func, &result);
+		const TrackedTask trackedTask("TestTask", func, partials.data());
 		auto& task = *trackedTask;
 		if (task.HasDone())
 		{
@@ -1563,6 +1564,8 @@ void TaskSystemTest::Prepare()
 		{
 			ls << "The task should be marked done after running." << lferr;
 		}
+
+		const double result = std::accumulate(partials.begin(), partials.end(), 0.0);
 
 		constexpr double EulerAnswer = Pi * Pi / 6.0;
 		ls << "Test Result = " << result << ", Pi/6 = " << EulerAnswer << lf;

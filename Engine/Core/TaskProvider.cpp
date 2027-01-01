@@ -258,11 +258,11 @@ class RecordingProvider final : public hbe::TaskProvider
 public:
 	using TaskProvider::TaskProvider;
 
-	int produceCalls = 0;
+	std::atomic<int> produceCalls{0};
 
-	hbe::TStreamIndex lastStream = -1;
+	std::atomic<hbe::TStreamIndex> lastStream{-1};
 
-	hbe::time::TEngineTimePoint lastNow{};
+	std::atomic<hbe::time::TEngineTimePoint> lastNow{hbe::time::TEngineTimePoint{}};
 
 	bool produceResult = true;
 
@@ -275,9 +275,9 @@ public:
 
 	std::optional<hbe::WorkItem> Produce(const hbe::TaskProduceContext& context) noexcept override
 	{
-		++produceCalls;
-		lastStream = context.stream;
-		lastNow = context.now;
+		produceCalls.fetch_add(1, std::memory_order_relaxed);
+		lastStream.store(context.stream, std::memory_order_relaxed);
+		lastNow.store(context.now, std::memory_order_relaxed);
 
 		if (!produceResult)
 		{
@@ -459,13 +459,14 @@ void hbe::TaskProviderTest::Prepare()
 			ls << "Produce was told it was producing into stream " << provider.lastStream << ", not stream 3." << lferr;
 		}
 
-		if (provider.lastNow < before || provider.lastNow > after)
+		const auto handedNow = provider.lastNow.load(std::memory_order_relaxed);
+		if (handedNow < before || handedNow > after)
 		{
 			ls << "The context's clock reading was taken outside the call, so it is not a reading of this drain."
 			   << lferr;
 		}
 
-		if (provider.lastNow < time::GetEngineEpoch())
+		if (handedNow < time::GetEngineEpoch())
 		{
 			ls << "The context's clock reading predates the engine epoch, which means it was not taken in the epoch's "
 				  "time base."
