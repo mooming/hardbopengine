@@ -1,5 +1,18 @@
 # Journal
 
+## 2026-12-31 17:20 — gates all green, sixteen commits waiting for the push
+
+The reference followed every contract change: WorkItem as the snapshot, the two new TaskRegistry methods with their
+pages and nested types, TaskSystem's locked successor decision, the acquire behind NumFinishedSubTasks, CPUBudget's
+atomic allowance, the driven-pass counter, and the AtomicStackView link with the ABA window recorded as the one
+exposure the stack still carries. The quotation checker's one lesson worth keeping: a quoted run's interior
+indentation must match the source's tab-expanded columns exactly - tab width eight - and the run's first line is the
+only line whose indent is free. The stale CommandLineArguments quotes were the String explicit-cast change the
+earlier session made, now caught by the checker. Final state: lint zero failures, 775 pages valid, signatures
+verbatim on seven classes, Dev suite 74/476, sanitizer suite 476 testlets with zero warnings. Still open, recorded:
+the tagged-head decision for the stack's ABA window, and the five missing Pipeline pages in Core (the unfinished
+feature's headers).
+
 ## 2026-12-31 16:40 — the sanitizer suite is clean: 476 testlets, zero race warnings
 
 The last family fell in three moves. The work item became a snapshot of its task - it carries the runnable and the
