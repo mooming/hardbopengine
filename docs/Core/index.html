@@ -51,6 +51,7 @@
     <li><a href="#taskstreamaffinity">TaskStreamAffinity</a></li>
     <li><a href="#tasksystem">TaskSystem</a></li>
     <li><a href="#mainthreadtaskqueue">MainThreadTaskQueue</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
     <li><a href="#componentstate">ComponentState</a></li>
     <li><a href="#component">Component</a></li>
     <li><a href="#componentsystem">ComponentSystem</a></li>
@@ -126,6 +127,11 @@
   <tr><td id="cpubudget"><a href="CPUBudget/index.html">CPUBudget</a></td><td>Class</td><td>CPUBudget.h</td><td>One stream's allowance of measured CPU time, spent as work runs</td></tr>
   <tr><td id="tasksystem"><a href="TaskSystem/index.html">TaskSystem</a></td><td>Class</td><td>TaskSystem.h</td><td>Owns the streams and the general queue</td></tr>
   <tr><td><a href="MainThreadTaskQueue/index.html">MainThreadTaskQueue</a></td><td>Class</td><td>MainThreadTaskQueue.h</td><td>Thread-safe queue feeding the main thread</td></tr>
+  <tr><td id="pipeline"><a href="PipelineTypes/index.html">PipelineTypes</a></td><td>Alias set</td><td>PipelineTypes.h</td><td>Stage identity, request identity, batch views and the type stamp — the pipeline's shared vocabulary</td></tr>
+  <tr><td><a href="Batch/index.html">Batch</a></td><td>Struct</td><td>Batch.h</td><td>The 32-byte handle one stage hands the next: element-type stamp, request, data pointer, count</td></tr>
+  <tr><td><a href="StageChannel/index.html">StageChannel</a></td><td>Class template</td><td>StageChannel.h</td><td>The bounded lock-free queue between two stages, with the slot-ownership push/pop handshake</td></tr>
+  <tr><td><a href="PipelineStageConfig/index.html">PipelineStageConfig</a></td><td>Struct</td><td>PipelineStageConfig.h</td><td>One stage's requested stream, priority and batch sizing</td></tr>
+  <tr><td><a href="PipelineDefinition/index.html">PipelineDefinition</a></td><td>Class</td><td>PipelineDefinition.h</td><td>The description of a stage graph — declared, implementation pending</td></tr>
   <tr><td><a href="TaskProvider/index.html">TaskProvider</a></td><td>Abstract class</td><td>TaskProvider.h</td><td>A producer of tasks: asked for work by the streams it attaches to, and drained rather than fed</td></tr>
   <tr><td id="taskhandle"><a href="TaskHandle/index.html">TaskHandle</a></td><td>Class</td><td>TaskProvider.h</td><td>Control token that can ask one TaskProvider to stop producing</td></tr>
   <tr><td id="taskproducecontext"><a href="TaskProduceContext/index.html">TaskProduceContext</a></td><td>Struct</td><td>TaskProvider.h</td><td>The two facts a stream hands a provider: which stream is asking, and when</td></tr>

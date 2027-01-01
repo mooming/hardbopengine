@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This entry</h3>
+  <ul>
+    <li><a href="#description">Entry description</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  PipelineTypes
+</p>
+
+<h1>Batch</h1>
+<p class="subtitle">
+    <span class="tag">Engine/Core/Batch.h</span>
+  <span class="tag">namespace hbe::pipeline</span>
+  <span class="tag">final, aggregate</span>
+  the handle one stage hands the next: a pointer, a count, and the two identities that survive the hop
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A <code>Batch</code> is the unit of transfer between pipeline stages — not the data itself, but the handle that
+  names it: which element type it carries (<code>typeID</code>), which request it belongs to
+  (<code>requestID</code>), where the items live (<code>data</code>), and how many there are (<code>count</code>).
+  The batch is deliberately an <strong>aggregate</strong>: no user-declared constructor, trivially copyable,
+  trivially destructible — decided by the testlets in <code>Engine/Core/Batch.cpp</code> and pinned there with
+  <code>static_assert</code>s. A handle travels by plain copy on every channel hop, and a ring slot is reused as
+  raw bytes without running destructors, so both properties are load-bearing, not incidental. On a 64-bit platform
+  the four members pack to exactly 32 bytes.
+</p>
+
+<p>
+  The members are all <code>const</code>: a batch, once formed, describes a fixed fact about produced data, and the
+  stage that formed it never mutates the description again. The default-constructed batch is the null batch —
+  <code>data == nullptr</code>, <code>count == 0</code> — which is what
+  <a href="../StageChannel/pop.html"><code>StageChannel::Pop</code></a> returns when a channel has nothing to give.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — <code>Batch</code> is not a template. The element type is stamped into <code>typeID</code> rather than
+carried in the type system, which is what lets one
+<a href="../StageChannel/index.html"><code>StageChannel</code></a> queue
+(<code>AtomicFixedRingMPSC&lt;Batch&gt;</code>) serve every element type in the graph.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>const TypeID typeID</code></td><td><code>0</code></td><td>The element-type stamp from <a href="../PipelineTypes/index.html"><code>GetTypeID&lt;T&gt;</code></a> — zero only in the null batch</td></tr>
+  <tr><td><code>const RequestID requestID</code></td><td><code>0</code></td><td>Which request the items answer; survives every hop through the graph</td></tr>
+  <tr><td><code>void* const data</code></td><td><code>nullptr</code></td><td>The first item of the batch — a slot allocated through <a href="../StageChannel/allocate-slot.html"><code>StageChannel::AllocateSlot</code></a>, owned by the channel's queue once pushed</td></tr>
+  <tr><td><code>const TSize count</code></td><td><code>0</code></td><td>How many items of the element type <code>data</code> holds</td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Method</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="is-valid.html">IsValid</a></td>
+      <td class="sig">[[nodiscard]] bool IsValid() const noexcept</td>
+      <td>False exactly for the null batch — the empty word of the whole transfer vocabulary.</td></tr>
+</table>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>
+  This page documents the class completely: all four data members and the one method. The aggregate construction
+  forms — ordered, designated, partial — are covered by the testlet in <code>Engine/Core/Batch.cpp</code>, whose
+  <code>static_assert</code>s pin the aggregate, trivially-copyable and trivially-destructible contract this page
+  describes.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; Batch</a></span>
+  <span><a href="index.html#methods">All Batch methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

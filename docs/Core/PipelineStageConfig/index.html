@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PipelineStageConfig — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This entry</h3>
+  <ul>
+    <li><a href="#description">Entry description</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  PipelineTypes
+</p>
+
+<h1>PipelineStageConfig</h1>
+<p class="subtitle">
+    <span class="tag">Engine/Core/PipelineStageConfig.h</span>
+  <span class="tag">namespace hbe::pipeline</span>
+  <span class="tag">final, aggregate</span>
+  how one stage wants to run: its name, stream, priority, and batch sizing
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A <code>PipelineStageConfig</code> is the caller's description of one stage — the plain-data half of the
+  definition, alongside the job bodies that <a href="../PipelineDefinition/index.html"><code>PipelineDefinition</code></a>
+  attaches. Five fields, no methods, no invariants beyond their meanings: where the stage's work lands
+  (<a href="../TaskStream/index.html"><code>stream</code></a>), how urgently it runs
+  (<code>priority</code>), and how its batches are sized and buffered (<code>batchSize</code>,
+  <code>capacity</code>). The fields are public and mutable by design — a config is built, adjusted, then consumed
+  when the pipeline is compiled into channels and stages.
+</p>
+
+<p>
+  The one class constant, <code>AutoCapacity</code>, is the "size yourself" signal: a capacity of zero tells the
+  receiving <a href="../StageChannel/index.html"><code>StageChannel</code></a> to take
+  <a href="../PipelineTypes/index.html"><code>DefaultCapacityBatches</code></a> instead of the caller's word.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>TSize AutoCapacity</code></td><td><code>0</code></td><td>The class constant meaning "let the channel size itself" — never a real capacity</td></tr>
+  <tr><td><code>StaticString name</code></td><td><code>""</code></td><td>The stage's name, for logs and the definition's own bookkeeping</td></tr>
+  <tr><td><code>TStreamIndex stream</code></td><td><code>0</code></td><td>Which task stream the stage's work lands on</td></tr>
+  <tr><td><code>uint8_t priority</code></td><td><code>0</code></td><td>The stage's urgency within its stream</td></tr>
+  <tr><td><code>TSize batchSize</code></td><td><code>0</code></td><td>Items per batch the stage's producer fills — the slot size <a href="../StageChannel/allocate-slot.html"><code>AllocateSlot</code></a> is called with</td></tr>
+  <tr><td><code>TSize capacity</code></td><td><code>AutoCapacity</code></td><td>Batches the stage's channel buffers, or <code>AutoCapacity</code> for the default of <code>DefaultCapacityBatches</code></td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<p>None — the type is pure data, and its behaviour lives where the config is consumed: the
+<a href="../StageChannel/constructors.html"><code>StageChannel</code> constructor</a> reads
+<code>capacity</code>, the definition builder reads the rest.</p>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>
+  This page documents the class completely: the one constant and all five data members. The header declares
+  nothing else.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; PipelineStageConfig</a></span>
+  <span><a href="index.html#methods">All PipelineStageConfig methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

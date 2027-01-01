@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageChannel::IsClosed — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">StageChannel</a> / IsClosed
+</p>
+
+<h1><span class="fn">IsClosed</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::pipeline::StageChannel</span>
+  <span class="tag">Engine/Core/StageChannel.h</span>
+  the relaxed read of the close flag
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] bool IsClosed() const noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  The close flag read with relaxed ordering — a query, not a synchronisation point. The acquire pair that makes
+  closing safe lives in <a href="push.html"><code>Push</code></a>; a caller of this predicate wants a prompt answer
+  about the channel's state, not to establish happens-before with the closer. A <code>true</code> answer does not
+  mean the channel is empty — batches queued before the close are still there for
+  <a href="pop.html"><code>Pop</code></a>.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<p>None.</p>
+
+<h2 id="return">Return value</h2>
+
+<p><code>true</code> once <a href="close.html"><code>Close</code></a> has run; the value a producer would see is decided by Push's acquire, not by this read.</p>
+
+<h2 id="example">Examples</h2>
+
+None today — the flag's two acquire/release users are Push and Close; the predicate is the public spelling offered for callers outside the template.
+<footer class="prevnext">
+  <span><a href="index.html">&larr; StageChannel</a></span>
+  <span><a href="index.html#methods">All StageChannel methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

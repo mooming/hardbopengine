@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PipelineDefinition::AddJob — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">PipelineDefinition</a> / AddJob
+</p>
+
+<h1><span class="fn">AddJob</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::pipeline::PipelineDefinition</span>
+  <span class="tag">Engine/Core/PipelineDefinition.h</span>
+  attach one job body to a stage, with its own concurrency
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>void AddJob(TStageID stageIndex, TJob job, uint8_t numConcurrency = 1)</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Declared in the header; the definition is pending — <code>Engine/Core/PipelineDefinition.cpp</code> carries the
+  include and nothing else. A <code>TJob</code> is a plain function pointer taking the item index
+  (<code>void (*)(TSize index)</code>) — the same shape <a href="../TaskStream/index.html"><code>TaskStream</code></a>
+  executes for a <a href="../WorkItem/index.html"><code>WorkItem</code></a> range, which is why a stage's jobs map
+  onto the existing task machinery rather than a new one. The concurrency of one job is a per-job property, not a
+  per-stage one: two jobs on one stage may run at different widths, and the stage's contribution to
+  <a href="get-max-concurrency.html"><code>GetMaxConcurrency</code></a> is the widest of its jobs.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>stageIndex</code></td><td><code>TStageID</code></td><td>A value returned by <a href="add-stage.html"><code>AddStage</code></a> — not a stage count or anything derived.</td></tr>
+  <tr><td><code>job</code></td><td><code>TJob</code></td><td>The function body to run per item; <code>void (*)(TSize index)</code>.</td></tr>
+  <tr><td><code>numConcurrency</code></td><td><code>uint8_t</code></td><td>How many invocations of this job may run at once; defaults to 1.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+The signature pins the shape the scheduler will assume:
+<footer class="prevnext">
+  <span><a href="index.html">&larr; PipelineDefinition</a></span>
+  <span><a href="index.html#methods">All PipelineDefinition methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

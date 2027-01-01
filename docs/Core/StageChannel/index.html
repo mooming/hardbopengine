@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageChannel — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This entry</h3>
+  <ul>
+    <li><a href="#description">Entry description</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  PipelineTypes
+</p>
+
+<h1>StageChannel</h1>
+<p class="subtitle">
+    <span class="tag">Engine/Core/StageChannel.h</span>
+  <span class="tag">namespace hbe::pipeline</span>
+  <span class="tag">final, class template</span>
+  the bounded queue between two stages: a producer hands filled slots in, a consumer pops read-only views out
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A <code>StageChannel&lt;T&gt;</code> is the edge of the stage graph — the bounded queue one stage's producers fill
+  and the next stage's consumers drain. The element type exists only as a stamp: the queue underneath is
+  <code>RingBuffer&lt;Batch, AtomicFixedRingMPSC&lt;Batch&gt;&gt;</code>, and every batch carries
+  <a href="../PipelineTypes/index.html"><code>GetTypeID&lt;T&gt;()</code></a>'s stamp, which
+  <a href="pop.html"><code>Pop</code></a> asserts before showing the data. The queue is multi-producer,
+  single-consumer and lock-free — many jobs of the producing stage may push at once; exactly one consumer side pops.
+</p>
+
+<p>
+  The handshake is ownership-driven. A producer takes a writable
+  <a href="../PipelineTypes/index.html"><code>BatchSlot&lt;T&gt;</code></a> from
+  <a href="allocate-slot.html"><code>AllocateSlot</code></a>, fills it, and gives it to
+  <a href="push.html"><code>Push</code></a>: on success the channel owns the bytes and the producer gets the empty
+  slot back; on a closed channel or a full queue the caller's slot comes back and the caller keeps ownership.
+  <a href="pop.html"><code>Pop</code></a> hands the consumer a read-only
+  <code>BatchView&lt;T&gt;</code> borrowing the queue's ring storage, valid until the next pop. Nothing in the
+  vocabulary runs a destructor in the queue — the batch is trivially destructible and ring slots are reused as raw
+  bytes.
+</p>
+
+<p>
+  Shutdown is the <a href="close.html"><code>Close</code></a> flag: closed channels refuse pushes — returning the
+  caller's slot, never swallowing it — while queued batches stay poppable, so the consumer drains to the null view
+  after the producer finishes. The channel never blocks: a full queue returns the slot, an empty one returns an
+  empty view, and both callers decide what to do next.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Default</th><th>Requirement</th></tr>
+  <tr><td><code>T</code></td><td>—</td><td>The element type the channel carries; stamped at construction, never named by the queue.</td></tr>
+  <tr><td><code>TBlockCapacity</code></td><td><code>DefaultBlockCapacity</code> (8)</td><td>Batches per queue block — the granularity the ring grows in, and the divisor that turns a batch capacity into a block count.</td></tr>
+</table>
+
+<h2 id="properties">Class properties</h2>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>const TStageID fromStageID</code></td><td>constructor argument</td><td>The feeding stage — bookkeeping and diagnostics</td></tr>
+  <tr><td><code>const TStageID toStageID</code></td><td>constructor argument</td><td>The draining stage — the identity <a href="pop.html"><code>Pop</code></a>'s type assertion names</td></tr>
+  <tr><td><code>const TypeID typeID</code></td><td><code>GetTypeID&lt;T&gt;()</code></td><td>The element-type stamp written on every batch and checked on every pop</td></tr>
+  <tr><td><code>const TAllocatorID allocatorID</code></td><td>constructor argument</td><td>The allocator <a href="allocate-slot.html"><code>AllocateSlot</code></a> draws from</td></tr>
+  <tr><td><code>const TSize capacity</code></td><td>resolved in the constructor</td><td>Batches the channel holds — the caller's word, or <code>DefaultCapacityBatches</code> under <code>AutoCapacity</code></td></tr>
+  <tr><td><code>std::atomic&lt;bool&gt; isClosed</code></td><td><code>false</code></td><td>The shutdown flag — <span class="badge">private</span> release-stored by <a href="close.html"><code>Close</code></a>, acquire-read by <a href="push.html"><code>Push</code></a></td></tr>
+  <tr><td><code>RingBuffer&lt;Batch, AtomicFixedRingMPSC&lt;Batch&gt;&gt; queue</code></td><td>sized by the constructor</td><td>The lock-free MPSC ring of batches — <span class="badge">private</span> sized in blocks of <code>TBlockCapacity</code></td></tr>
+</table>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Method</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="constructors.html">StageChannel</a></td>
+      <td class="sig">StageChannel(TStageID from, TStageID to, TAllocatorID allocID, TSize inCapacity = AutoCapacity)</td>
+      <td>Binds the channel between two stages and resolves the capacity.</td></tr>
+  <tr><td><a href="capacity.html">Capacity</a></td>
+      <td class="sig">[[nodiscard]] TSize Capacity() const noexcept</td>
+      <td>The batch capacity the constructor resolved — a count of batches, not items.</td></tr>
+  <tr><td><a href="close.html">Close</a></td>
+      <td class="sig">void Close() noexcept</td>
+      <td>Marks the channel closed; pushes stop accepting, queued batches stay poppable.</td></tr>
+  <tr><td><a href="is-closed.html">IsClosed</a></td>
+      <td class="sig">[[nodiscard]] bool IsClosed() const noexcept</td>
+      <td>The relaxed read of the close flag — a query, not a synchronisation point.</td></tr>
+  <tr><td><a href="allocate-slot.html">AllocateSlot</a></td>
+      <td class="sig">[[nodiscard]] BatchSlot&lt;T&gt; AllocateSlot(TSize capacity) noexcept</td>
+      <td>A writable slot from the channel's allocator — the first half of the producer handshake.</td></tr>
+  <tr><td><a href="push.html">Push</a></td>
+      <td class="sig">BatchSlot&lt;T&gt; Push(RequestID requestID, BatchSlot&lt;T&gt;&amp;&amp; slot, TSize itemCount) noexcept</td>
+      <td>The ownership handshake: empty slot back on success, the caller's slot back on closed or full.</td></tr>
+  <tr><td><a href="pop.html">Pop</a></td>
+      <td class="sig">[[nodiscard]] BatchView&lt;T&gt; Pop() noexcept</td>
+      <td>The next batch as a read-only view borrowing ring storage; empty view when nothing is queued.</td></tr>
+</table>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>
+  This page documents the class completely: both template parameters, all five public data members and both
+  private ones, and all seven methods. Every method body is inline in the header — the class template's natural
+  form — and <code>Engine/Core/StageChannel.cpp</code> exists only to include the header. The channel itself has no
+  dedicated testlet yet; the lock-free ring it sits on is tested in
+  <code>Engine/Container/AtomicFixedRingMPSC.cpp</code> with <code>pipeline::Batch</code> as the payload.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; StageChannel</a></span>
+  <span><a href="index.html#methods">All StageChannel methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageChannel::Push — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">StageChannel</a> / Push
+</p>
+
+<h1><span class="fn">Push</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::pipeline::StageChannel</span>
+  <span class="tag">Engine/Core/StageChannel.h</span>
+  hand a filled slot to the channel; on success the channel owns it, on failure the caller does
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>BatchSlot&lt;T&gt; Push(RequestID requestID, BatchSlot&lt;T&gt;&amp;&amp; slot, TSize itemCount) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  The ownership handshake of the producing side. The caller fills a slot from
+  <a href="allocate-slot.html"><code>AllocateSlot</code></a>, then pushes it with the request it answers and the
+  item count it wrote. Three outcomes, all visible in the return value:
+</p>
+
+<p>
+  A <strong>closed channel</strong> returns the caller's slot — <code>std::move(slot)</code> straight back — and the
+  caller keeps ownership, so a producer racing <a href="close.html"><code>Close</code></a> frees what it filled
+  instead of leaking it. A <strong>full queue</strong> does the same: <code>queue.Push</code> returns anything other
+  than <code>EPushResult::Pushed</code> and the slot comes back. A <strong>successful push</strong> returns the
+  empty slot — the batch now owns the bytes, described as a <code>Batch</code> stamped with the channel's
+  <code>typeID</code>, the request, the data pointer and the count, and the caller must not touch the span again.
+</p>
+
+<p>
+  The item count is asserted, not clamped: <code>itemCount</code> may not exceed the slot's size. The count travels
+  in the batch, so the consumer's <a href="pop.html"><code>Pop</code></a> can build its read-only view without
+  asking the producer anything.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>requestID</code></td><td><code>RequestID</code></td><td>Which request the batch answers; stamped into the batch and preserved to the consumer.</td></tr>
+  <tr><td><code>slot</code></td><td><code>BatchSlot&lt;T&gt;&amp;&amp;</code></td><td>The filled span, moved in — on failure the same span comes back out and the caller still owns it.</td></tr>
+  <tr><td><code>itemCount</code></td><td><code>TSize</code></td><td>Items the caller wrote; asserted not to exceed <code>slot.size()</code>.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>The empty slot on success — ownership moved into the queue. The caller's own slot back on a closed channel or a full queue — the caller keeps and frees it.</p>
+
+<h2 id="example">Examples</h2>
+
+The two failure gates, in order:
+<blockquote><pre><code>if (isClosed.load(std::memory_order_acquire))
+    return std::move(slot);
+
+auto result = queue.Push(batch);
+if (result != EPushResult::Pushed)
+    return std::move(slot);</code></pre></blockquote>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; StageChannel</a></span>
+  <span><a href="index.html#methods">All StageChannel methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

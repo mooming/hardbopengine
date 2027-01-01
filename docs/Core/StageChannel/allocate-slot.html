@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageChannel::AllocateSlot — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">StageChannel</a> / AllocateSlot
+</p>
+
+<h1><span class="fn">AllocateSlot</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::pipeline::StageChannel</span>
+  <span class="tag">Engine/Core/StageChannel.h</span>
+  draw a writable batch slot from the channel's allocator
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>[[nodiscard]] BatchSlot&lt;T&gt; AllocateSlot(TSize capacity) noexcept</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Asks the <code>MemoryManager</code> for <code>sizeof(T) * capacity</code> bytes on the channel's allocator and
+  returns them as a <a href="../PipelineTypes/index.html"><code>BatchSlot&lt;T&gt;</code></a> — a writable span the
+  producing stage fills before handing it to <a href="push.html"><code>Push</code></a>. The slot is raw allocation,
+  not construction: the batch vocabulary moves plain bytes, and the element type decides its own construction
+  discipline inside the span. The capacity of a slot is chosen per call — one stage may fill slots of a different
+  item count than another on the same channel.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>capacity</code></td><td><code>TSize</code></td><td>Items to make room for; the returned span's size.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>The writable span over the new slot — the caller fills it and passes it to <a href="push.html"><code>Push</code></a>, which takes ownership on success.</p>
+
+<h2 id="example">Examples</h2>
+
+The allocation is two lines, straight through the memory funnel:
+<blockquote><pre><code>auto&amp; mmgr = MemoryManager::GetInstance();
+T* ptr = static_cast&lt;T*&gt;(mmgr.Allocate(allocatorID, sizeof(T) * capacity));</code></pre></blockquote>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; StageChannel</a></span>
+  <span><a href="index.html#methods">All StageChannel methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

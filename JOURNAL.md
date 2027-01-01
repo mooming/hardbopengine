@@ -1,5 +1,19 @@
 # Journal
 
+## 2026-12-31 19:50 — the pipeline reference exists, and the last untouched module is clean
+
+The "unstarted feature" note in the journal was wrong: the pipeline's data half is implemented and tested —
+Batch, PipelineTypes, PipelineStageConfig and StageChannel all carry real code, and the lock-free ring beneath
+StageChannel has its own testlet using Batch as the payload. Only PipelineDefinition is a declaration shell, its
+four methods declared and its source file an include and nothing else. The reference now says all of that plainly:
+seventeen new Core pages, including StageChannel's slot-ownership push/pop handshake written out in full, and a
+PipelineDefinition page set whose every method page states that the body is pending. The Resource module index
+gained the six links its entries always deserved, and the five pipeline headers and WindowsIntrinsic.h now carry
+the pointers their pages need.
+
+Verification: coverage, methods, html validity and quotations report zero on Core and Resource, the sweep backlog
+stays at zero, the build gate passes twelve of twelve, and the Dev suite's 478 testlets stay green.
+
 ## 2026-12-31 19:05 — the documentation backlog is closed, and the sweep reports zero
 
 The gate's remaining backlog is gone. The Test module's two enum entries now own their pages — the claim a testlet

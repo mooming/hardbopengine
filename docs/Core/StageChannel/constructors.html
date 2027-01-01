@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageChannel::StageChannel — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a href="../../OSAL/index.html">OSAL</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This function</h3>
+  <ul>
+    <li><a href="#signature">Signature</a></li>
+    <li><a href="#description">Function description</a></li>
+    <li><a href="#parameters">Parameters</a></li>
+    <li><a href="#return">Return value</a></li>
+    <li><a href="#example">Examples</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  <a href="index.html">StageChannel</a> / StageChannel
+</p>
+
+<h1><span class="fn">StageChannel</span></h1>
+<p class="subtitle">
+  <span class="tag">member of hbe::pipeline::StageChannel</span>
+  <span class="tag">Engine/Core/StageChannel.h</span>
+  bind a channel between two stages, sized in batches
+</p>
+
+<h2 id="signature">Signature</h2>
+
+<pre><code>StageChannel(TStageID from, TStageID to, TAllocatorID allocID, TSize inCapacity = PipelineStageConfig::AutoCapacity)</code></pre>
+
+<h2 id="description">Function description</h2>
+
+<p>
+  Defined in the header — <code>StageChannel</code> is a class template, so its bodies are inline by nature. The
+  constructor fixes the five facts the channel is: which stage feeds it, which stage drains it, the element type
+  stamp taken from <code>GetTypeID&lt;T&gt;()</code> at construction, which allocator its batch slots come from, and
+  how many batches it holds. <code>AutoCapacity</code> means "size yourself": the capacity becomes
+  <code>DefaultCapacityBatches</code> and the underlying queue gets
+  <code>(capacity + TBlockCapacity - 1) / TBlockCapacity</code> blocks of
+  <a href="../PipelineTypes/index.html"><code>DefaultBlockCapacity</code></a> batches each.
+</p>
+
+<p>
+  The channel starts open; <a href="close.html"><code>Close</code></a> is the only thing that changes that.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Requirement</th></tr>
+  <tr><td><code>from</code></td><td><code>TStageID</code></td><td>The stage whose jobs push into this channel.</td></tr>
+  <tr><td><code>to</code></td><td><code>TStageID</code></td><td>The stage whose jobs pop from it — the identity <a href="pop.html"><code>Pop</code></a> names in its type-mismatch assertion.</td></tr>
+  <tr><td><code>allocID</code></td><td><code>TAllocatorID</code></td><td>The allocator every batch slot is drawn from; recorded, not resolved — <a href="allocate-slot.html"><code>AllocateSlot</code></a> resolves it per call.</td></tr>
+  <tr><td><code>inCapacity</code></td><td><code>TSize</code></td><td>Batches the channel holds, or <a href="../PipelineStageConfig/index.html"><code>AutoCapacity</code></a> to take the default of <code>DefaultCapacityBatches</code>.</td></tr>
+</table>
+
+<h2 id="return">Return value</h2>
+
+<p>None.</p>
+
+<h2 id="example">Examples</h2>
+
+The member initialiser list is the sizing contract:
+<footer class="prevnext">
+  <span><a href="index.html">&larr; StageChannel</a></span>
+  <span><a href="index.html#methods">All StageChannel methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PipelineTypes — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This entry</h3>
+  <ul>
+    <li><a href="#description">Entry description</a></li>
+    <li><a href="#variables">Constants</a></li>
+    <li><a href="#methods">Functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  PipelineTypes
+</p>
+
+<h1>PipelineTypes</h1>
+<p class="subtitle">
+    <span class="tag">Engine/Core/PipelineTypes.h</span>
+  <span class="tag">namespace hbe::pipeline</span>
+  <span class="tag">4 aliases, 2 constants, 2 alias templates, 1 function template</span>
+  the shared vocabulary of the pipeline: stage identity, batch size, and the type stamp
+</p>
+
+<h2 id="description">Entry description</h2>
+
+<p>
+  <code>hbe::pipeline::PipelineTypes</code> is the header every pipeline file includes first: the scalar aliases the
+  stage graph speaks in, the two capacity constants the defaults come from, the two <code>std::span</code> views that
+  carry batch contents between stages, and the one function template that stamps a C++ type with a stable
+  <code>TypeID</code>. Nothing here owns state — it is the vocabulary the other four entries
+  (<a href="../Batch/index.html"><code>Batch</code></a>,
+  <a href="../StageChannel/index.html"><code>StageChannel</code></a>,
+  <a href="../PipelineStageConfig/index.html"><code>PipelineStageConfig</code></a>,
+  <a href="../PipelineDefinition/index.html"><code>PipelineDefinition</code></a>) agree on.
+</p>
+<h2 id="variables">Constants and aliases</h2>
+
+<p>
+  The aliases fix widths that cross translation units, and the two constants decide queue sizing when a stage's
+  configuration leaves them out:
+</p>
+
+<table>
+  <tr><th>Type + Name</th><th>Default Value</th><th>Description</th></tr>
+  <tr><td><code>using TStageID</code></td><td><code>uint32_t</code></td><td>The index of one stage in a <a href="../PipelineDefinition/index.html"><code>PipelineDefinition</code></a></td></tr>
+  <tr><td><code>using TypeID</code></td><td><code>std::uintptr_t</code></td><td>The stamped identity of the element type a batch carries — a <a href="../StageChannel/index.html"><code>StageChannel</code></a> writes it on every batch and asserts it on every pop</td></tr>
+  <tr><td><code>using RequestID</code></td><td><code>uint64_t</code></td><td>Which request a batch belongs to, surviving every hop through the graph</td></tr>
+  <tr><td><code>using TSize</code></td><td><code>std::size_t</code></td><td>Counts of items and capacities</td></tr>
+  <tr><td><code>TSize DefaultBlockCapacity</code></td><td><code>8</code></td><td>Batches per queue block when the channel sizes itself</td></tr>
+  <tr><td><code>TSize DefaultCapacityBatches</code></td><td><code>4</code></td><td>Batches a channel holds when its config says <a href="../PipelineStageConfig/index.html"><code>AutoCapacity</code></a></td></tr>
+  <tr><td><code>template &lt;typename T&gt; using BatchSlot</code></td><td><code>std::span&lt;T&gt;</code></td><td>The writable view a producing stage fills — what <a href="../StageChannel/allocate-slot.html"><code>AllocateSlot</code></a> hands out and <a href="../StageChannel/push.html"><code>Push</code></a> takes back</td></tr>
+  <tr><td><code>template &lt;typename T&gt; using BatchView</code></td><td><code>std::span&lt;const T&gt;</code></td><td>The read-only view a consuming stage reads — what <a href="../StageChannel/pop.html"><code>Pop</code></a> returns</td></tr>
+</table>
+<h2 id="methods">Functions</h2>
+
+<table>
+  <tr><th>Function</th><th>Parameters</th><th>Returns</th><th>Notes</th></tr>
+  <tr><td><code>GetTypeID&lt;T&gt;()</code></td><td>none — the type is the argument</td><td><code>TypeID</code></td><td>Reinterprets the compiler's function signature string as an identity, so one stamp per element type per program run; spelled <code>__FUNCSIG__</code> on Windows and <code>__PRETTY_FUNCTION__</code> elsewhere</td></tr>
+</table>
+<h2 id="coverage">Coverage</h2>
+
+<p>
+  This page documents the header completely: all four scalar aliases, both capacity constants, both span view templates, and the type-stamp function template. The header declares nothing else.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; PipelineTypes</a></span>
+  <span><a href="index.html#methods">All PipelineTypes functions</a></span>
+</footer>
+
+</main>
+</body>
+</html>

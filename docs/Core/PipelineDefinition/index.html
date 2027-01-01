@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PipelineDefinition — Core module — HardBop Engine API reference</title>
+<link rel="stylesheet" href="../../assets/hbe-docs.css?v=2">
+</head>
+<body>
+
+<nav class="sidebar">
+  <a class="home" href="../../index.html">HardBop Engine</a>
+
+<div class="searchbox">
+  <input id="site-search" type="search" placeholder="Search the reference" autocomplete="off" spellcheck="false">
+  <div class="search-results" hidden></div>
+</div>
+<script src="../../assets/search.js"></script>
+
+
+  <h3>Modules</h3>
+  <ul>
+    <li><a href="../../Config/index.html">Config</a></li>
+    <li><a href="../../Container/index.html">Container</a></li>
+    <li><a href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Engine/index.html">Engine</a></li>
+    <li><a href="../../HSTL/index.html">HSTL</a></li>
+    <li><a href="../../Log/index.html">Log</a></li>
+    <li><a href="../../Math/index.html">Math</a></li>
+    <li><a href="../../Memory/index.html">Memory</a></li>
+    <li><a class="current" href="../../Core/index.html">Core</a></li>
+    <li><a href="../../Renderer/index.html">Renderer</a></li>
+    <li><a href="../../Resource/index.html">Resource</a></li>
+    <li><a href="../../String/index.html">String</a></li>
+    <li><a href="../../Test/index.html">Test</a></li>
+  </ul>
+
+  <h3>This entry</h3>
+  <ul>
+    <li><a href="#description">Entry description</a></li>
+    <li><a href="#properties">Class properties</a></li>
+    <li><a href="#methods">Functions</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+
+<p class="breadcrumb">
+  <a href="../../index.html">Module Index</a> /
+  <a href="../index.html">Core</a> /
+  PipelineTypes
+</p>
+
+<h1>PipelineDefinition</h1>
+<p class="subtitle">
+    <span class="tag">Engine/Core/PipelineDefinition.h</span>
+  <span class="tag">namespace hbe::pipeline</span>
+  <span class="tag">declared, implementation pending</span>
+  the description of a stage graph: stages registered in order, jobs attached with their concurrency
+</p>
+
+<h2 id="description">Class description</h2>
+
+<p>
+  A <code>PipelineDefinition</code> is where a stage graph is described before it runs: <a href="add-stage.html">
+  <code>AddStage</code></a> registers stages in order and returns each one's index, <a href="add-job.html">
+  <code>AddJob</code></a> attaches function bodies to a stage with a per-job concurrency, and the two getters report
+  the shape the scheduler needs — <a href="get-stage-count.html"><code>GetStageCount</code></a> for the walk and
+  <a href="get-max-concurrency.html"><code>GetMaxConcurrency</code></a> for the widest parallel width any stage
+  wants. A <code>TJob</code> is a plain function pointer over an item index
+  (<code>void (*)(TSize index)</code>), the same shape the task machinery executes, so a compiled definition maps
+  onto <a href="../TaskStream/index.html"><code>TaskStream</code></a> work rather than introducing a second
+  execution model.
+</p>
+
+<p>
+  <strong>The class is declared, not yet implemented.</strong> The header carries the four declarations and the
+  <code>TJob</code> alias; <code>Engine/Core/PipelineDefinition.cpp</code> includes the header and defines nothing.
+  The four method pages describe the contract the declarations imply; none of the bodies exist yet, and the
+  reference states that rather than pretending otherwise. The pieces around it —
+  <a href="../Batch/index.html"><code>Batch</code></a>,
+  <a href="../StageChannel/index.html"><code>StageChannel</code></a>,
+  <a href="../PipelineStageConfig/index.html"><code>PipelineStageConfig</code></a>,
+  <a href="../PipelineTypes/index.html"><code>PipelineTypes</code></a> — are implemented and tested, so the
+  definition's job is to wire them together.
+</p>
+
+<h2 id="template">Template parameters</h2>
+
+<p>None — the class is not a template.</p>
+
+<h2 id="properties">Class properties</h2>
+
+<p>None declared — the class body carries the <code>TJob</code> alias
+(<code>void (*)(TSize index)</code>) and the four methods, and no data members yet.</p>
+
+<h2 id="methods">Class methods</h2>
+
+<table>
+  <tr><th>Method</th><th>Signature</th><th>What a caller depends on</th></tr>
+  <tr><td><a href="get-max-concurrency.html">GetMaxConcurrency</a></td>
+      <td class="sig">[[nodiscard]] uint32_t GetMaxConcurrency() const</td>
+      <td>The widest concurrency any stage asks for — the parallel width the scheduler plans around.</td></tr>
+  <tr><td><a href="get-stage-count.html">GetStageCount</a></td>
+      <td class="sig">[[nodiscard]] uint32_t GetStageCount() const</td>
+      <td>How many stages are registered — one past the last valid stage index.</td></tr>
+  <tr><td><a href="add-stage.html">AddStage</a></td>
+      <td class="sig">uint32_t AddStage()</td>
+      <td>Registers a stage and returns its index — the value every AddJob for it takes.</td></tr>
+  <tr><td><a href="add-job.html">AddJob</a></td>
+      <td class="sig">void AddJob(TStageID stageIndex, TJob job, uint8_t numConcurrency = 1)</td>
+      <td>Attaches a job body to a stage, with its own concurrency; default width 1.</td></tr>
+</table>
+
+<h2 id="coverage">Coverage</h2>
+
+<p>
+  This page documents the header completely: the <code>TJob</code> alias and all four methods. All four are
+  declarations without definitions — the page says so per method, and the implementation status is this page's
+  subtitle, not a hidden omission.
+</p>
+<footer class="prevnext">
+  <span><a href="index.html">&larr; PipelineDefinition</a></span>
+  <span><a href="index.html#methods">All PipelineDefinition methods</a></span>
+</footer>
+
+</main>
+</body>
+</html>
