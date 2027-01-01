@@ -75,7 +75,7 @@ bool AtomicCompareExchange128(volatile Atomic128& destination, Atomic128& expect
 
 #else
 #error "Atomic128 needs a 128-bit compare-exchange for this compiler."
-#endif // compiler
+#endif // defined(__clang__) || defined(__GNUC__)
 
 #ifdef TEST_ENABLED
 #include <thread>

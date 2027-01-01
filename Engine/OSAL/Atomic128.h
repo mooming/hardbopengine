@@ -14,10 +14,8 @@ struct alignas(16) Atomic128 final
 	std::uint64_t high;
 };
 
-/// API reference: docs/OSAL/Atomic128/atomic-load-128.html
 Atomic128 AtomicLoad128(volatile Atomic128& source) noexcept;
 
-/// API reference: docs/OSAL/Atomic128/atomic-compare-exchange-128.html
 bool AtomicCompareExchange128(volatile Atomic128& destination, Atomic128& expected, Atomic128 desired) noexcept;
 } // namespace hbe
 

@@ -10,6 +10,7 @@
 
 namespace OS
 {
+/// API reference: docs/OSAL/WindowsIntrinsic/index.html
 static constexpr int ProtectionNone = 0;
 static constexpr int ProtectionRead = 1;
 static constexpr int ProtectionWrite = 2;
