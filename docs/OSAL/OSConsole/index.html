@@ -190,6 +190,15 @@
         and reads</td>
   </tr>
 </table>
+
+<h2 id="waivers">Standard waivers</h2>
+
+<p>The draw, capture and file-write paths each carry <code>catch (...)</code> marked
+<code>// hb-standards:ignore</code>. The engine is exception-free, but the calls inside those guards are
+standard-library operations that throw — <code>std::string::replace</code> on a caller-supplied column,
+<code>std::fstream</code> writes and the screen capture's buffer math — and a console draw that aborts the
+process on a bad argument is worse than one that drops a frame. The guards swallow, report failure through
+the existing return values, and are the only three <code>catch</code> sites in the OSAL.</p>
 <footer class="prevnext">
   <span><a href="index.html">&larr; Console</a></span>
   <span><a href="index.html#methods">All Console methods</a></span>
