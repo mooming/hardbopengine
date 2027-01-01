@@ -166,6 +166,68 @@ void TaskRegistry::Release(TaskID id) noexcept
 	usedRecords.fetch_sub(1, std::memory_order::relaxed);
 }
 
+bool TaskRegistry::ReportFinishedSubTask(TaskID id) noexcept
+{
+	std::scoped_lock<std::mutex> lock(registryLock);
+
+	Record* record = FindLiveRecord(id);
+	if (record == nullptr)
+	{
+		return false;
+	}
+
+	return record->task.ReportFinishedSubTask();
+}
+
+void TaskRegistry::PrepareSuccessor(TaskID finishedTask, SuccessorDispatch& outDispatch) noexcept
+{
+	std::scoped_lock<std::mutex> lock(registryLock);
+
+	Record* finished = FindLiveRecord(finishedTask);
+	if (finished == nullptr)
+	{
+		outDispatch.state = ESuccessorState::FinishedMissing;
+
+		return;
+	}
+
+	outDispatch.successor = finished->successor;
+	if (outDispatch.successor.IsNull())
+	{
+		outDispatch.state = ESuccessorState::NoSuccessor;
+
+		return;
+	}
+
+	const ResultPacket& packet = finished->task.GetResult();
+	outDispatch.destinationStream = packet.GetDestinationStreamIndex();
+	if (outDispatch.destinationStream == ResultPacket::NoDestinationStream)
+	{
+		outDispatch.state = ESuccessorState::NoDestinationStream;
+
+		return;
+	}
+
+	Record* successor = FindLiveRecord(outDispatch.successor);
+	if (successor == nullptr)
+	{
+		outDispatch.state = ESuccessorState::SuccessorMissing;
+
+		return;
+	}
+
+	if (successor->task.NumSubTasks() == 0)
+	{
+		outDispatch.state = ESuccessorState::NoReservedSubTask;
+
+		return;
+	}
+
+	successor->task.GetResult() = packet;
+	outDispatch.item = successor->task.GenerateSubTask(0, 1);
+	outDispatch.state = ESuccessorState::Ready;
+}
+
 bool TaskRegistry::Grow() noexcept
 {
 	std::scoped_lock<std::mutex> lock(registryLock);

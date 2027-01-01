@@ -82,7 +82,7 @@ public:
 
 	[[nodiscard]] auto NumFinishedSubTasks() const noexcept
 	{
-		return numFinishedSubTasks.load(std::memory_order::relaxed);
+		return numFinishedSubTasks.load(std::memory_order::acquire);
 	}
 
 public:

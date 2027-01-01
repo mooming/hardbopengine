@@ -5,12 +5,14 @@
 #include <atomic>
 #include <cstddef>
 #include <mutex>
+#include <optional>
 
 #include "Core/Runnable.h"
 #include "Memory/AllocatorID.h"
 #include "String/StaticString.h"
 #include "Task.h"
 #include "TaskID.h"
+#include "WorkItem.h"
 
 
 namespace hbe
@@ -37,6 +39,23 @@ private:
 	using TBank = Record*;
 
 public:
+	enum class ESuccessorState
+	{
+		Ready,
+		FinishedMissing,
+		NoSuccessor,
+		SuccessorMissing,
+		NoReservedSubTask,
+		NoDestinationStream
+	};
+
+	struct SuccessorDispatch final
+	{
+		ESuccessorState state{ESuccessorState::NoSuccessor};
+		TaskID successor{};
+		std::uint8_t destinationStream{ResultPacket::NoDestinationStream};
+		std::optional<WorkItem> item;
+	};
 	static constexpr std::size_t DefaultInitialCapacityRecords = 4096;
 	static constexpr std::size_t DefaultGrowByRecords = DefaultInitialCapacityRecords;
 	static constexpr std::size_t DefaultMaxCapacityRecords = 0;
@@ -70,6 +89,9 @@ public:
 	[[nodiscard]] TaskID Create(StaticString taskName, TRunnable func, void* userData) noexcept;
 	[[nodiscard]] Task* Find(TaskID id) noexcept;
 	void Release(TaskID id) noexcept;
+
+	[[nodiscard]] bool ReportFinishedSubTask(TaskID id) noexcept;
+	void PrepareSuccessor(TaskID finishedTask, SuccessorDispatch& outDispatch) noexcept;
 
 	[[nodiscard]] bool Grow() noexcept;
 

@@ -327,6 +327,11 @@ void TaskSystem::ReleaseTask(TaskID id) noexcept
 	taskRegistry.Release(id);
 }
 
+bool TaskSystem::ReportFinishedSubTask(TaskID id) noexcept
+{
+	return taskRegistry.ReportFinishedSubTask(id);
+}
+
 void TaskSystem::SetSuccessor(TaskID task, TaskID successor) noexcept
 {
 	taskRegistry.SetSuccessor(task, successor);
@@ -420,81 +425,84 @@ std::size_t TaskSystem::GetNumBudgetWindowsAdvanced() const noexcept
 
 void TaskSystem::DispatchSuccessor(TaskID finishedTask) noexcept
 {
-	Task* finished = taskRegistry.Find(finishedTask);
-	if (finished == nullptr)
-	{
-		return;
-	}
+	TaskRegistry::SuccessorDispatch dispatch;
+	taskRegistry.PrepareSuccessor(finishedTask, dispatch);
 
-	const TaskID successorID = taskRegistry.GetSuccessor(finishedTask);
-	if (successorID.IsNull())
+	switch (dispatch.state)
 	{
-		return;
-	}
+		case TaskRegistry::ESuccessorState::Ready:
+			break;
 
-	const ResultPacket& packet = finished->GetResult();
-	const std::uint8_t destination = packet.GetDestinationStreamIndex();
-	if (destination == ResultPacket::NoDestinationStream)
-	{
-		auto log = Logger::Get(GetName());
-		log.OutError([finishedTask, successorID](auto& ls)
+		case TaskRegistry::ESuccessorState::FinishedMissing:
+			return;
+
+		case TaskRegistry::ESuccessorState::NoSuccessor:
+			return;
+
+		case TaskRegistry::ESuccessorState::NoDestinationStream:
 		{
-			ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
-			   << " recorded a successor and closed its join, but its result packet names no destination stream, so"
-			   << " record " << successorID.index << " generation " << successorID.generation
-			   << " was never dispatched. A chain that stops here has no symptom until something downstream waits. ";
-		});
+			const TaskID successorID = dispatch.successor;
+			auto log = Logger::Get(GetName());
+			log.OutError([finishedTask, successorID](auto& ls)
+			{
+				ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
+				   << " recorded a successor and closed its join, but its result packet names no destination stream, so"
+				   << " record " << successorID.index << " generation " << successorID.generation
+				   << " was never dispatched. A chain that stops here has no symptom until something downstream waits. ";
+			});
 
-		return;
+			return;
+		}
+
+		case TaskRegistry::ESuccessorState::SuccessorMissing:
+		{
+			const TaskID successorID = dispatch.successor;
+			auto log = Logger::Get(GetName());
+			log.OutError([finishedTask, successorID](auto& ls)
+			{
+				ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
+				   << " finished, and its successor, record " << successorID.index << " generation "
+				   << successorID.generation << ", is no longer tracked. A successor released while its producer ran"
+				   << " abandoned the outcome it asked for, so nothing was dispatched. ";
+			});
+
+			return;
+		}
+
+		case TaskRegistry::ESuccessorState::NoReservedSubTask:
+		{
+			const TaskID successorID = dispatch.successor;
+			auto log = Logger::Get(GetName());
+			log.OutError([successorID](auto& ls)
+			{
+				ls << "Record " << successorID.index << " generation " << successorID.generation
+				   << " is named as a successor but reserved no subtask, so there is no work item to queue for it: an"
+				   << " outcome is delivered as one item covering the successor's whole range, which is one reserved"
+				   << " subtask. Nothing was dispatched. ";
+			});
+
+			return;
+		}
 	}
 
+	const auto destination = dispatch.destinationStream;
 	if (!HasStream(destination))
 	{
+		const TaskID successorID = dispatch.successor;
 		auto log = Logger::Get(GetName());
 		const auto numStreams = streams.Size();
 		log.OutError([finishedTask, successorID, destination, numStreams](auto& ls)
 		{
 			ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
-			   << " addressed stream " << static_cast<unsigned int>(destination) << " for record " << successorID.index
-			   << " generation " << successorID.generation << ", and this engine has " << numStreams
-			   << " streams. Nothing was dispatched. ";
+			   << " addressed stream " << static_cast<unsigned int>(destination) << " for record "
+			   << successorID.index << " generation " << successorID.generation << ", and this engine has "
+			   << numStreams << " streams. Nothing was dispatched. ";
 		});
 
 		return;
 	}
 
-	Task* successor = taskRegistry.Find(successorID);
-	if (successor == nullptr)
-	{
-		auto log = Logger::Get(GetName());
-		log.OutError([finishedTask, successorID](auto& ls)
-		{
-			ls << "Task record " << finishedTask.index << " generation " << finishedTask.generation
-			   << " finished, and its successor, record " << successorID.index << " generation "
-			   << successorID.generation << ", is no longer tracked. A successor released while its producer ran"
-			   << " abandoned the outcome it asked for, so nothing was dispatched. ";
-		});
-
-		return;
-	}
-
-	if (successor->NumSubTasks() == 0)
-	{
-		auto log = Logger::Get(GetName());
-		log.OutError([successorID](auto& ls)
-		{
-			ls << "Record " << successorID.index << " generation " << successorID.generation
-			   << " is named as a successor but reserved no subtask, so there is no work item to queue for it: an"
-			   << " outcome is delivered as one item covering the successor's whole range, which is one reserved"
-			   << " subtask. Nothing was dispatched. ";
-		});
-
-		return;
-	}
-
-	successor->GetResult() = packet;
-
-	streams[destination].EnqueueFifo(successor->GenerateSubTask(0, 1));
+	streams[destination].EnqueueFifo(*dispatch.item);
 }
 
 TaskID TaskSystem::ParallelFor(StaticString taskName, TRunnable func, void* userData, TIndex numItems,
@@ -3095,7 +3103,7 @@ void TaskSystemTest::Prepare()
 
 		for (std::size_t guard = 0; guard < Count * 2 && !item.HasFinished(); ++guard)
 		{
-			item.Run(task);
+			item.Run();
 		}
 
 		if (!item.HasFinished())

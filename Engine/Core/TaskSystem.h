@@ -90,6 +90,7 @@ public:
 	[[nodiscard]] TaskID CreateTask(StaticString taskName, TRunnable func, void* userData) noexcept;
 	[[nodiscard]] Task* FindTask(TaskID id) noexcept;
 	void ReleaseTask(TaskID id) noexcept;
+	[[nodiscard]] bool ReportFinishedSubTask(TaskID id) noexcept;
 	TaskID RunSplit(StaticString taskName, TRunnable func, void* userData, TIndex numItems, TIndex numSubJobs,
 					const TIndex* streamIndices, TIndex numStreamIndices, uint8_t priority, TaskID successor,
 					TIndex successorStream) noexcept;

@@ -520,8 +520,7 @@ bool TaskStream::Update()
 		return false;
 	}
 
-	auto* task = taskSys.FindTask(workItem->taskID);
-	if (task == nullptr)
+	if (taskSys.FindTask(workItem->taskID) == nullptr)
 	{
 		ReportReleasedTask(*workItem);
 		FireAbandonedNotice(*workItem);
@@ -552,9 +551,12 @@ bool TaskStream::Update()
 	const TaskID finishedID = workItem->taskID;
 	{
 		time::ScopedTime timer(duration);
-		if (workItem->Run(*task))
+		if (workItem->Run())
 		{
-			taskSys.DispatchSuccessor(finishedID);
+			if (taskSys.ReportFinishedSubTask(finishedID))
+			{
+				taskSys.DispatchSuccessor(finishedID);
+			}
 		}
 	}
 

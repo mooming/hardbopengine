@@ -8,34 +8,32 @@
 
 namespace hbe
 {
-bool WorkItem::Run(Task& task)
+bool WorkItem::Run()
 {
-	auto runnable = task.GetRunnable();
-	if (runnable == nullptr)
+	if (func == nullptr)
 	{
 		current = end;
 
-		auto logger = Logger::Get(task.GetName());
-		logger.OutError([](auto& ls) { ls << "Null Runnable."; });
+		auto logger = Logger::Get("WorkItem");
+		logger.OutError([id = taskID](auto& ls)
+		{
+			ls << "Task record " << id.index << " generation " << id.generation << " offered a null runnable.";
+		});
 
 		return false;
 	}
 
-	auto userData = task.GetUserData();
-	auto delta = runnable(userData, current, end);
+	auto delta = func(userData, current, end);
 	current += delta;
 
-	if (!HasFinished())
-	{
-		return false;
-	}
-
-	return task.ReportFinishedSubTask();
+	return HasFinished();
 }
 
 WorkItem::WorkItem(Task& task, TIndex start, TIndex end, uint8_t priority) noexcept
 	: priority(priority)
 	, taskID(task.GetID())
+	, func(task.GetRunnable())
+	, userData(task.GetUserData())
 	, start(start)
 	, end(end)
 	, current(start)

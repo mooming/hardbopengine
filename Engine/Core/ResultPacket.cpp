@@ -27,7 +27,7 @@ void ResultPacketTest::Prepare()
 		constexpr std::size_t decidedTaskBytes = 200;
 		constexpr std::size_t decidedRecordBytes = 256;
 		constexpr std::size_t decidedTableKib = 1024;
-		constexpr std::size_t decidedWorkItemBytes = 80;
+		constexpr std::size_t decidedWorkItemBytes = 96;
 
 		const auto tableBytes = TaskRegistry::DefaultInitialCapacityRecords * TaskRegistry::RecordSizeBytes;
 
@@ -41,7 +41,10 @@ void ResultPacketTest::Prepare()
 			ls << "A queued work item is " << sizeof(WorkItem) << " bytes, not " << decidedWorkItemBytes
 			   << ". An item is copied on every enqueue, every re-add after a partial run and every sweep that moves"
 			   << " it between lanes, so this width is paid per lane change rather than per task - which is why"
-			   << " RangedTask's name copy came out when the item type was slimmed." << lferr;
+			   << " RangedTask's name copy came out when the item type was slimmed, and why the width moved again"
+			   << " when the item became a snapshot of its task: it carries the runnable and the user data so the"
+			   << " stream never dereferences a record it has dequeued, which closes the release-and-recycle race."
+			   << lferr;
 		}
 
 		if (sizeof(ResultPacket) != decidedPacketBytes)

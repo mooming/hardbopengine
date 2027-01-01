@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstddef>
 
+#include "Core/Runnable.h"
 #include "TaskID.h"
 #include "TaskStreamAffinity.h"
 
@@ -25,6 +26,9 @@ public:
 	mutable TaskStreamAffinity affinity;
 
 	TaskID taskID;
+
+	TRunnable func;
+	void* userData;
 
 	TIndex start;
 	TIndex end;
@@ -52,7 +56,7 @@ public:
 		return current >= end;
 	}
 
-	bool Run(Task& task);
+	bool Run();
 
 private:
 	WorkItem(Task& task, TIndex start, TIndex end, uint8_t priority) noexcept;
